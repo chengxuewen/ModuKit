@@ -116,7 +116,7 @@ fn build_timerv3_so() -> Option<PathBuf> {
         }
         None => return None,
     }
-    let so = target_dir().join("debug").join("libtimerv3_plugin.so");
+    let so = target_dir().join("debug").join("libtimerv3_bundle.so");
     if so.is_file() {
         Some(so)
     } else {

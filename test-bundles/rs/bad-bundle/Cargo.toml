@@ -6,7 +6,7 @@ license.workspace = true
 description = "Negative fixture - ABI-mismatch rejection proof (D27 record expected, never a segfault; M3 adds the mismatching handshake)"
 
 [lib]
-name = "bad_plugin"
+name = "bad_bundle"
 crate-type = ["cdylib"]
 path = "src/lib.rs"
 

@@ -65,7 +65,7 @@ fn build_example_so() -> Option<PathBuf> {
         eprintln!("SKIPPING: MODUKIT_SKIP_DLOPEN is set");
         return None;
     }
-    let so = target_dir().join("debug").join("libexample_plugin.so");
+    let so = target_dir().join("debug").join("libexample_bundle.so");
     match cargo_build(&["build", "-p", "example-bundle"]) {
         Some(true) => {}
         Some(false) => {

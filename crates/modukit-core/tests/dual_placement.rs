@@ -92,7 +92,7 @@ fn build_example_so(tag: &str) -> Option<PathBuf> {
         eprintln!("SKIPPING: MODUKIT_SKIP_DLOPEN is set");
         return None;
     }
-    let so = target_dir().join("debug").join("libexample_plugin.so");
+    let so = target_dir().join("debug").join("libexample_bundle.so");
     let stem = format!("dual-{tag}");
     match cargo_build(&["build", "-p", "example-bundle", "-p", "bad-bundle"]) {
         Some(true) => {}
@@ -430,7 +430,7 @@ fn bad_abi_fixture_is_refused_under_both_placements() {
     };
     // The bad-bundle fixture (ABI v999) — built alongside example-bundle in
     // build_example_so; locate it in the same debug dir.
-    let bad_so = target_dir().join("debug").join("libbad_plugin.so");
+    let bad_so = target_dir().join("debug").join("libbad_bundle.so");
     assert!(bad_so.is_file(), "bad fixture cdylib missing");
     let runner = build_runner();
 

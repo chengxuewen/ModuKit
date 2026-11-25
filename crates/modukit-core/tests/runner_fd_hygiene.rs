@@ -62,8 +62,8 @@ fn build_pairs() -> Option<(PathBuf, PathBuf)> {
         .join("out")
         .join("dlopen-test-target")
         .join("debug");
-    let so = debug.join("libexample_plugin.so");
-    let bad = debug.join("libbad_plugin.so");
+    let so = debug.join("libexample_bundle.so");
+    let bad = debug.join("libbad_bundle.so");
     let bin = debug.join("modukit-run");
     match build_cargo(&["build", "-p", "example-bundle", "-p", "bad-bundle"]) {
         Some(true) => {}
@@ -180,7 +180,7 @@ fn real_runner_cycles_leak_no_descriptors_or_zombies() {
             .join("out")
             .join("dlopen-test-target")
             .join("debug")
-            .join("libbad_plugin.so"),
+            .join("libbad_bundle.so"),
         &runner,
         BAD_ID,
     );

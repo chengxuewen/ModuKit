@@ -19,7 +19,7 @@ capabilities = [ "gpu-share", "com.vendor.note" ]
 
 [entry]
 kind = "dl"
-artifact = "libexample_plugin.so"
+artifact = "libexample_bundle.so"
 
 [restart]
 policy = "on-failure"
@@ -53,7 +53,7 @@ fn parses_the_documented_field_grammar() {
     assert_eq!(m.start_timeout, Some(Duration::from_secs(5)));
     assert_eq!(m.stop_timeout, Some(Duration::from_secs(2)));
     assert_eq!(m.entry.kind, PlacementKind::Dl);
-    assert_eq!(m.entry.artifact, "libexample_plugin.so");
+    assert_eq!(m.entry.artifact, "libexample_bundle.so");
     assert_eq!(m.capabilities, vec!["gpu-share", "com.vendor.note"]);
 
     let RestartPolicy::OnFailure {

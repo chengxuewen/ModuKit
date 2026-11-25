@@ -6,7 +6,7 @@ license.workspace = true
 description = "Positive dlopen fixture - template standing per D23 (M3 adds the ABI-v1 activation symbols)"
 
 [lib]
-name = "example_plugin"
+name = "example_bundle"
 crate-type = ["cdylib"]
 path = "src/lib.rs"
 

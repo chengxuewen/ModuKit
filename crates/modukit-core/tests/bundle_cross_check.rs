@@ -84,7 +84,7 @@ fn stage(
 
 #[test]
 fn bad_plugin_abi_mismatch_is_refused_at_install_before_the_rename() {
-    let Some(so) = build_fixture("bad-bundle", "bad_plugin") else {
+    let Some(so) = build_fixture("bad-bundle", "bad_bundle") else {
         return;
     };
     let root = scratch("abi");
@@ -111,7 +111,7 @@ fn bad_plugin_abi_mismatch_is_refused_at_install_before_the_rename() {
 
 #[test]
 fn liar_manifest_version_fails_cross_check_before_any_call() {
-    let Some(so) = build_fixture("example-bundle", "example_plugin") else {
+    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
         return;
     };
     let root = scratch("liar");
@@ -139,7 +139,7 @@ fn liar_manifest_version_fails_cross_check_before_any_call() {
 
 #[test]
 fn liar_manifest_id_fails_cross_check() {
-    let Some(so) = build_fixture("example-bundle", "example_plugin") else {
+    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
         return;
     };
     let root = scratch("liarid");
@@ -201,7 +201,7 @@ fn reverse_dns_grammar_matrix() {
 
 #[test]
 fn install_refuses_grammar_violations_before_anything_else() {
-    let Some(so) = build_fixture("example-bundle", "example_plugin") else {
+    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
         return;
     };
     let root = scratch("grammar");

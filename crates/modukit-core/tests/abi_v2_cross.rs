@@ -91,7 +91,7 @@ fn build_busv2_so() -> Option<PathBuf> {
         }
         None => return None,
     }
-    let so = target_dir().join("debug").join("libbusv2_plugin.so");
+    let so = target_dir().join("debug").join("libbusv2_bundle.so");
     if so.is_file() {
         Some(so)
     } else {

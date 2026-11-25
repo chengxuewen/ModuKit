@@ -83,7 +83,7 @@ fn main() {
     // [S1] Build the cdylib + BOTH modukit-runtime bins (cargo, stage1 helper).
     cargo_build(&["build", "-p", "example-bundle", "-p", "modukit-runtime"]);
     let target = repo_root().join("build").join("scratch").join("dlopen-test-target").join("debug");
-    let so = target.join("libexample_plugin.so");
+    let so = target.join("libexample_bundle.so");
     let runner = target.join("modukit-run");
     let host = target.join("modukit-host");
     for f in [&so, &runner, &host] {
@@ -91,7 +91,7 @@ fn main() {
             fail(&format!("built artifact missing: {}", f.display()));
         }
     }
-    println!("[1] fixtures built: libexample_plugin.so + modukit-run + modukit-host");
+    println!("[1] fixtures built: libexample_bundle.so + modukit-run + modukit-host");
 
     // Falsifiability hook (ONE named point, C0 observed-RED): a wrong runner
     // path must RED the gate before the install root is touched (scene [S7]).
