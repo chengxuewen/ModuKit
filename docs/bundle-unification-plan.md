@@ -142,6 +142,17 @@ two-tier context-narrowing feature (separately trigger-gated); donor clones
 
 ## 8. Change log
 
+- 2026-11-25 revision 6: A4 RECORDED-AND-LANDED (it had been resolved and
+  routed through S3 family (f) but never executed - the gap was found while
+  discussing the build-output layout). Three rulings walked one by one:
+  (1) the five rs fixtures' `[lib] name` follow their package names
+  (`_plugin` -> `_bundle`, artifacts renamed with the lane table, census,
+  tests' lib stems and demo paths in one batch); (2) cpp/c/tutorial outputs
+  land in `<binary>/bundles/<target>/` - eight targets, six legs, cold-tree
+  verified; (3) cargo keeps its shared cache (a per-package target dir would
+  re-compile dependencies for cosmetics; a symlink presentation layer stays
+  a future option).
+
 - 2026-11-25 revision 5: EXECUTED. S0 offload; S1 the atomic ABI break (85b2862
   family, rehearsal-verified with 5 live gaps caught and fixed); S2 rust
   internals; S2.5 the agents layer; S3 four families (dir, crate, leg,
