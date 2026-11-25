@@ -7,5 +7,9 @@ add_library(c-example-bundle SHARED src/hello.c)
 set_target_properties(c-example-bundle PROPERTIES
     C_STANDARD 11 C_STANDARD_REQUIRED ON
     FOLDER "test-bundles/c/c-example-bundle")
+set_target_properties(c-example-bundle PROPERTIES
+    # A4 ruling: one bundle one directory - the build-side proto-bundle
+    # (add modukit.toml and this directory IS an installable bundle).
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bundles/c-example-bundle")
 target_include_directories(c-example-bundle PRIVATE
     "${CMAKE_SOURCE_DIR}/contracts")

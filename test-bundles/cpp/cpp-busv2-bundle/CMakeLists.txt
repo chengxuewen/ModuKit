@@ -8,5 +8,9 @@ add_library(cpp-busv2-bundle SHARED src/busv2_bundle.cc)
 set_target_properties(cpp-busv2-bundle PROPERTIES
     CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON
     FOLDER "test-bundles/cpp/cpp-busv2-bundle")
+set_target_properties(cpp-busv2-bundle PROPERTIES
+    # A4 ruling: one bundle one directory - the build-side proto-bundle
+    # (add modukit.toml and this directory IS an installable bundle).
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bundles/cpp-busv2-bundle")
 target_include_directories(cpp-busv2-bundle PRIVATE
     "${CMAKE_SOURCE_DIR}/contracts")
