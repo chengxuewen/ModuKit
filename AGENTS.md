@@ -262,8 +262,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
-- ... 33 older entries omitted (read the full file)
-- PIT-34: hardcoded /tmp scratch turns a green gate red on read-only /tmp (2026-10-30)
+- ... 34 older entries omitted (read the full file)
 - PIT-35: .refinfo is a moving donor clone, not a frozen snapshot (2026-10-30)
 - PIT-36: registry meta keys must strip label suffixes, or sync/check never agree (2026-10-30)
 - PIT-37: pre-commit runs the agents-layer gates only; doc legs live outside it (2026-11-05)
@@ -278,6 +277,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-46: CLI flags outrank env vars - a spec-baked flag silently disables every env-driven fallback (2026-11-25)
 - PIT-47: npm bin shims re-resolve `node` from PATH - a stale system node shadows your toolchain (2026-11-25, hit twice)
 - PIT-48: acceptance checks that take `$?` after `test`/`echo` inside `&&` chains report false FAILs (2026-11-25, x2 same session)
+- PIT-49: a resolved+routed adjudication can still be silently unexecuted (2026-11-25)
 
 ### status
 - full text: `.agents/memorys/status.md`
