@@ -25,6 +25,7 @@
 | demo leg names | `demo-wave2-bundle-py/-js` | router table + census follow |
 | per-unit topics | `org.modukit.timer.<bundle-id>`, `config/<bundle-id>` | DOC WORDING ONLY - the string carries the id VALUE; format unchanged |
 | build output directory | `<binary>/bundles/<name>/` | the morning ruling folded in, renamed to the one word; D28 deploy tree stays `<bundles>/<id>/<version>/` - built bundles and installed bundles share the word |
+| unit directory names | **no technical-word suffix**: `bundles/rs/example`, `bundles/rs/timerv3`, `tutorial/t2-echo` | RULED 2026-11-26 (celix/CppMS evidence): the parent directory already states the category, so the name states only the USE. A `-bundle` suffix on every directory repeats what the tree says twice (`bundles/...-bundle`), which neither donor does (`bundles/logging`, `dictionaryservice`). Language prefixes STAY (`cpp-example`, `c-example`) - that is celix's `hello_world_c`/`_cxx` disambiguation, not a category word |
 
 Explicitly NOT renamed: `service`, manifest field names (id/version/entry/
 requires/provides/config_live - already neutral), embed verb names (all 25 are
@@ -141,6 +142,18 @@ two-tier context-narrowing feature (separately trigger-gated); donor clones
 (.refinfo untouched); translations.
 
 ## 8. Change log
+
+- 2026-11-26 revision 7: A2's structural renames re-examined after the S3
+  families landed, against the two donor clones. Verdict: `-bundle` on every
+  unit directory repeats the parent directory's category (`bundles/...-bundle`)
+  and neither celix (`bundles/logging`) nor CppMS (`dictionaryservice`) does it.
+  The suffix is dropped from all 13 unit directories (5 rs + 4 cpp/c + 4
+  tutorial), with package names, lib names, cmake targets, output dirs, source
+  filenames and every consumer in the same two family commits. Language
+  prefixes stay (`cpp-`/`c-`): dropping them would collide across the two flat
+  namespaces (a cargo package name and two cmake targets all called `example`).
+  `example` itself is NOT renamed to `echo` - `.echo` is already a service
+  suffix on two fixtures, so that name would create one-name-two-things.
 
 - 2026-11-25 revision 6: A4 RECORDED-AND-LANDED (it had been resolved and
   routed through S3 family (f) but never executed - the gap was found while
