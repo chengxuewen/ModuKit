@@ -81,7 +81,7 @@ extern "C" int32_t t7_stop(void) { return 0; }
 const modukit_bundle_abi_v1 T7_DESCRIPTOR = {
     MODUKIT_ABI_VERSION_V2,
     sizeof(modukit_bundle_abi_v1),
-    "t7-compose-bundle",
+    "t7-compose",
     kBundleId,
     "0.1.0",
     t7_start,

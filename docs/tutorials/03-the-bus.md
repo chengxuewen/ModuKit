@@ -58,7 +58,7 @@ fn mailbox_walk(h: &HostAbiV2) -> Result<(), i32> {
 ```
 
 A v2 bundle that publishes at start is the chapter 02 shape plus four
-slots - the C++ twin (`test-bundles/cpp/cpp-busv2-bundle`) shows the same
+slots - the C++ twin (`test-bundles/cpp/cpp-busv2`) shows the same
 door in 70 lines, and the cpp host demo's scene [11] reads its seed back
 via late-join.
 

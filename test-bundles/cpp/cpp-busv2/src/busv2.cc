@@ -1,4 +1,4 @@
-/* cpp-busv2-bundle - the D96 v2-door C++ fixture (onboarding deepening D2;
+/* cpp-busv2 - the D96 v2-door C++ fixture (onboarding deepening D2;
  * the C++ twin of the rs busv2, D23 template standing). Declares
  * ABI_VERSION_V2: the kernel hands the HostAbiV2 table (the v1 prefix plus
  * the four mailbox slots) at start, and the bundle publishes ONE seed
@@ -62,7 +62,7 @@ extern "C" int32_t busv2_stop(void) {
 const modukit_bundle_abi_v1 BUSV2_DESCRIPTOR = {
     MODUKIT_ABI_VERSION_V2,        /* abi_version - the v2 door (D96) */
     sizeof(modukit_bundle_abi_v1), /* size - handshake guard 3 */
-    "cpp-busv2-bundle",            /* name */
+    "cpp-busv2",            /* name */
     kBundleId,                     /* id == published topic owner (D9) */
     "0.1.0",                       /* version */
     busv2_start,                   /* start - guard 4 */

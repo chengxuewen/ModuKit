@@ -1,6 +1,6 @@
-/* c-example-bundle - the positive dlopen fixture of the C band
+/* c-example - the positive dlopen fixture of the C band
  * (onboarding-plan E2, ruling A1 B-expanded; the C twin of the
- * cpp-example-bundle D23 template). The kernel-facing surface is exactly
+ * cpp-example D23 template). The kernel-facing surface is exactly
  * the v1 handshake (contracts/modukit_bundle.h) plus ONE service
  * registration - hand-written, no generated shelf: the whole point of the
  * C twin is that a bundle author needs nothing but this header and one
@@ -57,7 +57,7 @@ static int32_t hello_stop(void) {
 static const modukit_bundle_abi_v1 HELLO_DESCRIPTOR = {
     MODUKIT_ABI_VERSION,            /* abi_version - handshake guard 2 */
     sizeof(modukit_bundle_abi_v1),  /* size - handshake guard 3 */
-    "c-example-bundle",             /* name */
+    "c-example",             /* name */
     HELLO_SERVICE_ID,               /* id == registered service id (D9),
                                        mirroring the cpp/rs twins */
     "0.1.0",                        /* version - the bundle's own semver */

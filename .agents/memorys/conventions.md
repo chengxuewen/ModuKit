@@ -98,7 +98,7 @@ bash scripts/check-memory.sh <base>..HEAD
 
 ## C6: "Examples and fixtures teach only what a standing leg executes"
 
-A compiled-but-never-run example rots silently: t3-bus-bundle carried a live
+A compiled-but-never-run example rots silently: t3-bus carried a live
 subscribe-contract bug through >24h of clean compilation; its FIRST execution
 (the m1 ride) caught it. The admission rule (onboarding-plan B2): an example
 joins a series iff a standing leg EXECUTES it and greps its PASS line. Donor

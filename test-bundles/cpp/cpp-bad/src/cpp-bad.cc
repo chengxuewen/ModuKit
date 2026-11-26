@@ -1,4 +1,4 @@
-/* cpp-bad-bundle - negative fixture, C++ twin of the cargo bad: a
+/* cpp-bad - negative fixture, C++ twin of the cargo bad: a
    deliberately mismatched handshake. The descriptor reports ABI v999 with
    an otherwise well-formed struct, so the version guard must reject it
    (04 §3 "unknown major version -> refused") - never a segfault, never a
@@ -22,7 +22,7 @@ extern "C" int32_t lie_stop(void) { return -113; }
 const modukit_bundle_abi_v1 DESCRIPTOR = {
     BAD_ABI_VERSION,
     sizeof(modukit_bundle_abi_v1),
-    "cpp-bad-bundle",
+    "cpp-bad",
     "com.example.modukit.cppbad",
     "0.1.0",
     lie_start,

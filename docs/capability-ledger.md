@@ -128,7 +128,7 @@ the SAME in-process `Bus` (`bus.rs`). C++ `generated` =
 `crates/modukit-codegen/testdata/golden/modukit_bundle.hpp` (one
 forwarding method per mailbox slot, behind the declared major; `size`/`user`
 are the guard's data, not verbs, so they read `header`). Proof chain:
-`test-bundles/rs/busv2` + `crates/modukit-core/tests/abi_v2_door.rs` (rs band 2026-10-23); the C++ twin `test-bundles/cpp/cpp-busv2-bundle` rides the m1 leg (2026-11-24, onboarding deepening D2).
+`test-bundles/rs/busv2` + `crates/modukit-core/tests/abi_v2_door.rs` (rs band 2026-10-23); the C++ twin `test-bundles/cpp/cpp-busv2` rides the m1 leg (2026-11-24, onboarding deepening D2).
 
 | Capability | C | C++ | Rust | Python | JS |
 |---|---|---|---|---|---|

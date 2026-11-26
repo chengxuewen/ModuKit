@@ -42,7 +42,7 @@ extern "C" int32_t t2_stop(void) { return 0; }
 const modukit_bundle_abi_v1 T2_DESCRIPTOR = {
     MODUKIT_ABI_VERSION,
     sizeof(modukit_bundle_abi_v1),
-    "t2-echo-bundle",
+    "t2-echo",
     kServiceId, /* id == registered service id (D9), mirroring the twins */
     "0.1.0",
     t2_start,

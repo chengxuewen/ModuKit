@@ -1,4 +1,4 @@
-/* cpp-example-bundle - positive dlopen fixture, C++ twin of the cargo
+/* cpp-example - positive dlopen fixture, C++ twin of the cargo
    example (D23 template standing). The kernel-facing surface is
    exactly the v1 handshake (contracts/modukit_bundle.h) plus ONE service
    registration; message types ride stock protoc C++ gencode and the
@@ -68,7 +68,7 @@ extern "C" int32_t demo_stop(void) {
 const modukit_bundle_abi_v1 DESCRIPTOR = {
     MODUKIT_ABI_VERSION,   /* abi_version - guard 2 */
     sizeof(modukit_bundle_abi_v1), /* size - guard 3 */
-    "cpp-example-bundle",  /* name */
+    "cpp-example",  /* name */
     DemoServiceImpl::kServiceId, /* id == registered service id, mirroring the rs twin (D9) */
     "0.1.0",               /* version - bundle's own semver */
     demo_start,            /* start - guard 4 */
