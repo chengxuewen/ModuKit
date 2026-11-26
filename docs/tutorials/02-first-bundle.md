@@ -78,7 +78,7 @@ documents how to make it RED.
 
 ## The negative fixtures are canonical
 
-`test-bundles/cpp/cpp-bad-bundle` and the rust `bad-bundle` are the
+`test-bundles/cpp/cpp-bad-bundle` and the rust `bad` are the
 ABI-lie liars: a descriptor that lies about its ABI version parks the
 bundle on the FAILED edge at resolve (D3's Failed edge exists for exactly
 this). D23 ruled these fixtures the official bundle-starting answer - when

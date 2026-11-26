@@ -1,5 +1,5 @@
 /* cpp-example-bundle - positive dlopen fixture, C++ twin of the cargo
-   example-bundle (D23 template standing). The kernel-facing surface is
+   example (D23 template standing). The kernel-facing surface is
    exactly the v1 handshake (contracts/modukit_bundle.h) plus ONE service
    registration; message types ride stock protoc C++ gencode and the
    emitter's bundle-face skeleton (ruling C++-3 face A) - nothing here

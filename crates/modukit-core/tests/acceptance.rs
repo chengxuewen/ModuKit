@@ -5,7 +5,7 @@
 //!
 //! Acceptance trio per the M6 row: TWO GREEN (churn fold-equality,
 //! step-replay content equality) + ONE deliberately RED-fixture (the
-//! bad-bundle: its ledger entry must show it never became live).
+//! bad: its ledger entry must show it never became live).
 //!
 //! dlopen legs follow the M3 fixture-build pattern: they SKIP green with a
 //! printed reason where cargo/artifacts cannot run (D16 timing NOT
@@ -147,7 +147,7 @@ fn trio_are_read_only_ordinary_services_in_the_reserved_namespace() {
 #[test]
 fn churn_200_cycles_snapshot_equals_the_fold_of_the_event_stream() {
     // modules/10 §3 churn: tables and events may never disagree.
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let kernel = Kernel::new();
@@ -189,7 +189,7 @@ fn step_replay_same_fixture_same_content_sequence_on_fresh_kernels() {
     // modules/10 §3 step-replay, v0 (dl-only, timing NOT promised): two
     // fresh kernels driven by the identical content sequence must produce
     // identical event CONTENT (seq/ts stripped — D16 monotonic-offset rule).
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let run = || -> Vec<String> {
@@ -229,12 +229,12 @@ fn step_replay_same_fixture_same_content_sequence_on_fresh_kernels() {
 }
 
 #[test]
-fn ledger_equality_bad_plugin_is_the_red_fixture_staying_red() {
+fn ledger_equality_bad_bundle_is_the_red_fixture_staying_red() {
     // The deliberately RED leg: the bad bundle (ABI v999) must NEVER appear
     // as a loaded module in the ledger, must have no ModuleLoaded event,
     // and must sit FAILED with the D51 code string. The fixture goes red;
     // the kernel's honesty stays green.
-    let Some(so) = build_fixture("bad-bundle", "bad_bundle") else {
+    let Some(so) = build_fixture("bad", "bad") else {
         return;
     };
     let kernel = Kernel::new();
@@ -307,7 +307,7 @@ fn dm_lite_blocks_a_dependent_when_its_provider_leaves_and_restores() {
         .expect("provider registers");
 
     // The dependent: the demo fixture requiring it, with on_down = block.
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         eprintln!("SKIPPING: fixture build failed");
         return;
     };

@@ -140,7 +140,7 @@ fn deploy_config_defaults_and_field_cross_check() {
 
 #[test]
 fn clean_install_renames_atomically_then_walks_the_kernel() {
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let root = scratch("clean");
@@ -178,7 +178,7 @@ fn clean_install_renames_atomically_then_walks_the_kernel() {
 
 #[test]
 fn tampered_file_fails_install_before_anything_touches_the_install_root() {
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let root = scratch("tamper");
@@ -215,7 +215,7 @@ fn tampered_file_fails_install_before_anything_touches_the_install_root() {
 
 #[test]
 fn lying_size_fails_install() {
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let root = scratch("liesize");
@@ -232,7 +232,7 @@ fn lying_size_fails_install() {
 
 #[test]
 fn duplicate_id_rejected_at_staging_not_by_path() {
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let root = scratch("dup");
@@ -268,7 +268,7 @@ fn duplicate_id_rejected_at_staging_not_by_path() {
 
 #[test]
 fn big_files_dedupe_to_one_object_two_hardlinks() {
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let root = scratch("dedupe");
@@ -354,7 +354,7 @@ fn big_files_dedupe_to_one_object_two_hardlinks() {
 
 #[test]
 fn load_reverification_flags_tampered_backed_file() {
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let root = scratch("reverify");
@@ -388,7 +388,7 @@ fn load_reverification_flags_tampered_backed_file() {
 
 #[test]
 fn uninstall_removes_install_dir_and_the_plugins_data_root() {
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let root = scratch("uninstall");

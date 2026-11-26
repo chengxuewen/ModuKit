@@ -32,11 +32,11 @@ bash scripts/demo-stage5-n2.sh
 ```
 
 The Stage-5 N2 leg hosts the `busv2` fixture
-(`test-bundles/rs/busv2-bundle`) on the OTHER side of the process wall:
+(`test-bundles/rs/busv2`) on the OTHER side of the process wall:
 the bundle declares ABI v2 (D96), the kernel hands the `HostAbiV2` table
 (the v1 prefix plus four mailbox slots), and the bundle publishes through
 the mailbox. The self-echo discipline is quoted from
-`test-bundles/rs/busv2-bundle/src/lib.rs:73-88`:
+`test-bundles/rs/busv2/src/lib.rs:73-88`:
 
 ```rust
 fn mailbox_walk(h: &HostAbiV2) -> Result<(), i32> {
@@ -72,7 +72,7 @@ A v3 bundle schedules one absolute-deadline job (`timer_schedule`, D99);
 the kernel fires it on the clock's own authority law and rings the per-
 bundle topic `org.modukit.timer.<bundle-id>` (payload: token u64 LE ++
 label UTF-8, `Lossy(16)`). The schedule call is quoted from
-`test-bundles/rs/timerv3-bundle/src/lib.rs:100-106`:
+`test-bundles/rs/timerv3/src/lib.rs:100-106`:
 
 ```rust
     // 3. Schedule the one job the census and the bell ride on. The token is
@@ -87,7 +87,7 @@ label UTF-8, `Lossy(16)`). The schedule call is quoted from
 There is no cancel verb - the kernel releases a stopped bundle's tokens
 itself (D99 §3), and the door must never half-schedule on bad input
 (the fixture's refusal cells prove it). The fixture is
-`test-bundles/rs/timerv3-bundle`.
+`test-bundles/rs/timerv3`.
 
 ## Configuration rides the same rails
 

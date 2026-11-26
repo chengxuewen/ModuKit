@@ -349,7 +349,7 @@ impl Kernel {
         self.mv(record, id, BundleState::Resolving)?;
         let outcome = resolve_inner(record, self.executor.as_ref(), &self.registry);
         // D21: the load handshake doorway counts its own outcome — the
-        // bad-bundle class stays visible without adding any new gate.
+        // bad class stays visible without adding any new gate.
         self.obs.counters().note_load(outcome.is_ok());
         match outcome {
             Ok(()) => {

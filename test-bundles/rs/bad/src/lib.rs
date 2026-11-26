@@ -1,4 +1,4 @@
-//! bad-bundle — negative fixture: a deliberately mismatched handshake
+//! bad — negative fixture: a deliberately mismatched handshake
 //! (architecture.md §10: "bad bundle (negative fixture, ABI mismatch)").
 //!
 //! The descriptor reports ABI v999 with an otherwise well-formed struct, so
@@ -26,7 +26,7 @@ extern "C" fn lie_stop() -> i32 {
 static DESCRIPTOR: BundleAbiV1 = BundleAbiV1 {
     abi_version: BAD_ABI_VERSION,
     size: BundleAbiV1::expected_size(),
-    name: c"bad-bundle".as_ptr(),
+    name: c"bad".as_ptr(),
     id: c"com.example.modukit.bad".as_ptr(),
     version: c"0.1.0".as_ptr(),
     start: Some(lie_start),

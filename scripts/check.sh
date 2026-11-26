@@ -341,7 +341,7 @@ if [ -d build/presets/demo ] && command -v pixi >/dev/null 2>&1; then
     pixi run ctest --test-dir build/presets/demo -N > build/ctest-census.log 2>&1 || true
     census_missing=""
     for _t in modukit-core-test modukit-transport-test modukit-codegen-test \
-              example-bundle-test bad-bundle-test example_stage1_demo \
+              example-test bad-test example_stage1_demo \
               twin-demo-stage1 twin-demo-stage2 twin-demo-stage4-m1 \
               twin-demo-stage4-m2 twin-demo-stage5-n2 twin-demo-wave2-reader \
               twin-demo-wave2-clock twin-demo-wave2-py twin-demo-wave2-py-sup \

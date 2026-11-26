@@ -68,10 +68,7 @@ fn build_through_cargo(args: &[&str], expect_file: &Path) -> PathBuf {
 }
 
 fn main() {
-    let so = build_through_cargo(
-        &["build", "-p", "busv2-bundle"],
-        Path::new("libbusv2_bundle.so"),
-    );
+    let so = build_through_cargo(&["build", "-p", "busv2"], Path::new("libbusv2.so"));
     println!("[1] fixture cdylib built: {}", so.display());
     let runner = build_through_cargo(
         &["build", "-p", "modukit-runtime"],

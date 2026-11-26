@@ -1,12 +1,12 @@
 [package]
-name = "bad-bundle"
+name = "busv2"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Negative fixture - ABI-mismatch rejection proof (D27 record expected, never a segfault; M3 adds the mismatching handshake)"
+description = "Stage-5 N1 v2 fixture - declares ABI major 2 and drives the four mailbox verbs through the HostAbiV2 door (D96 ruling 2/5)"
 
 [lib]
-name = "bad_bundle"
+name = "busv2"
 crate-type = ["cdylib"]
 path = "src/lib.rs"
 

@@ -1,6 +1,6 @@
 //! S2-M2 dual-placement contract-suite run (modules/01 §3: "switchability is
 //! a tested property", modules/04 §4: "one suite, two placements"). The SAME
-//! `example-bundle` cdylib fixture (read-only template per D23) is driven
+//! `example` cdylib fixture (read-only template per D23) is driven
 //! through BOTH executor arms of the closed set:
 //!
 //! * `dl`  — the kernel with `DlopenExecutor` (the M3 path, assertions' shape
@@ -22,7 +22,7 @@
 //!     (modules/01 §3 rule 2 stands: the host table never crosses; the wire
 //!     carries message bytes, ids and method names only)
 //!  4. cooperative stop lands RESOLVED, services gone
-//!  5. bad-bundle fixture refused: dl `AbiMismatch(999)`, exe the runner
+//!  5. bad fixture refused: dl `AbiMismatch(999)`, exe the runner
 //!     refuses at its own dlopen guards and dies before HELLO — the parent
 //!     parks FAILED promptly: the runner dies before HELLO, the parent reads
 //!     EOF and classifies it as ProcessCrashed (F1 fixed in S2-M2 follow-up:
@@ -86,15 +86,15 @@ fn cargo_build(args: &[&str]) -> Option<bool> {
     }
 }
 
-/// The example-bundle fixture cdylib (built, never modified).
+/// The example fixture cdylib (built, never modified).
 fn build_example_so(tag: &str) -> Option<PathBuf> {
     if std::env::var_os("MODUKIT_SKIP_DLOPEN").is_some() {
         eprintln!("SKIPPING: MODUKIT_SKIP_DLOPEN is set");
         return None;
     }
-    let so = target_dir().join("debug").join("libexample_bundle.so");
+    let so = target_dir().join("debug").join("libexample.so");
     let stem = format!("dual-{tag}");
-    match cargo_build(&["build", "-p", "example-bundle", "-p", "bad-bundle"]) {
+    match cargo_build(&["build", "-p", "example", "-p", "bad"]) {
         Some(true) => {}
         Some(false) => {
             eprintln!("SKIPPING: fixture build failed ({stem})");
@@ -306,7 +306,7 @@ fn self_report_tier_agrees_with_the_manifest_under_both_placements() {
         (Some(ID.to_string()), Some("0.1.0".to_string())),
         "dl descriptor self-report"
     );
-    assert_eq!(handle.bundle_name(), "example-bundle");
+    assert_eq!(handle.bundle_name(), "example");
     drop(handle);
 
     // exe: the same strings must arrive in the HELLO the runner sends — a
@@ -428,9 +428,9 @@ fn bad_abi_fixture_is_refused_under_both_placements() {
     let Some(_fixture) = build_example_so("badabi") else {
         return;
     };
-    // The bad-bundle fixture (ABI v999) — built alongside example-bundle in
+    // The bad fixture (ABI v999) — built alongside example in
     // build_example_so; locate it in the same debug dir.
-    let bad_so = target_dir().join("debug").join("libbad_bundle.so");
+    let bad_so = target_dir().join("debug").join("libbad.so");
     assert!(bad_so.is_file(), "bad fixture cdylib missing");
     let runner = build_runner();
 

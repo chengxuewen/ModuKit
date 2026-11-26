@@ -331,7 +331,7 @@ impl BundleInstaller {
 /// The D7 deploy <-> self-report agreement, executed through the executor
 /// door: dlopen reads the descriptor (no bundle code runs — 04 §3), the
 /// reported id/version must equal the manifest's, ABI mismatch arrives as
-/// a typed `KernelError` (the bad-bundle path). A silent descriptor (no
+/// a typed `KernelError` (the bad path). A silent descriptor (no
 /// id/version strings) is disagreement: the strict v0 side of the liar
 /// family.
 fn cross_check(manifest: &Manifest, staged: &Path) -> Result<(), BundleError> {

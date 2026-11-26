@@ -135,6 +135,26 @@ Verification ladder, each rung owned by a trigger, not by taste:
 | signature chain | malice | trigger: first untrusted-tier bundle (joins D1/D7 trust axis) |
 | repository/OTA semantics | fleet logistics | trigger: production OTA need — split then: platform updater (A/B, swupdi class — general knowledge) vs `modukit-cli` packaging |
 
+**The manifest is the trust root, stated plainly.** `modukit.toml` carries the
+member checklist but is not itself a member (`bundle_files.rs` has no
+self-entry; `bundle.rs` reads the file as the source of truth). The
+consequences follow directly and are not defects to engineer around:
+
+- the checklist defends **corruption and drift** — a member that rotted, a
+  build that drifted, a transfer that truncated;
+- a **coordinated edit** (checklist and artifact edited together) passes the
+  hash check. The defence against that is the signature rung above, not hiding
+  the checklist: an embedded checklist (the CppMS resource-compiler shape) is
+  appended binary data, exactly as editable as a text file, and it would couple
+  every bundle language to the build system while destroying the ability to
+  read a bundle's manifest BEFORE installing it;
+- `id`/`version` are the exception: D7's install-time cross-check
+  (`bundle.rs` `cross_check`) dlopens the artifact and compares the descriptor,
+  so tampering with those two fields is caught regardless of the checklist;
+- therefore, **until the signature rung lands, a bundle's safety equals the
+  trustworthiness of its distribution channel** — say so, rather than implying
+  protection that does not exist.
+
 Explicitly deferred with owners: archive format choice (decided at CLI packaging day),
 rollback policy (D16 neighborhood), delta distribution. `min_host` stays the forward-compat
 anchor.
@@ -348,8 +368,7 @@ triggers - this section is the exhibit for the D37 standalone-tool hearing:
 The build endpoint for a bundle is a deploy-ready bundle. `modukit build` detects the
 author's build system (CMake/Cargo/build.zig), compiles into a temp area, assembles the
 standard layout (modukit.toml + artifact + lib/ + vendor/ + resources/), locks $ORIGIN
-RPATH, collects dependencies, content-addresses >1MB files (`.modukit/objects/<hash>` +
-hardlinks, read-only 444 + load-time re-verification), and emits the hash manifest -
+RPATH, collects dependencies, and emits the hash manifest -
 output installs via the D28 protocol directly. Dependency privatization: private deps
 build in; OS base libs from the documented whitelist (libc/libstdc++/libm); third-party
 .so per-bundle in lib/ (OpenCV 3 and 4 coexist on one host); venv/node_modules in
@@ -357,6 +376,14 @@ vendor/. No dependency version ranges - privatization removes the negotiation. T
 framework is a packager, never a builder; env-chaining (colcon setup.bash) deliberately
 absent (the host computes its own paths). Build systems the detector cannot classify ride the D58 recipe path (modukit.toml `[build]` author-declared command strings) - classification, not ecosystem knowledge, is the detector's job. `modukit pack` (archive + compression) stays
 on the D28 CLI-day trigger; cross-machine dedup is orchestrator-side (D35).
+
+**Content addressing happens at INSTALL, not at build (ruled 2026-11-26).** The packer
+stays entirely out of it: it walks the directory, hashes every member, and writes the
+checklist. The installer is what promotes >1MiB members into `<objects>/sha256/<hex>` and
+leaves a hardlink behind (`bundle_files.rs`). An earlier draft of this section put the
+object store on the build side; that would have been wrong twice over - a pre-built
+`.modukit/objects/` tree either doubles the checklist or becomes an UNLISTED file that
+rides the install rename in unverified (only listed members are verified).
 
 ## 7. What a year-1 manifest deliberately does not solve
 

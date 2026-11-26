@@ -1,12 +1,12 @@
 [package]
-name = "timerv3-bundle"
+name = "bad"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Wave-2 T1 v3 fixture - declares ABI major 3 and drives the timer_schedule/clock_now door plus the v2-prefix mailbox through the HostAbiV3 table (D99)"
+description = "Negative fixture - ABI-mismatch rejection proof (D27 record expected, never a segfault; M3 adds the mismatching handshake)"
 
 [lib]
-name = "timerv3_bundle"
+name = "bad"
 crate-type = ["cdylib"]
 path = "src/lib.rs"
 

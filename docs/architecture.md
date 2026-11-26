@@ -157,8 +157,8 @@ Stage-1 deliverable shape:
 ```text
 Cargo.toml                 # workspace, resolver 3, edition 2024
 crates/modukit-core/       # state / manifest / registry / contract / executor{dl,...} / errors
-test-bundles/rs/example-bundle/  # cdylib fixture, ABI v1 (test shelf; bundles/ = production)
-test-bundles/rs/bad-bundle/   # negative fixture, ABI mismatch
+test-bundles/rs/example/  # cdylib fixture, ABI v1 (test shelf; bundles/ = production)
+test-bundles/rs/bad/   # negative fixture, ABI mismatch
 ```
 
 Kernel-v0 (2026-10-10 experiment, parked by maintainer decision) validated the six-state

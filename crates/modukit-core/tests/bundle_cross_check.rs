@@ -1,5 +1,5 @@
 //! M7 D7 cross-check + reverse-DNS grammar (the M3 deferral closes here).
-//! First-red area: cross-check/grammar — the bad-bundle ABI rejection now
+//! First-red area: cross-check/grammar — the bad ABI rejection now
 //! happens at INSTALL (before the atomic rename), and a manifest that lies
 //! about the artifact's self-report never reaches the install root.
 
@@ -83,8 +83,8 @@ fn stage(
 }
 
 #[test]
-fn bad_plugin_abi_mismatch_is_refused_at_install_before_the_rename() {
-    let Some(so) = build_fixture("bad-bundle", "bad_bundle") else {
+fn bad_bundle_abi_mismatch_is_refused_at_install_before_the_rename() {
+    let Some(so) = build_fixture("bad", "bad") else {
         return;
     };
     let root = scratch("abi");
@@ -96,7 +96,7 @@ fn bad_plugin_abi_mismatch_is_refused_at_install_before_the_rename() {
     assert_eq!(
         err.code(),
         "ABI_MISMATCH",
-        "the plan-row gate: bad-bundle proves ABI-mismatch rejection at install"
+        "the plan-row gate: bad proves ABI-mismatch rejection at install"
     );
     assert!(
         !root.join("bundles").join(BAD_ID).exists(),
@@ -111,7 +111,7 @@ fn bad_plugin_abi_mismatch_is_refused_at_install_before_the_rename() {
 
 #[test]
 fn liar_manifest_version_fails_cross_check_before_any_call() {
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let root = scratch("liar");
@@ -139,7 +139,7 @@ fn liar_manifest_version_fails_cross_check_before_any_call() {
 
 #[test]
 fn liar_manifest_id_fails_cross_check() {
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let root = scratch("liarid");
@@ -201,7 +201,7 @@ fn reverse_dns_grammar_matrix() {
 
 #[test]
 fn install_refuses_grammar_violations_before_anything_else() {
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let root = scratch("grammar");

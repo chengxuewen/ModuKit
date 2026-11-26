@@ -1,4 +1,4 @@
-//! busv2-bundle — Stage-5 N1 v2 fixture (template standing per D23, grown to
+//! busv2 — Stage-5 N1 v2 fixture (template standing per D23, grown to
 //! the D96 ruling-2 door). The descriptor is the frozen `BundleAbiV1` shape
 //! declaring `ABI_VERSION_V2`; the kernel then hands a `HostAbiV2` table at
 //! `start` (the v1 prefix plus the four mailbox slots).
@@ -180,7 +180,7 @@ extern "C" fn demo_stop() -> i32 {
 static DESCRIPTOR: BundleAbiV1 = BundleAbiV1 {
     abi_version: ABI_VERSION_V2,
     size: BundleAbiV1::expected_size(),
-    name: c"busv2-bundle".as_ptr(),
+    name: c"busv2".as_ptr(),
     id: SERVICE_ID.as_ptr(),
     version: c"0.1.0".as_ptr(),
     start: Some(demo_start),

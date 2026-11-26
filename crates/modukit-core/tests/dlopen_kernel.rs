@@ -78,7 +78,7 @@ fn bundle_services(kernel: &Kernel) -> Vec<modukit_core::registry::RegisteredSer
 
 #[test]
 fn happy_path_walks_states_and_round_trips_the_service() {
-    let Some(so) = build_fixture("example-bundle", "example_bundle") else {
+    let Some(so) = build_fixture("example", "example") else {
         return;
     };
     let kernel = Kernel::new();
@@ -108,11 +108,7 @@ fn happy_path_walks_states_and_round_trips_the_service() {
     assert_eq!(kernel.state(&id).expect("started"), BundleState::Active);
 
     let snap = bundle_services(&kernel);
-    assert_eq!(
-        snap.len(),
-        1,
-        "example-bundle registers exactly one service"
-    );
+    assert_eq!(snap.len(), 1, "example registers exactly one service");
     assert_eq!(snap[0].service_id.as_str(), EXAMPLE_ID);
     let event = events
         .recv_timeout(std::time::Duration::from_secs(2))
@@ -175,8 +171,8 @@ fn happy_path_walks_states_and_round_trips_the_service() {
 }
 
 #[test]
-fn bad_plugin_abi_mismatch_lands_failed_with_typed_error_never_a_crash() {
-    let Some(so) = build_fixture("bad-bundle", "bad_bundle") else {
+fn bad_bundle_abi_mismatch_lands_failed_with_typed_error_never_a_crash() {
+    let Some(so) = build_fixture("bad", "bad") else {
         return;
     };
     let kernel = Kernel::new();

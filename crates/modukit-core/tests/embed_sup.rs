@@ -1,5 +1,5 @@
 //! Integration proof for the exe rung of the embed face (M2a): the real
-//! shadow-runner + the real rs example-bundle .so, walked end-to-end over
+//! shadow-runner + the real rs example .so, walked end-to-end over
 //! the C ABI verbs. Helper discipline (shared test target dirs, skip
 //! guards, always-run cargo) is the dual_placement pattern verbatim.
 
@@ -65,8 +65,8 @@ fn build_example_so() -> Option<PathBuf> {
         eprintln!("SKIPPING: MODUKIT_SKIP_DLOPEN is set");
         return None;
     }
-    let so = target_dir().join("debug").join("libexample_bundle.so");
-    match cargo_build(&["build", "-p", "example-bundle"]) {
+    let so = target_dir().join("debug").join("libexample.so");
+    match cargo_build(&["build", "-p", "example"]) {
         Some(true) => {}
         Some(false) => {
             eprintln!("SKIPPING: fixture build failed");

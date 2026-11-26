@@ -1,5 +1,5 @@
 /* cpp-busv2-bundle - the D96 v2-door C++ fixture (onboarding deepening D2;
- * the C++ twin of the rs busv2-bundle, D23 template standing). Declares
+ * the C++ twin of the rs busv2, D23 template standing). Declares
  * ABI_VERSION_V2: the kernel hands the HostAbiV2 table (the v1 prefix plus
  * the four mailbox slots) at start, and the bundle publishes ONE seed
  * value on its own topic - the LatestValue snapshot a late-join host then

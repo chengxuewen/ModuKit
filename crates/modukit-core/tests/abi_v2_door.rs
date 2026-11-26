@@ -101,7 +101,7 @@ fn v2_table_is_the_v1_prefix_plus_four_mailbox_slots() {
 /// distinct negative code, surfacing here as BundleStartFailed.
 #[test]
 fn declared_major_2_walks_the_real_door_and_the_kernel_sees_the_same_bus() {
-    let Some(so) = build_fixture("busv2-bundle", "busv2_bundle") else {
+    let Some(so) = build_fixture("busv2", "busv2") else {
         return;
     };
     let kernel = Kernel::new();
@@ -161,10 +161,10 @@ fn declared_major_2_walks_the_real_door_and_the_kernel_sees_the_same_bus() {
 
 /// The liar guard stays RED-worthy after the door widened (D96): declaring
 /// major 99 is ABI_MISMATCH at resolve and a FAILED parking, with no code
-/// run - the same law bad-bundle proves at 999.
+/// run - the same law bad proves at 999.
 #[test]
 fn declared_major_99_still_parks_failed_at_the_v2_door() {
-    let Some(so) = build_fixture("liar-bundle", "liar_bundle") else {
+    let Some(so) = build_fixture("liar", "liar") else {
         return;
     };
     let kernel = Kernel::new();

@@ -1,4 +1,4 @@
-//! example-bundle — positive dlopen fixture, template standing per D23.
+//! example — positive dlopen fixture, template standing per D23.
 //!
 //! The kernel-facing surface is exactly the ABI v1 handshake plus ONE
 //! service registration (modules/04 §3 symbol discipline; the template
@@ -81,7 +81,7 @@ extern "C" fn demo_stop() -> i32 {
 static DESCRIPTOR: BundleAbiV1 = BundleAbiV1 {
     abi_version: ABI_VERSION,
     size: BundleAbiV1::expected_size(),
-    name: c"example-bundle".as_ptr(),
+    name: c"example".as_ptr(),
     id: SERVICE_ID.as_ptr(),
     version: c"0.1.0".as_ptr(),
     start: Some(demo_start),

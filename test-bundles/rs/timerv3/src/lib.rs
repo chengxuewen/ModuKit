@@ -1,4 +1,4 @@
-//! timerv3-bundle — Wave-2 T1 v3 fixture (busv2-bundle pattern, D99). The
+//! timerv3 — Wave-2 T1 v3 fixture (busv2 pattern, D99). The
 //! descriptor is the frozen `BundleAbiV1` shape declaring `ABI_VERSION_V3`;
 //! the kernel then hands a `HostAbiV3` table at `start` (the v2 prefix
 //! byte-identical in front plus the two timer slots at the tail).
@@ -169,7 +169,7 @@ extern "C" fn demo_stop() -> i32 {
 static DESCRIPTOR: BundleAbiV1 = BundleAbiV1 {
     abi_version: ABI_VERSION_V3,
     size: BundleAbiV1::expected_size(),
-    name: c"timerv3-bundle".as_ptr(),
+    name: c"timerv3".as_ptr(),
     id: TOPIC.as_ptr(),
     version: c"0.1.0".as_ptr(),
     start: Some(demo_start),
