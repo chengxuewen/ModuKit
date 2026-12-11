@@ -33,7 +33,7 @@ CANBus = "com.acme.hmi.CanBus"
 [[requires]]
 service = "CANBus"
 required = true
-policy = "wait(10s)"
+policy = "wait"
 on_down = "block"
 
 [[provides]]
@@ -77,7 +77,7 @@ fn parses_the_documented_field_grammar() {
     // Aliases resolve at manifest-read time; downstream sees canonical (05 §3).
     assert_eq!(req.service.as_str(), "com.acme.hmi.CanBus");
     assert!(req.required);
-    assert_eq!(req.policy, DepPolicy::Wait(Duration::from_secs(10)));
+    assert_eq!(req.policy, DepPolicy::Wait);
     assert_eq!(req.on_down, Some(OnDown::Block));
 
     assert_eq!(m.provides.len(), 1);
@@ -145,6 +145,38 @@ policy = "poll(1s)"
     let err =
         Manifest::from_toml_str(toml_src).expect_err("`poll` is not in the policy vocabulary");
     assert!(matches!(err, ManifestError::BadDepPolicy(_)), "{err}");
+
+    // R3 (kernel-gaps-plan): the timed form and `fallback` are retired words.
+    for retired in ["wait(10s)", "fallback"] {
+        let toml_src = format!(
+            "id = \"com.t.p\"\nversion = \"0.0.1\"\n[entry]\nkind = \"dl\"\n\
+             artifact = \"p.so\"\n[[requires]]\nservice = \"com.t.S\"\n\
+             required = true\npolicy = \"{retired}\"\n"
+        );
+        let err = Manifest::from_toml_str(&toml_src)
+            .expect_err("a retired policy word must no longer parse");
+        assert!(matches!(err, ManifestError::BadDepPolicy(_)), "{err}");
+    }
+}
+
+#[test]
+fn requires_without_policy_defaults_to_wait() {
+    let toml_src = r#"
+id = "com.t.p"
+version = "0.0.1"
+[entry]
+kind = "dl"
+artifact = "p.so"
+[[requires]]
+service = "com.t.S"
+required = true
+"#;
+    let m = Manifest::from_toml_str(toml_src).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        m.requires[0].policy,
+        DepPolicy::Wait,
+        "R3: the default policy is wait (celix SUSPEND), not failfast"
+    );
 }
 
 #[test]
@@ -165,4 +197,36 @@ artifact = "p.so"
 fn bundle_state_display_uses_doc_names() {
     assert_eq!(BundleState::Resolving.to_string(), "RESOLVING");
     assert_eq!(BundleState::Uninstalled.to_string(), "UNINSTALLED");
+}
+
+/// K5: the `[config]` table carries the shipped VALUES (the proto carries the
+/// key STRUCTURE); the checked-in fixture round-trips and its defaults match
+/// the file.
+#[test]
+fn config_defaults_fixture_round_trips() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/manifest_with_config.toml");
+    let text = std::fs::read_to_string(&path).expect("the K5 fixture manifest");
+    let m = Manifest::from_toml_str(&text).expect("the fixture parses");
+    assert_eq!(
+        m.config_live,
+        vec!["interval".to_string(), "threshold".to_string()],
+        "key names stay the proto-side structure"
+    );
+    assert_eq!(
+        m.config_defaults.get("interval").map(String::as_str),
+        Some("250ms"),
+        "the shipped default matches the file"
+    );
+    assert_eq!(
+        m.config_defaults.get("threshold").map(String::as_str),
+        Some("high")
+    );
+
+    // No `[config]` section = no shipped defaults (never an invented value).
+    let bare = Manifest::from_toml_str(
+        "id = \"com.t.p\"\nversion = \"0.0.1\"\n[entry]\nkind = \"dl\"\nartifact = \"p.so\"\n",
+    )
+    .expect("bare manifest parses");
+    assert!(bare.config_defaults.is_empty());
 }

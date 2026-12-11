@@ -10,11 +10,13 @@
 //! proto `Config` message (05 §6 first bullet).
 //!
 //! Persistence (the CTK precedent, which CppMicroServices lacks): every
-//! accepted `set` rewrites the bundle's `<dir>/<bundle-id>.toml`, so values
-//! survive a host restart. The deploy-TOML stays the value source once the
-//! deploy-tier file type lands (M7+); until then the store seeds from these
-//! persistence files only - `set` is the sole year-1 write path, which is
-//! exactly why it must refuse undeclared keys outright.
+//! accepted `set` rewrites `<root>/<bundle-id>/config.toml`, so values survive
+//! a host restart AND live inside the bundle's data slot - the installer's
+//! `<data>/<id>/` that uninstall removes (K4, kernel-gaps-plan). The deploy-TOML
+//! stays the value source once the deploy-tier file type lands (M7+); until
+//! then the store seeds from these persistence files only - `set` is the sole
+//! year-1 write path, which is exactly why it must refuse undeclared keys
+//! outright.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -76,30 +78,32 @@ impl ConfigAdmin {
         self
     }
 
-    /// Attach persistence and load back whatever the directory holds.
-    /// Missing directory = empty store (first boot); the directory is
-    /// created on the first successful `set`.
+    /// Attach persistence over a ROOT directory (K4): values live at
+    /// `<root>/<bundle-id>/config.toml` - the bundle's data slot under the
+    /// installer's `data` directory, so an uninstall takes the config with it.
+    /// A missing root = empty store (first boot); slots are created on the
+    /// first successful `set`.
     #[must_use]
-    pub fn with_persistence(mut self, dir: PathBuf) -> Self {
-        self.load(&dir);
-        self.dir = Some(dir);
+    pub fn with_persistence(mut self, root: PathBuf) -> Self {
+        self.load(&root);
+        self.dir = Some(root);
         self
     }
 
-    fn load(&self, dir: &Path) {
-        let Ok(entries) = std::fs::read_dir(dir) else {
+    fn load(&self, root: &Path) {
+        let Ok(entries) = std::fs::read_dir(root) else {
             return; // first boot: nothing persisted yet
         };
         for entry in entries.flatten() {
-            let path = entry.path();
-            if path.extension().is_none_or(|e| e != "toml") {
-                continue;
+            let slot = entry.path();
+            if !slot.is_dir() {
+                continue; // flat `<id>.toml` files are the retired layout
             }
-            let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+            let Some(stem) = slot.file_name().and_then(|s| s.to_str()) else {
                 continue;
             };
             let bundle = BundleId::new(stem.to_string());
-            let Ok(text) = std::fs::read_to_string(&path) else {
+            let Ok(text) = std::fs::read_to_string(slot.join("config.toml")) else {
                 continue;
             };
             let Ok(values) = toml::from_str::<BTreeMap<String, String>>(&text) else {
@@ -121,13 +125,28 @@ impl ConfigAdmin {
             .insert(bundle, keys.into_iter().collect());
     }
 
-    /// Drop a bundle's declarations (it uninstalled). Persisted values stay
-    /// on disk - the deploy source of truth outlives one install cycle.
+    /// Drop a bundle's declarations and in-memory values (it uninstalled).
+    /// The data slot itself is the installer's to remove - the deploy source
+    /// of truth outlives one install cycle only as long as the slot does.
     pub fn forget(&self, bundle: &BundleId) {
         self.live
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .remove(bundle);
+        self.store
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|(owner, _), _| owner != bundle);
+    }
+
+    /// Seed a bundle's shipped defaults (K5, the manifest `[config]` table).
+    /// A value already present - persisted from the last run or explicitly
+    /// set - wins; defaults are never persisted (they are shipped, not state).
+    pub fn seed(&self, bundle: &BundleId, defaults: BTreeMap<String, String>) {
+        let mut store = self.store.lock().unwrap_or_else(PoisonError::into_inner);
+        for (key, value) in defaults {
+            store.entry((bundle.clone(), key)).or_insert(value);
+        }
     }
 
     /// Hot-apply one key: store, persist, publish - in that order, and only
@@ -176,7 +195,7 @@ impl ConfigAdmin {
     }
 
     fn persist(&self, bundle: &BundleId) -> Result<(), ConfigError> {
-        let Some(dir) = &self.dir else {
+        let Some(root) = &self.dir else {
             return Ok(()); // no persistence attached: the store is the door
         };
         let store = self.store.lock().unwrap_or_else(PoisonError::into_inner);
@@ -186,8 +205,9 @@ impl ConfigAdmin {
             .map(|((_, k), v)| (k, v))
             .collect();
         let text = toml::to_string(&values).map_err(|e| ConfigError::Persist(e.to_string()))?;
-        std::fs::create_dir_all(dir).map_err(|e| ConfigError::Persist(e.to_string()))?;
-        std::fs::write(dir.join(format!("{}.toml", bundle.as_str())), text)
+        let slot = root.join(bundle.as_str());
+        std::fs::create_dir_all(&slot).map_err(|e| ConfigError::Persist(e.to_string()))?;
+        std::fs::write(slot.join("config.toml"), text)
             .map_err(|e| ConfigError::Persist(e.to_string()))
     }
 }

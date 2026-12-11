@@ -25,10 +25,7 @@ fn manifest_error_display_and_code_cover_every_grammar_arm() {
         ),
         (
             ManifestError::BadDepPolicy("maybe".into()),
-            concat!(
-                "requires policy must be wait(<t>) / failfast / fallback, ",
-                "got \"maybe\" (02 §2)"
-            ),
+            "requires policy must be wait / failfast, got \"maybe\" (02 §2)",
         ),
         (
             ManifestError::BadOnDown("ignore".into()),

@@ -361,9 +361,9 @@ fn dm_lite_blocks_a_dependent_when_its_provider_leaves_and_restores() {
         .register(std::sync::Arc::new(provider2), back)
         .expect("provider re-registers");
     kernel.dm_drain();
-    // From RESOLVED the legal restart lane is uninstall -> install -> resolve
-    // -> start (the machine has no Resolved -> Resolving edge; D8 restart is
-    // cold by design).
+    // From RESOLVED the cold restart lane is uninstall -> install -> resolve
+    // -> start: the monitor's waiting advance only moves a parked bundle that
+    // was never started, and D8 restart stays cold by design.
     let m2 = Manifest::from_toml_str(&manifest).expect("manifest re-parses");
     kernel.uninstall(&consumer).expect("uninstall");
     let consumer = kernel.install(m2).expect("re-install");

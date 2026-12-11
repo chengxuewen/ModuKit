@@ -149,6 +149,7 @@ fn internal_manifest(artifact: &str, id: String, version: String) -> Manifest {
         requires: Vec::new(),
         provides: Vec::new(),
         config_live: Vec::new(),
+        config_defaults: std::collections::BTreeMap::new(),
     }
 }
 

@@ -26,7 +26,7 @@ declaration" layer:
 
 Existing anchors that SHRINK the work: `registry.rs` already has
 `subscribe() -> Receiver<ServiceEvent>` and `acquire/lookup/snapshot`;
-`DepPolicy` (wait/failfast/fallback) is implemented; `config_live` hot-lane spec
+`DepPolicy` (`wait` / `failfast`) is implemented; `config_live` hot-lane spec
 is recorded in modules/05 §6 (trigger-gated, this plan is the maintainer trigger).
 
 ## 1. Scope and OUT

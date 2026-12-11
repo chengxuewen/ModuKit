@@ -54,9 +54,27 @@ impl Kernel {
 
     /// Kernel on an explicit clock and executor seam (S2-M1: the
     /// supervisor boots with `ProcessExecutor`; each executor answers
-    /// exactly one placement kind and polices it inside `load`).
+    /// exactly one placement kind and polices it inside `load`). The config
+    /// store keeps the documented default root (`build/config-live`) - a host
+    /// that owns an install tree calls `with_clock_and_executor_at_root`.
     #[must_use]
     pub fn with_clock_and_executor(clock: Clock, executor: Box<dyn Executor>) -> Self {
+        Self::with_clock_and_executor_at_root(
+            clock,
+            executor,
+            std::path::PathBuf::from("build/config-live"),
+        )
+    }
+
+    /// K4 (kernel-gaps-plan): the host names the config ROOT - the installer's
+    /// `data` directory - so persistence lands in `<root>/<bundle-id>/` and an
+    /// uninstall (which removes `<data>/<id>/`) takes the config with it.
+    #[must_use]
+    pub fn with_clock_and_executor_at_root(
+        clock: Clock,
+        executor: Box<dyn Executor>,
+        config_root: std::path::PathBuf,
+    ) -> Self {
         let obs = Arc::new(Observatory::new(clock.clone()));
         let registry = Registry::with_observability(Arc::clone(&obs));
         let logger = Arc::new(Logger::new(Arc::clone(&obs)));
@@ -95,7 +113,7 @@ impl Kernel {
         let dm = crate::dm::DependencyMonitor::new(&registry);
         let config_admin = crate::config::ConfigAdmin::new()
             .with_bus(Arc::clone(&bus))
-            .with_persistence(std::path::PathBuf::from("build/config-live"));
+            .with_persistence(config_root);
         Self {
             registry,
             bus,

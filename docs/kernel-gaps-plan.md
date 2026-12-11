@@ -1,8 +1,11 @@
 # Kernel-gaps volume plan - dependency waiting, config landing, content addressing
 
 > STATUS: PLAN OF RECORD, 2026-11-26 (revision 2 - SECOND PANEL REVIEW FOLDED
-> IN; the first draft's central ruling was retracted on evidence). QUEUED,
-> NOT STARTED. Carries R1-R5 (which supersede G1-G4), H1-H3, I1 into code.
+> IN; the first draft's central ruling was retracted on evidence). **EXECUTED
+> 2026-12-11 as WP1 of `docs/adoption-closeout-plan.md`**: K2 harness, K1 wait
+> semantics, K3 docs, K4 config landing, K5 manifest defaults and K6 closure
+> landed; landing evidence lives in §10.4 of the closeout plan. Carries R1-R5
+> (which supersede G1-G4), H1-H3, I1 into code.
 
 ## 0. Why this volume exists, and what changed
 

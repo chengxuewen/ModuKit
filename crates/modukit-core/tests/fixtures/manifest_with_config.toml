@@ -1,0 +1,14 @@
+# K5 fixture (kernel-gaps-plan): a manifest that ships config defaults.
+# The proto carries the STRUCTURE (key names); this table carries the VALUES
+# the bundle ships with. Parsed by tests/manifest_v0.rs.
+id = "com.example.modukit.config-fixture"
+version = "0.1.0"
+config_live = ["interval", "threshold"]
+
+[entry]
+kind = "dl"
+artifact = "libconfig_fixture.so"
+
+[config]
+interval = "250ms"
+threshold = "high"

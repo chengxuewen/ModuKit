@@ -1,9 +1,12 @@
-//! Six-state lifecycle machine + Failed edge + restart policy types (D3).
+//! Eight-state lifecycle machine + Failed edge + restart policy types (D3).
 //!
 //! Names and edges mirror `docs/modules/03-lifecycle-state-machine.md` §1-2:
 //! UNINSTALLED -> INSTALLED -> RESOLVING -> STARTING -> ACTIVE -> STOPPING ->
 //! RESOLVED/UNINSTALLED, with FAILED entered from RESOLVING/STARTING (setup
-//! error) and STOPPING (stop timeout). `dl` placement has no ACTIVE->FAILED
+//! error) and STOPPING (stop timeout). RESOLVED -> RESOLVING is the re-entry
+//! the SDD declares for a bundle that was parked waiting on a dependency
+//! (kernel-gaps-plan R1): the advance re-runs the same resolve pass. `dl`
+//! placement has no ACTIVE->FAILED
 //! edge (01 §4: host corruption leaves nothing to report to). Restart policy
 //! types ship here; the supervisor that acts on them is `exe` placement
 //! (Stage-2) — under `dl` the fields are recorded, not hidden (05 §2).
@@ -64,7 +67,9 @@ pub fn is_valid_transition(from: BundleState, to: BundleState) -> bool {
         (from, to),
         (BundleState::Uninstalled, BundleState::Installed)
             | (BundleState::Installed, BundleState::Resolving)
+            | (BundleState::Resolved, BundleState::Resolving) // waiting re-entry (K1)
             | (BundleState::Resolving, BundleState::Starting)
+            | (BundleState::Resolving, BundleState::Resolved) // waiting park (K1)
             | (BundleState::Resolving, BundleState::Failed)
             | (BundleState::Starting, BundleState::Active)
             | (BundleState::Starting, BundleState::Failed)

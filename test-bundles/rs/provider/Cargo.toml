@@ -1,0 +1,14 @@
+[package]
+name = "provider"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Provider dlopen fixture for the K2 two-bundle harness (kernel-gaps-plan K2)"
+
+[lib]
+name = "provider"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+modukit-core = { version = "0.1.0", path = "../../../crates/modukit-core" }

@@ -60,7 +60,7 @@ fn main() {
         dependent.clone(),
         vec![RequiredDep {
             service: ServiceId::new("com.acme.dep".to_string()),
-            on_down: OnDown::Block,
+            on_down: Some(OnDown::Block),
         }],
     );
 

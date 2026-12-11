@@ -24,7 +24,7 @@ use crate::identity::{BundleId, ServiceId};
 use crate::introspect::LoadStamp;
 use crate::lifecycle::{BundleState, StateMachine};
 use crate::logger::Logger;
-use crate::manifest::{Manifest, OnDown};
+use crate::manifest::{DepPolicy, Manifest, OnDown};
 use crate::registry::{Properties, PropertyValue, RegistrationId, Registry, RegistryError};
 use std::sync::atomic::Ordering;
 
@@ -78,12 +78,15 @@ pub struct Kernel {
     pub(crate) dm_state: Mutex<DmState>,
     pub(crate) dm_depth: std::sync::atomic::AtomicU32,
     /// S3-2 ConfigAdmin: the D29 hot-lane door (declare at install, set/get
-    /// for hosts; undeclared keys refuse outright). Persistence rides
-    /// build/config-live; the deploy-TOML seeds it once that type lands.
+    /// for hosts; undeclared keys refuse outright). Persistence lands under
+    /// the kernel's config root (K4: `<root>/<bundle-id>/config.toml`; the
+    /// default wiring root is build/config-live); the deploy-TOML seeds it
+    /// once that type lands.
     pub(crate) config: crate::config::ConfigAdmin,
 }
 
-/// The DM-lite marker sets (S3-1b): one lock, three per-bundle flags.
+/// The DM-lite marker sets (S3-1b): one lock, three per-bundle flags plus the
+/// K1 waiting set.
 #[derive(Debug, Default)]
 pub(crate) struct DmState {
     /// `on_down = block`: start is refused until the dep is restored.
@@ -93,6 +96,10 @@ pub(crate) struct DmState {
     /// `on_down = fail-self`: parked on the Resolved tier with a failed
     /// marker (the Failed state is a start-time edge, 03 §2).
     pub(crate) failed: std::collections::BTreeSet<BundleId>,
+    /// K1: paused on the Resolved tier because a required dependency was
+    /// absent at resolve. The presence monitor advances it when the provider
+    /// appears; a manual `start` is refused with `DependencyMissing`.
+    pub(crate) waiting: std::collections::BTreeSet<BundleId>,
 }
 
 /// One `dm_report` row (S4 ops face): a required dependency, its loss
@@ -252,8 +259,9 @@ impl Kernel {
     }
 
     /// Register a bundle's required dependencies for DM-lite watching
-    /// (install tail). Only `required` deps carrying an `on_down` policy
-    /// are watched - optional deps have no lifecycle consequence.
+    /// (install tail). Every `required` dep is watched: an `on_down` policy
+    /// drives the loss action, and the presence edge advances a waiting
+    /// consumer (K1). Optional deps have no lifecycle consequence.
     pub(crate) fn dm_register_dependents(&self, id: &BundleId, deps: Vec<RequiredDep>) {
         let mut dm = self.dm.lock().unwrap_or_else(PoisonError::into_inner);
         dm.register_dependent(id.clone(), deps);
@@ -262,6 +270,17 @@ impl Kernel {
     pub(crate) fn dm_forget(&self, id: &BundleId) {
         let mut dm = self.dm.lock().unwrap_or_else(PoisonError::into_inner);
         dm.forget(id);
+    }
+
+    /// K1: record/clear the "parked waiting on a required dependency" marker
+    /// (the Resolved-tier parking R1 asks for).
+    fn set_waiting(&self, id: &BundleId, waiting: bool) {
+        let mut state = self.dm_state.lock().unwrap_or_else(PoisonError::into_inner);
+        if waiting {
+            state.waiting.insert(id.clone());
+        } else {
+            state.waiting.remove(id);
+        }
     }
 
     /// UNINSTALLED -> INSTALLED. §2 guard: manifest valid (already parsed)
@@ -274,105 +293,135 @@ impl Kernel {
     /// state (duplicate-identity policing lands with the M7 install
     /// protocol, D34).
     pub fn install(&self, manifest: Manifest) -> Result<BundleId, KernelError> {
-        if !Path::new(&manifest.entry.artifact).is_file() {
-            return Err(KernelError::ArtifactMissing {
-                path: manifest.entry.artifact.clone(),
-            });
-        }
-        let id = manifest.id.clone();
-        // S3-1b: declare the watched dependencies before the manifest moves
-        // into the record (only required deps with a policy drive DM-lite).
-        let dm_deps: Vec<RequiredDep> = manifest
-            .requires
-            .iter()
-            .filter(|r| r.required)
-            .filter_map(|r| {
-                r.on_down.map(|on_down| RequiredDep {
-                    service: r.service.clone(),
-                    on_down,
-                })
-            })
-            .collect();
-        // S3-2: the D29 hot-lane declaration rides the same install tail.
-        let config_live = manifest.config_live.clone();
-        let mut table = lock(&self.bundles);
-        if let Some(record) = table.get_mut(&id) {
-            if !matches!(
-                record.machine.state(),
-                BundleState::Uninstalled | BundleState::Resolved | BundleState::Failed
-            ) {
-                // D80 (S2-M3b): a co-host request at the swap door gets a
-                // typed deferral, not a silent ignore and not the bare M7
-                // refusal — either side's declaration is the voice's cue
-                // (the old version's claim is as real a co-host ask as the
-                // incoming one's). Stop-based swap stays the legal lane.
-                let claim = manifest
-                    .parallel_ok_claim()
-                    .or_else(|| record.manifest.parallel_ok_claim())
-                    .map(str::to_string);
-                if let Some(service) = claim {
-                    return Err(KernelError::RoutingDeferred {
-                        bundle: id.as_str().to_string(),
-                        service,
-                    });
-                }
-                return Err(KernelError::InvalidTransition {
-                    from: record.machine.state().to_string(),
-                    to: "INSTALLED (re-install refused: M7 duplicate-identity policy)".to_string(),
+        let id = {
+            if !Path::new(&manifest.entry.artifact).is_file() {
+                return Err(KernelError::ArtifactMissing {
+                    path: manifest.entry.artifact.clone(),
                 });
             }
-            // Terminal-state re-install replaces the record (fresh machine).
-            *record = new_record(manifest);
-        } else {
-            table.insert(id.clone(), new_record(manifest));
-        }
-        let record = table.get_mut(&id).ok_or_else(|| unknown(&id))?;
-        self.mv(record, &id, BundleState::Installed)?;
-        self.dm_register_dependents(&id, dm_deps);
-        self.config.declare(id.clone(), config_live);
+            let id = manifest.id.clone();
+            // S3-1b + K1: declare the watched dependencies before the manifest
+            // moves into the record. EVERY required dep is watched - a policy
+            // is optional, but a waiting consumer must still hear the provider
+            // appear (the advance happens at the verb-tail drain).
+            let dm_deps: Vec<RequiredDep> = manifest
+                .requires
+                .iter()
+                .filter(|r| r.required)
+                .map(|r| RequiredDep {
+                    service: r.service.clone(),
+                    on_down: r.on_down,
+                })
+                .collect();
+            // S3-2: the D29 hot-lane declaration rides the same install tail;
+            // K5: the manifest's shipped `[config]` defaults seed the store
+            // (persisted/explicit values win).
+            let config_live = manifest.config_live.clone();
+            let config_defaults = manifest.config_defaults.clone();
+            let mut table = lock(&self.bundles);
+            if let Some(record) = table.get_mut(&id) {
+                if !matches!(
+                    record.machine.state(),
+                    BundleState::Uninstalled | BundleState::Resolved | BundleState::Failed
+                ) {
+                    // D80 (S2-M3b): a co-host request at the swap door gets a
+                    // typed deferral, not a silent ignore and not the bare M7
+                    // refusal — either side's declaration is the voice's cue
+                    // (the old version's claim is as real a co-host ask as the
+                    // incoming one's). Stop-based swap stays the legal lane.
+                    let claim = manifest
+                        .parallel_ok_claim()
+                        .or_else(|| record.manifest.parallel_ok_claim())
+                        .map(str::to_string);
+                    if let Some(service) = claim {
+                        return Err(KernelError::RoutingDeferred {
+                            bundle: id.as_str().to_string(),
+                            service,
+                        });
+                    }
+                    return Err(KernelError::InvalidTransition {
+                        from: record.machine.state().to_string(),
+                        to: "INSTALLED (re-install refused: M7 duplicate-identity policy)"
+                            .to_string(),
+                    });
+                }
+                // Terminal-state re-install replaces the record (fresh machine).
+                *record = new_record(manifest);
+            } else {
+                table.insert(id.clone(), new_record(manifest));
+            }
+            let record = table.get_mut(&id).ok_or_else(|| unknown(&id))?;
+            self.mv(record, &id, BundleState::Installed)?;
+            self.dm_register_dependents(&id, dm_deps);
+            self.config.declare(id.clone(), config_live);
+            self.config.seed(&id, config_defaults);
+            id
+        };
+        // K1: a fresh install is not waiting; the verb tail advances whatever
+        // the install made ready (nested drains are depth-guarded).
+        self.set_waiting(&id, false);
+        self.dm_drain();
         Ok(id)
     }
 
     /// INSTALLED -> RESOLVING -> STARTING. Runs the modules/03 §1 resolve
     /// pass: placement check, required-dependency validation, then the
-    /// handshake with no bundle service logic executed. Every guard failure
-    /// lands on the FAILED edge (04 §3: unknown ABI -> FAILED at
-    /// RESOLVING, never a partial start).
+    /// handshake with no bundle service logic executed. A missing required
+    /// dependency parks the bundle on the `Resolved` tier waiting for the
+    /// provider (R1); every other guard failure lands on the FAILED edge
+    /// (04 §3: unknown ABI -> FAILED at RESOLVING, never a partial start).
     ///
     /// # Errors
     ///
-    /// Any resolve-path `KernelError`; the bundle is parked in FAILED on
-    /// every guard failure.
+    /// Any resolve-path `KernelError`; `DependencyMissing` leaves the bundle
+    /// `Resolved` and waiting, every other failure parks it FAILED.
     pub fn resolve(&self, id: &BundleId) -> Result<(), KernelError> {
-        let mut table = lock(&self.bundles);
-        let record = table.get_mut(id).ok_or_else(|| unknown(id))?;
-        self.mv(record, id, BundleState::Resolving)?;
-        let outcome = resolve_inner(record, self.executor.as_ref(), &self.registry);
-        // D21: the load handshake doorway counts its own outcome — the
-        // bad class stays visible without adding any new gate.
-        self.obs.counters().note_load(outcome.is_ok());
-        match outcome {
-            Ok(()) => {
-                record.last_load = Some(LoadStamp::ok());
-                if let Some(h) = record.handle.as_ref() {
-                    // 10 §2: the cheap trigger for pending breakpoints.
-                    self.obs.emit(ObsEvent::ModuleLoaded {
-                        bundle: id.to_string(),
-                        artifact: record.manifest.entry.artifact.clone(),
-                        load_base: h.load_base(),
-                        symbol_hint: "modukit_bundle_init".to_string(),
-                    });
+        let (outcome, waiting) = {
+            let mut table = lock(&self.bundles);
+            let record = table.get_mut(id).ok_or_else(|| unknown(id))?;
+            self.mv(record, id, BundleState::Resolving)?;
+            let res = resolve_inner(record, self.executor.as_ref(), &self.registry);
+            // D21: the load handshake doorway counts its own outcome — the
+            // bad class stays visible without adding any new gate.
+            self.obs.counters().note_load(res.is_ok());
+            match res {
+                Ok(()) => {
+                    record.last_load = Some(LoadStamp::ok());
+                    if let Some(h) = record.handle.as_ref() {
+                        // 10 §2: the cheap trigger for pending breakpoints.
+                        self.obs.emit(ObsEvent::ModuleLoaded {
+                            bundle: id.to_string(),
+                            artifact: record.manifest.entry.artifact.clone(),
+                            load_base: h.load_base(),
+                            symbol_hint: "modukit_bundle_init".to_string(),
+                        });
+                    }
+                    (self.mv(record, id, BundleState::Starting), false)
                 }
-                self.mv(record, id, BundleState::Starting)
+                Err(err) => {
+                    record.last_load = Some(LoadStamp::fail(&err));
+                    // R1/R3 (kernel-gaps-plan): an ABSENT required dependency
+                    // parks the bundle Resolved-and-waiting under `wait` (the
+                    // default); under `failfast` it takes the FAILED edge. Any
+                    // other guard failure - including a version mismatch, where
+                    // the service IS present - keeps the FAILED edge.
+                    let waiting = matches!(err, KernelError::DependencyMissing { .. })
+                        && missing_required_is_wait(&record.manifest, &self.registry);
+                    let moved = if waiting {
+                        self.mv(record, id, BundleState::Resolved)
+                    } else {
+                        self.mv(record, id, BundleState::Failed)
+                    };
+                    (moved.and(Err(err)), waiting)
+                }
             }
-            Err(err) => {
-                // FAILED edge (always legal from RESOLVING; the transition
-                // helper's error cannot mask the original failure here.
-                record.last_load = Some(LoadStamp::fail(&err));
-                self.mv(record, id, BundleState::Failed)?;
-                Err(err)
-            }
+        };
+        self.set_waiting(id, waiting);
+        if outcome.is_ok() {
+            // R4: advancement inside the caller's stack (depth-guarded).
+            self.dm_drain();
         }
+        outcome
     }
 
     /// STARTING -> ACTIVE: the bundle's `start()` runs with the host table;
@@ -385,17 +434,41 @@ impl Kernel {
     /// `KernelError::BundleStartFailed` on a non-zero status (FAILED edge
     /// taken); `InvalidTransition` from any other state.
     pub fn start(&self, id: &BundleId) -> Result<(), KernelError> {
-        // S3-1b: a DM-blocked bundle refuses start until its dependency is
-        // restored and the block is cleared (the requires check below would
-        // refuse anyway, but the typed error names the DM state).
-        {
+        // S3-1b + K1: a DM marker refuses start before any state change. A
+        // blocked bundle names the DM state; a waiting one reuses the existing
+        // DEPENDENCY_MISSING code (R2: no new code for already-queryable
+        // information) and points at the still-absent service.
+        let marker = {
             let state = self.dm_state.lock().unwrap_or_else(PoisonError::into_inner);
             if state.blocked.contains(id) {
-                return Err(KernelError::DependencyBlocked {
-                    bundle: id.as_str().to_string(),
-                });
+                1
+            } else if state.waiting.contains(id) {
+                2
+            } else {
+                0
             }
+        };
+        if marker == 1 {
+            return Err(KernelError::DependencyBlocked {
+                bundle: id.as_str().to_string(),
+            });
         }
+        if marker == 2 {
+            return Err(KernelError::DependencyMissing {
+                service: self.missing_required_service(id).unwrap_or_default(),
+            });
+        }
+        let outcome = self.start_locked(id);
+        if outcome.is_ok() {
+            // R4: the verb tail advances waiting dependents in this stack.
+            self.dm_drain();
+        }
+        outcome
+    }
+
+    /// The state-machine body of `start` (the caller owns the waiting/blocked
+    /// refusal and the verb-tail drain).
+    fn start_locked(&self, id: &BundleId) -> Result<(), KernelError> {
         let mut table = lock(&self.bundles);
         let record = table.get_mut(id).ok_or_else(|| unknown(id))?;
         let handle = record
@@ -461,6 +534,20 @@ impl Kernel {
         self.mv(record, id, BundleState::Active)
     }
 
+    /// K1: the first required dependency that is absent right now (the
+    /// service named in a `DEPENDENCY_MISSING` refusal while waiting).
+    fn missing_required_service(&self, id: &BundleId) -> Option<String> {
+        let table = lock(&self.bundles);
+        let record = table.get(id)?;
+        record
+            .manifest
+            .requires
+            .iter()
+            .filter(|r| r.required)
+            .find(|r| self.registry.lookup(&r.service).is_none())
+            .map(|r| r.service.as_str().to_string())
+    }
+
     /// ACTIVE -> STOPPING -> RESOLVED: cooperative stop, then the kernel
     /// unregisters the bundle's services (one `Unregistered` per service,
     /// invariant 5). `stop_timeout` is recorded but not enforced for `dl`
@@ -473,6 +560,17 @@ impl Kernel {
     /// `KernelError` from a non-zero bundle stop status (FAILED edge) or
     /// registry bookkeeping failures other than already-removed records.
     pub fn stop(&self, id: &BundleId) -> Result<(), KernelError> {
+        let outcome = self.stop_locked(id);
+        if outcome.is_ok() {
+            // R4: a stop releases a provider's services, so the tail drains
+            // the monitor that saw the unregistrations (depth-guarded).
+            self.dm_drain();
+        }
+        outcome
+    }
+
+    /// The state-machine body of `stop` (the caller owns the verb-tail drain).
+    fn stop_locked(&self, id: &BundleId) -> Result<(), KernelError> {
         let mut table = lock(&self.bundles);
         let record = table.get_mut(id).ok_or_else(|| unknown(id))?;
         self.mv(record, id, BundleState::Stopping)?;
@@ -514,6 +612,19 @@ impl Kernel {
     ///
     /// `KernelError::UnknownPlugin` for an untracked id.
     pub fn uninstall(&self, id: &BundleId) -> Result<(), KernelError> {
+        let outcome = self.uninstall_locked(id);
+        // K1: an uninstalled bundle is never waiting (stale markers would
+        // shadow the next install's refusals).
+        self.set_waiting(id, false);
+        if outcome.is_ok() {
+            self.dm_drain();
+        }
+        outcome
+    }
+
+    /// The state-machine body of `uninstall` (the caller owns the marker
+    /// cleanup and the verb-tail drain).
+    fn uninstall_locked(&self, id: &BundleId) -> Result<(), KernelError> {
         let mut table = lock(&self.bundles);
         let record = table.get_mut(id).ok_or_else(|| unknown(id))?;
         for rid in record.registrations.drain(..) {
@@ -537,7 +648,8 @@ impl Kernel {
 
     /// Hot-apply one config key (S3-2, D29 hot lane): only keys the bundle
     /// declared in `config_live` are accepted; accepted keys are stored,
-    /// persisted to build/config-live, and published on `config/<bundle>`.
+    /// persisted under the config root (`<root>/<bundle-id>/config.toml`),
+    /// and published on `config/<bundle>`.
     ///
     /// # Errors
     ///
@@ -638,6 +750,19 @@ fn new_record(manifest: Manifest) -> BundleRecord {
     }
 }
 
+/// K1/R3: does the first ABSENT required dependency carry the `wait` policy?
+/// False when nothing required is absent (the resolve failure was then a
+/// version mismatch, whose service exists) - so a mismatch never parks a
+/// bundle as "waiting".
+fn missing_required_is_wait(manifest: &Manifest, registry: &Registry) -> bool {
+    manifest
+        .requires
+        .iter()
+        .filter(|r| r.required)
+        .find(|r| registry.lookup(&r.service).is_none())
+        .is_some_and(|r| r.policy == DepPolicy::Wait)
+}
+
 /// The modules/03 §1 resolve pass, executor-flavored: required deps are
 /// validated before anything runs, then the executor's `load` performs the
 /// placement-floor check and the handshake (04 §3 "without executing bundle
@@ -688,6 +813,12 @@ struct KernelDm<'a> {
 
 impl DmHandler for KernelDm<'_> {
     fn dep_lost(&mut self, bundle: &BundleId, dep: &RequiredDep) {
+        // A required dep without a loss policy is watched only for the
+        // presence edge (K1 waiting advance): the loss changes nothing, so the
+        // dependent keeps running exactly as it did before it was watched.
+        let Some(on_down) = dep.on_down else {
+            return;
+        };
         // Stop first: the bundle's own services leave the table, which is
         // exactly what feeds the other dependents' edges. stop lands in
         // Resolved; the Failed state is a start-time edge (03 §2), so
@@ -700,7 +831,7 @@ impl DmHandler for KernelDm<'_> {
                 .dm_state
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner);
-            match dep.on_down {
+            match on_down {
                 OnDown::FailSelf => {
                     state.failed.insert(bundle.clone());
                 }
@@ -717,6 +848,7 @@ impl DmHandler for KernelDm<'_> {
 
     fn dep_restored(&mut self, bundle: &BundleId, _dep: &RequiredDep) {
         let auto_restart;
+        let was_waiting;
         {
             let mut state = self
                 .kernel
@@ -726,8 +858,21 @@ impl DmHandler for KernelDm<'_> {
             state.blocked.remove(bundle);
             state.failed.remove(bundle);
             auto_restart = state.restart_pending.remove(bundle);
+            was_waiting = state.waiting.contains(bundle);
         }
-        if auto_restart {
+        if was_waiting {
+            // K1: a bundle parked because a required dependency was absent
+            // re-enters resolve on the presence edge. It stays waiting if
+            // another required dep is still missing; a non-dependency guard
+            // failure lands the normal FAILED edge and drops the marker.
+            match self.kernel.resolve(bundle) {
+                Ok(()) => {
+                    let _ = self.kernel.start(bundle);
+                }
+                Err(KernelError::DependencyMissing { .. }) => {}
+                Err(_) => self.kernel.set_waiting(bundle, false),
+            }
+        } else if auto_restart {
             let _ = self.kernel.start(bundle);
         }
         self.kernel.dm_drain();

@@ -3,7 +3,7 @@
 #
 # cmake/ModuKitPolyOrchCrates.cmake registers the cargo lanes as the
 # MODUKIT_RUST_LANES table, one row per "<package>@<folder>@<kind>@<libname>"
-# (rows live at :22-27); root Cargo.toml owns the workspace membership. Two
+# (rows live at :22-28); root Cargo.toml owns the workspace membership. Two
 # tables, one truth - this gate reconciles them:
 #  (a) every lane row's folder must be a workspace member and its package
 #      name must match the member directory - a ghost lane is fatal;

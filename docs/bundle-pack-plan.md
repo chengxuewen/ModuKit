@@ -213,14 +213,16 @@ they cost almost nothing there and everything later depends on them:
 ### 3.9 Known-gap ledger (recorded, deliberately NOT fixed here - T1)
 
 The same audit found three places where the repo WRITES something the kernel
-does not DO. They are kernel accounts, not the packer's; one of them needs a
-semantics ruling before any code. Recorded so that nothing silently pretends:
+does not DO. They were kernel accounts, not the packer's; two needed a
+semantics ruling before any code. **All three are RESOLVED by the
+adoption-closeout WP1 landing (2026-12-11, `docs/kernel-gaps-plan.md`
+K1-K6); H3 stays labelled.**
 
-| Gap | Evidence | What a reader must NOT assume |
+| Gap | Resolution | What a reader must still NOT assume |
 |---|---|---|
-| `requires` policy (`wait` / `failfast` / `fallback`) is parsed and NEVER read - **SEMANTICS RE-RULED 2026-11-26 as R1-R5, see 3.10** | `manifest.rs:54-60` parses it; a whole-repo grep finds no consumer; `kernel.rs:654-673` parks the bundle FAILED on a missing dependency, permanently | a manifest saying "wait 10s" does NOT wait; a provider arriving later does not revive the consumer |
-| configuration has no landing place - **SEMANTICS RULED 2026-11-26, see 3.11** | `manifest.rs:111-114` lists key NAMES only (no defaults); `BundleAbiV1` has no config reader (`abi.rs:68-80`); values live in `wiring.rs:96-98`'s hardcoded `build/config-live` (shared across hosts) while `bundle.rs:297-308` deletes `<data>/<id>/` on uninstall | a bundle cannot read its own config today; key names are discoverable, expected values are not |
-| content addressing is documented at BUILD time, implemented at INSTALL time - **RULED 2026-11-26 (I1), see 3.11** | `docs/modules/05` (D55 section, corrected) vs `bundle_files.rs:112-140` (the installer) | the packer must NOT pre-address anything: unlisted build-tree members would ride the rename in unverified |
+| `requires` policy (`wait` / `failfast` / `fallback`) is parsed and NEVER read - **RESOLVED: R1-R5 (3.10), landed as K1** | `DepPolicy` is now `Wait` (default) + `FailFast` (`fallback` and the timed form deleted); a missing required dependency parks the bundle `Resolved`-and-waiting, the provider's appearance advances it inside the caller's stack, every public verb tail drains, and a manual `start` while waiting returns `DEPENDENCY_MISSING`. Proof: `tests/two_bundle.rs` + `tests/dependency_wait.rs` | the timed form and `fallback` no longer parse; `--ops=dm`'s `present: false` is how an operator sees a waiting bundle |
+| configuration has no landing place - **RESOLVED: K4/K5** | Values persist at `<install data root>/<bundle-id>/config.toml` (the kernel learns that root via `with_clock_and_executor_at_root`), uninstall removes the slot WITH the config, and the manifest's `[config]` table ships defaults that seed the store (persisted/explicit values win). Proof: `tests/config_landing.rs` + `demo-wave2-config` | **H3 stays**: a bundle STILL cannot read its own config (no ABI reader); key names are discoverable, expected values are not |
+| content addressing is documented at BUILD time, implemented at INSTALL time - **RESOLVED: I1 ruling; docs corrected** | `docs/modules/05` (D55 section) now says install-time; the packer pre-addresses nothing | unlisted build-tree members would ride the rename unverified - keep the build tree out of the envelope |
 
 Consequence for W1: `inspect` (pool piece 1) must print these fields as INERT,
 and the packer stays out of all three.

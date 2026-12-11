@@ -73,8 +73,8 @@ word, forms verified at the D7 cross-check).
 
 ```text
 requires: [
-  { service = "com.yourco.hmi.CanBus",    required = true,  policy = wait(10s), version = ">=1.2,<2" },
-  { service = "com.yourco.hmi.Telemetry", required = false, policy = fallback, on_down = block },
+  { service = "com.yourco.hmi.CanBus",    required = true,  policy = wait, version = ">=1.2,<2" },
+  { service = "com.yourco.hmi.Telemetry", required = false, on_down = block },
 ]
 provides: [ { service = "com.yourco.hmi.NavEngine", ranking = 100, parallel_ok = false } ]
 aliases = { "CANBus" = "com.yourco.hmi.CanBus" }   # bundle-scoped sugar (D9), never crosses wire/ABI
@@ -86,8 +86,11 @@ topics = {
 export = []                          # bridged planes see NOTHING unless listed (D11)
 ```
 
-- `requires` is validated at `RESOLVING` (03 §1) for `required = true` — missing = deterministic
-  boot failure before any bundle code runs; the boot graph can say "who waits on whom".
+- `requires` is validated at `RESOLVING` (03 §1) for `required = true`: under the default
+  `wait` policy an absent dependency parks the bundle on `Resolved` until the provider appears;
+  `failfast` (local extension) makes it a deterministic boot failure. Either way no bundle code
+  runs first, and the boot graph can say "who waits on whom". The timed `wait(<t>)` form and
+  `fallback` are retired words (kernel-gaps-plan R3).
 - `requires.version` (S2, ruling S2-3 A) is an optional comparator range (`>=1.2,<2`; operators
   `>=`/`<=`/`>`/`<`/`=`, comma-conjoined, zero-padded numeric compare). The provider's version
   rides the `service.version` property; an absent or non-matching version is a deterministic
@@ -234,11 +237,24 @@ Configuration is data, so it goes through doors that already exist:
 Year 1 implements schema declaration + value read + cross-check only. The hot-lane event
 specification above is now LANDED (S3-2, 2026-11-24 — the maintainer plan was the trigger):
 `config_live` parses (unique non-empty keys), `set_config` refuses undeclared keys with a
-typed error (the liar enforcement point), accepted keys persist under `build/config-live/`
-(CTK precedent — CppMicroServices has no persistence) and publish on `config/<bundle-id>`
-with `QoS::LatestValue` (a late joiner reads the current value immediately). Values are
-strings until the proto `Config` schema lands; the deploy-TOML seeder arrives with the
-deploy-tier file type (M7+) and stays the value source.
+typed error (the liar enforcement point), accepted keys publish on `config/<bundle-id>`
+with `QoS::LatestValue` (a late joiner reads the current value immediately).
+
+Persistence and shipped defaults are LANDED too (K4/K5, kernel-gaps-plan 2026-12-11):
+
+- **Landing place (K4)**: accepted values persist at
+  `<install data root>/<bundle-id>/config.toml` — the bundle's data slot under the
+  installer's `data` directory. The host names that root at kernel construction
+  (`with_clock_and_executor_at_root`); an uninstall removes the slot WITH the config,
+  so no value outlives the bundle it belongs to. The default wiring root is still
+  `build/config-live` for hosts that own no install tree.
+- **Shipped defaults (K5)**: the split is canon — the proto carries the STRUCTURE
+  (key names), the manifest's `[config]` table carries the VALUES a bundle ships with.
+  The kernel seeds those defaults at install; a persisted value or an explicit host
+  `set` wins over the shipped one, and defaults themselves are never persisted.
+
+Values are strings until the proto `Config` schema lands; the deploy-TOML seeder arrives
+with the deploy-tier file type (M7+) and stays the value source.
 
 ## 6.1 Layout, precedence, and effect timing (D37)
 

@@ -17,15 +17,21 @@ UNINSTALLED -> INSTALLED -> RESOLVING -> STARTING -> ACTIVE -> STOPPING -> RESOL
 
 - `INSTALLED`: artifact known, identity + manifest parsed, not yet validated.
 - `RESOLVING`: contract/link/placement prerequisites checked; required dependencies validated
-  (fail here = deterministic boot failure, before any bundle code executes).
+  (a missing one parks the bundle per policy - `wait` -> `RESOLVED` waiting, `failfast` ->
+  `FAILED` - before any bundle code executes).
 - `STARTING` / `ACTIVE` / `STOPPING`: `start()` / running / cooperative `stop()`.
   STOPPING drain semantics (D40, the industry-converged three-step): new calls are
   REFUSED (handle-table marked), in-flight calls complete naturally (bounded by the
   bundle's `stop_timeout`, D34 expiry rules on overrun) - refuse new, finish old, with
   an alarm.
-- `FAILED`: reached from `RESOLVING`/`STARTING` (setup error) or — process placement only —
-  from `ACTIVE` on supervised death or heartbeat loss.
-- `RESOLVED`: stopped-but-resolved, cheap restart origin.
+- `FAILED`: a REAL failure only - ABI mismatch, missing symbol, `start()` crash, stop timeout -
+  reached from `RESOLVING`/`STARTING` (setup error) or — process placement only —
+  from `ACTIVE` on supervised death or heartbeat loss. A missing dependency is not a failure
+  under the default `wait` policy.
+- `RESOLVED`: stopped-but-resolved, cheap restart origin. It is also the parked
+  waiting tier (K1): a required dependency was absent at resolve, so the bundle is
+  resolved-but-not-started until the provider appears (`--ops=dm` shows
+  `present: false`).
 
 `dl` placement has **no** transition out of host corruption (01 §4): if a native bundle
 segfaults the host, no state machine survives to record it. `exe` placement is where
@@ -39,6 +45,8 @@ segfaults the host, no state machine survives to record it. `exe` placement is w
 | `INSTALLED` | `RESOLVING` | install policy / explicit |
 | `RESOLVING` | `STARTING` | required deps present; ABI handshake passes (04 §3) |
 | `RESOLVING` | `FAILED` | any validation error |
+| `RESOLVING` | `RESOLVED` | a required dependency is absent - parks waiting (K1) |
+| `RESOLVED` | `RESOLVING` | the dependency appeared; the monitor advances the waiter (K1) |
 | `STARTING` | `ACTIVE` | `start()` returns ok within `start_timeout` |
 | `STARTING` | `FAILED` | `start()` error or timeout |
 | `ACTIVE` | `STOPPING` | stop / restart / placement switch |
@@ -55,8 +63,9 @@ Restart budget exhaustion parks in `FAILED` and emits an event — an operator-v
 - **start levels**: integer in manifest; boot proceeds level by level, parallel within a level.
 - **dependency edges** (02 §2) add ordering inside/between levels; the host computes a tiered
   DAG and starts it. A cycle at resolve = install-time error.
-- **consumer policy at boot**: `wait(timeout)` parks the *dependent* in `RESOLVING`-like
-  pending state — the boot graph reports who waits on whom; `failfast` fails the dependent.
+- **consumer policy at boot**: `wait` (the default) parks the *dependent* on the `Resolved`
+  tier (resolved-but-not-started) — the boot graph reports who waits on whom, and the presence
+  edge advances it; `failfast` fails the dependent.
 - Boot is not a latency contract: high-rate hardware data planes bypass the bus entirely
   (architecture.md §6); no microsecond promises here.
 
@@ -159,6 +168,8 @@ show aggregates, not illusions); the monitor binary itself obeys this section's 
 
 
 ## 9. Update path (D8)
+
+**Status: design only - not implemented in v1 (adoption closeout ruling 5.4).**
 
 The whitepaper lifecycle includes update (§4.1, `whitepaper.md:111`); year-1 semantics are
 **stop-based with a declared parallel escape hatch**:

@@ -51,12 +51,13 @@ pub struct Entry {
     pub runner: Option<String>,
 }
 
-/// Consumer policy while the dependency is absent (02 §2).
+/// Consumer policy while the dependency is absent (02 §2, R3): `Wait` is the
+/// default and parks the consumer on the `Resolved` tier until the provider
+/// appears; `FailFast` is a labelled LOCAL extension (no donor has one).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DepPolicy {
-    Wait(Duration),
+    Wait,
     FailFast,
-    Fallback,
 }
 
 /// Behavior after a previously present dependency vanishes (02 §2).
@@ -112,6 +113,10 @@ pub struct Manifest {
     /// live change events. Undeclared keys never hot-apply — `set` refuses
     /// them with a typed error (the liar-family enforcement point).
     pub config_live: Vec<String>,
+    /// Shipped defaults per config key (the `[config]` table, K5). The split
+    /// is canon: the proto carries the STRUCTURE (key names), the manifest
+    /// carries the VALUES a bundle ships with. Empty = no shipped defaults.
+    pub config_defaults: std::collections::BTreeMap<String, String>,
 }
 
 impl Manifest {
@@ -166,6 +171,7 @@ impl Manifest {
             requires: Vec::new(),
             provides: Vec::new(),
             config_live: Vec::new(),
+            config_defaults: std::collections::BTreeMap::new(),
         }
     }
 }
@@ -202,19 +208,15 @@ fn parse_backoff(text: &str) -> Result<Backoff, ManifestError> {
     Ok(Backoff { min, max })
 }
 
-/// `"wait(10s)" | "failfast" | "fallback"` (02 §2).
+/// `"wait" | "failfast"` (02 §2, R3). The timed form `wait(<t>)` and
+/// `fallback` were retired: a thread-free kernel cannot enforce a timeout it
+/// cannot preempt, and `fallback` never named a target.
 fn parse_dep_policy(text: &str) -> Result<DepPolicy, ManifestError> {
-    let text = text.trim();
-    if text == "failfast" {
-        return Ok(DepPolicy::FailFast);
+    match text.trim() {
+        "wait" => Ok(DepPolicy::Wait),
+        "failfast" => Ok(DepPolicy::FailFast),
+        other => Err(ManifestError::BadDepPolicy(other.to_string())),
     }
-    if text == "fallback" {
-        return Ok(DepPolicy::Fallback);
-    }
-    if let Some(inner) = text.strip_prefix("wait(").and_then(|t| t.strip_suffix(')')) {
-        return Ok(DepPolicy::Wait(parse_duration(inner)?));
-    }
-    Err(ManifestError::BadDepPolicy(text.to_string()))
 }
 
 fn parse_on_down(text: &str) -> Result<OnDown, ManifestError> {
@@ -262,6 +264,9 @@ struct RawManifest {
     provides: Vec<RawProvides>,
     #[serde(default)]
     config_live: Option<Vec<String>>,
+    /// `[config]` shipped defaults (K5): key -> default value.
+    #[serde(default)]
+    config: Option<std::collections::BTreeMap<String, String>>,
 }
 
 #[derive(Deserialize)]
@@ -330,11 +335,12 @@ impl RawManifest {
                 Ok(Requires {
                     service: ServiceId::new(resolve(&r.service)),
                     required: r.required,
-                    // No documented default in 02 §2; v0 picks the most
-                    // predictable behavior (fail fast at use time).
+                    // R3: no policy means `wait` - the donor default (celix
+                    // SUSPEND) and the behaviour the thread-free kernel can
+                    // actually honour.
                     policy: match &r.policy {
                         Some(p) => parse_dep_policy(p)?,
-                        None => DepPolicy::FailFast,
+                        None => DepPolicy::Wait,
                     },
                     on_down: match &r.on_down {
                         Some(o) => Some(parse_on_down(o)?),
@@ -427,6 +433,7 @@ impl RawManifest {
                 }
                 None => Vec::new(),
             },
+            config_defaults: self.config.unwrap_or_default(),
         })
     }
 }

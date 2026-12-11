@@ -20,11 +20,14 @@ use crate::identity::{BundleId, ServiceId};
 use crate::manifest::OnDown;
 use crate::registry::{Registry, ServiceEvent};
 
-/// One required dependency of a bundle, with its loss policy.
+/// One required dependency of a bundle, with its loss policy. The policy is
+/// optional: a required dependency with no `on_down` still watches presence
+/// (a waiting consumer must be advanced when the provider appears) but has no
+/// loss action of its own.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequiredDep {
     pub service: ServiceId,
-    pub on_down: OnDown,
+    pub on_down: Option<OnDown>,
 }
 
 /// The lifecycle actions the kernel implements; the monitor only decides WHEN
@@ -143,7 +146,7 @@ mod tests {
     fn dep(service: &str) -> RequiredDep {
         RequiredDep {
             service: ServiceId::new(service.into()),
-            on_down: OnDown::Block,
+            on_down: Some(OnDown::Block),
         }
     }
 

@@ -53,16 +53,18 @@ Manifest-declared (05 §3), resolved at `RESOLVING`:
 | Field | Values | Meaning |
 |---|---|---|
 | `service` | type name | what is required |
-| `required` | `true` / `false` | missing required -> resolve fails (deterministic startup); optional may appear/disappear anytime |
-| `policy` | `wait(timeout)` / `failfast` / `fallback` | consumer behavior while absent |
+| `required` | `true` / `false` | a missing required dependency parks the consumer per `policy` (deterministic, before any bundle code); optional may appear/disappear anytime |
+| `policy` | `wait` (default) / `failfast` | consumer behavior while a required dependency is absent |
 | `on_down` | `restart-self` / `block` / `fail-self` | behavior after a *previously present* optional/required service vanishes |
 
-`fallback` semantics (D62): the ServiceRef stays callable while the dependency is absent,
-and every call returns a D27 error record (SERVICE_UNAVAILABLE) - never blocks, never
-fabricates. Stale-caching and default-mapping are consumer-side degradation patterns written
-atop the honest error (the kernel routes, it does not interpret - D46); absence lands in the
-D21 counters so degradation is observable and alarmable. `required=true` still fails resolve
-at boot (D3) - fallback governs runtime absence only.
+`wait` parks the consumer on the `Resolved` tier (resolved-but-not-started); the presence
+edge advances it - inside the caller's stack, never on a kernel thread (K1, kernel-gaps-plan).
+`--ops=dm` shows `present: false` while it waits. `failfast` is a labelled LOCAL extension
+(no donor has one; celix defaults to SUSPEND = wait): the absent dependency is a deterministic
+resolve failure and the bundle parks `FAILED`. The former `fallback` word is deleted - it never
+named a target. Degradation on an absent optional service is a consumer-side pattern written
+atop the honest `SERVICE_UNAVAILABLE` error (D62): never blocks, never fabricates; absence
+lands in the D21 counters so degradation is observable and alarmable.
 
 **No polling path exists in the API.** A consumer either holds a `ServiceRef` or subscribes;
 repeated `acquire()` loops are a review smell.
@@ -92,8 +94,8 @@ trait RenderService { fn submit(&self, req: Frame) -> Result<JobToken>; }
 
 - `JobToken` is a correlation id, not a future — it survives serialization, placement
   switching, and later per-language runners unchanged.
-- Waiting on a job uses the same consumer-policy vocabulary as §2 (`wait(timeout) |
-  failfast | fallback`); cancellation, where honored, is a message (`cancel(token)`) —
+- Waiting on a job uses the same consumer-policy vocabulary as §2 (`wait | failfast`);
+  cancellation, where honored, is a message (`cancel(token)`) —
   never a dropped `await`.
 - Lineage: LSP request ids / Wayland's deliberate absence of sync calls (its
   `wl_display_sync` is the token ancestor); WinRT `IAsyncInfo` proves the same shape works

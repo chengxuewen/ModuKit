@@ -1,5 +1,49 @@
 # ModuKit — History Archive
 
+## 2026-12-11 - adoption closeout WP1 EXECUTED (K2 -> K6, kernel-gaps volume)
+
+- K2 harness: `test-bundles/rs/provider` (cdylib registering
+  `com.example.modukit.provider`) registered in the workspace, the cmake lane
+  table and the ctest census; `tests/two_bundle.rs` installs provider AND
+  consumer in ONE kernel and asserts the consumer is ACTIVE when the
+  provider's `start` returns - no manual `dm_drain`. Red observed first
+  (`left: Failed / right: Resolved`), then green.
+- K1: `DepPolicy` = `Wait` (default) + `FailFast`; the timed form and
+  `Fallback` no longer parse (bad-policy Display updated). A missing required
+  dependency parks `Resolved`-and-waiting (lifecycle gained
+  `RESOLVING -> RESOLVED` and `RESOLVED -> RESOLVING`, both already declared by
+  the SDD); the presence edge advances inside the caller's stack; every
+  public verb tail drains (install/resolve/start/stop/uninstall, lock released
+  first, `dm_depth` bounds nesting); manual `start` while waiting returns
+  `DEPENDENCY_MISSING`; `RequiredDep.on_down` became `Option` so every
+  required dep is watched (a policy-less dep keeps running on loss).
+  `tests/dependency_wait.rs` walks failfast-terminal + the nested chain
+  (provider -> mid -> leaf in ONE call).
+- K3: modules 02 §2/§4, 03 §1-§3 and 05 §3 now state wait-default, waiting
+  `Resolved`, Failed = real failure, and the retired words.
+- K4: `ConfigAdmin` persists per bundle at `<root>/<bundle-id>/config.toml`;
+  `Kernel::with_clock_and_executor_at_root` names the installer's `data` root
+  (default wiring root unchanged); uninstall drops the in-memory value and the
+  slot. `tests/config_landing.rs` proves install -> set -> restart-read ->
+  uninstall-gone; the `demo-wave2-config` leg (fourteenth demo leg, twin minted)
+  walks the same path and its `DEMO_CONFIG_SABOTAGE` lever was observed RED.
+- K5: manifest `[config]` ships defaults; the kernel seeds them at install
+  (persisted/explicit wins); fixture `tests/fixtures/manifest_with_config.toml`
+  round-trips; module 05 §6 carries the proto/manifest split.
+- K6: `bundle-pack-plan` §3.9 gap ledger flipped to RESOLVED (H3 stays
+  labelled: a bundle still cannot READ its own config).
+- Gates run: workspace tests (minus transport; fdpass reds only on the audit
+  sandbox), clippy -D warnings, rustfmt check, lane-table, ctest census
+  (provider-test #5, twin-demo-wave2-config #21), demo-stage1/2,
+  demo-rs-examples, demo-wave2-config green + lever red, gate-docs/doc-refs/
+  i18n/promises/numbering/rules/embed-parity/abi/capability-ledger/spec-trace.
+
+## 2026-12-11 - status offload IV (settled 2026-11-23..25 summary)
+
+Moved verbatim from status.md (budget pressure: 7965 bytes). Content:
+
+- Settled 2026-11-23..11-25 (verbatim in `history-archive.md` offload-III entry): onboarding volume EXECUTED (E1-E7; tutorials 8 pages; C band 3x2 matrix; features gallery; rehearsal zero bites), deepening batch, example-volume sweep B1-B6 + B1 LANDED (t-series t1-t8, rs topic examples, py/js [10b]), D111 one-word ruling + bundle-unification-plan rev4 (execution S0-S5 queued), warm self-heal, PIT-44. bundle-unification EXECUTED (D111 one word = bundle; S0-S5 landed; A4 landed late as PIT-49 evidence - outputs in build/presets/<preset>/bundles/<name>/). kernel-gaps-plan rev2 (docs/kernel-gaps-plan.md, second panel folded in): carries R1-R5 + H1-H3 + I1 as K1-K6; QUEUED NOT STARTED. The rev1 "9th state" ruling was RETRACTED on evidence (celix waiting state is on the DM COMPONENT tier; neither donor has a FAILED bundle state): a missing dependency now parks Resolved, Failed narrows to real failures, refusal reuses the existing code, policy = Wait(default)+FailFast with Fallback deleted, advancement stays on the caller stack (verb tails must actually drain - they never did), and a provider fixture + two-bundle harness is part of the volume. bundle-pack-plan rev2 (docs/bundle-pack-plan.md): build outputs become COMPLETE bundles; R1-R4 ALL RESOLVED A (identity in the BUILD CONFIG not the artifact - cross-compilation safe; descriptor strings generated; A-prime = language-agnostic pack core + thin adapters, bloom not colcon; install consumes the dir). Trust root recorded in module 05 (manifest is the root; malice = signature rung). W1-W6 queued. Parked consider cards: STRUCTURE generator, 2D collector, fail-closed template, three-tier config ladder. MCP browser ladder LANDED (D112): local-playwright resolves out of the box via Playwright's own dropped-host fallback (`PLAYWRIGHT_HOST_PLATFORM_OVERRIDE`), record in `out/mcp-browser.json`, `gate-mcp` read-only browser leg, `mcp latest`, `mcp-probe`; PIT-45..48 filed (mechanism-fiction, flag-over-env, shim PATH, false-FAIL harness).
+
 ## 2026-12-11 - repo-audit Full scan (10 domains, 43 gate legs, external 2B/2C)
 
 - Gate baseline: `bash scripts/check.sh` on the warm tree = RED (ok=13 skip=2
@@ -135,6 +179,52 @@
   Re-panel (three lenses) found M1-M4 and L1-L5 (Python second proof missing,
   stale risk row, band-specific DoD, new risks, header/unknown notes), all
   folded into DRAFT v2; per-WP implementation detail remains.
+- WP5 detail written (plan section 9): the nine repo-owned six-state places
+  named file:line; README capability split mapped row by row (shipped vs
+  partial vs roadmap); the update claim removed from README plus a design-only
+  line in module 03; the gallery row fixed; gates, rollback and acceptance
+  checklist listed. Plan is DRAFT v3; WP1-WP6 detail pending.
+- WP1 detail written (plan section 10): K2 two-bundle harness first, then K1 wait
+  semantics (Resolved, Wait/FailFast, verb-tail drain), K3 docs, K4 config
+  landing plus a new config demo leg with a sabotage lever, K5 manifest
+  defaults, K6 ledger flip. Boundaries: R5's prose half belongs to WP5 §9.1;
+  H3 stays out and labelled; I1 forbids build-time content addressing. Gates,
+  rollback and acceptance checklist listed. Plan is DRAFT v4.
+- WP2 detail written (plan section 11): W1 pack core (never loads; fake-artifact
+  test), W2 pack/install bin, W3 generated identity, W4 cmake/cargo adapters,
+  W5 verify + layout/trust docs + m1 assertion, W6 cold-tree rehearsal. WP1 and
+  WP2 share installer files, so WP1 runs first; script/exe bundles stay out;
+  rollback and acceptance listed. Plan is DRAFT v5.
+- WP2 re-panel (three lenses) found M1-M4/L1-L5: W2 must reuse the installer,
+  W4's targets/negative fixtures unstated, the census leg cannot sit in the
+  configure-only fast gate, W6's cold-tree order was wrong, verify's skip path
+  had no test, and paths/counts were imprecise. All folded into DRAFT v6.
+- WP3 detail written (plan section 12): public package defined (ModuKit::core /
+  ::embed / ::cpp, install tree, Windows static rename), mechanics (lane
+  artifact path, generated-header install, pkg-config, SameMinorVersion),
+  out-of-tree consumer slices P1-P4, acceptance/rollback/risks. Plan is v7.
+- WP4 detail written (plan section 13): CLI home settled (new crate
+  `crates/modukit-cli`, bin `modukit`, embedded templates); per-band templates
+  (C/C++ manifests come from the packer, Python/JS manifests carry absolute
+  runners); doctor checks; a demo leg with a sabotage lever; slices Q1-Q6,
+  rollback, acceptance and risks. Plan is v8.
+- WP6 detail written (plan section 14): wrap an existing C library (candidate
+  cJSON/utf8proc/miniz, license + pin in NOTICE), Python script second proof,
+  two-bundle order proof (Resolved -> ACTIVE, manual start refused), tutorials
+  07/08 + book/toc updates, and a clean-clone rehearsal script (evidence, not a
+  gate). Per-WP detail is complete; final re-panel next. Plan is v9.
+- Final panel (three lenses) found H1 (the Python/JS template runtime skins must
+  be embedded in the CLI, or `new` fails outside the repo), M1-M3 (rs test
+  fixtures excluded from packing, ConfigAdmin row ownership, new legs must
+  update --list/CONSTRAINTS), and L1-L3; all folded into v10. The plan is
+  promoted to PLAN OF RECORD (2026-12-11); execution starts at WP5, then WP1.
+- WP5 EXECUTED (2026-12-11): the nine repo-owned six-state places changed to
+  eight (tutorial 01, modules 00, features, architecture x2, lifecycle test,
+  lifecycle.rs, lib.rs, stage1_demo); README capabilities split into "Shipped
+  today" vs "Roadmap (not shipped)" with partial notes; `update` removed from
+  the README lifecycle row and module 03 section 9 marked design-only. The
+  acceptance grep prints nothing; gate-i18n, doc-refs, check-promises and
+  numbering are green.
 
 ## 2026-11-25 - status offload III (onboarding volume + example sweep + unification rulings)
 

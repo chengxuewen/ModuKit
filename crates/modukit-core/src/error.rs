@@ -32,7 +32,7 @@ pub enum ManifestError {
     BadDuration(String),
     /// `entry.kind` outside {dl, exe, wasm} (05 §1).
     UnknownPlacement(String),
-    /// `requires.policy` outside wait(<t>) / failfast / fallback (02 §2).
+    /// `requires.policy` outside wait / failfast (02 §2, R3).
     BadDepPolicy(String),
     /// `on_down` outside restart-self / block / fail-self (02 §2).
     BadOnDown(String),
@@ -68,7 +68,7 @@ impl std::fmt::Display for ManifestError {
             ManifestError::BadDepPolicy(s) => {
                 write!(
                     f,
-                    "requires policy must be wait(<t>) / failfast / fallback, got {s:?} (02 §2)"
+                    "requires policy must be wait / failfast, got {s:?} (02 §2)"
                 )
             }
             ManifestError::BadOnDown(s) => {

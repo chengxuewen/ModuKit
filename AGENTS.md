@@ -39,8 +39,8 @@ ModuKit — modular plugin host framework & polyglot extension toolkit (Rust cor
 ├── bindings/js/              # node plugin runtime + generated napi bridge (D102/D103)
 ├── CMakeLists.txt + cmake/   # PolyOrch-driven graph: pixi translation, cargo lanes, ctest bridges, demo lanes
 ├── pixi.toml                # single toolchain + tasks (mise/rust-toolchain retired, B4)
-├── scripts/                  # check.sh (D50 local gate incl ALL THIRTEEN demo legs + commit-shape),
-│                             #   demo-stage{1,2}.sh + demo-stage4-{m1,m2}.sh + demo-stage5-n2.sh + demo-wave2-{reader,clock,py,py-sup,js,js-sup,plugin-py,plugin-js}.sh, regen-fdset/golden.sh,
+├── scripts/                  # check.sh (D50 local gate incl ALL FOURTEEN demo legs + commit-shape),
+│                             #   demo-stage{1,2}.sh + demo-stage4-{m1,m2}.sh + demo-stage5-n2.sh + demo-wave2-{reader,clock,py,py-sup,js,js-sup,plugin-py,plugin-js,config}.sh, regen-fdset/golden.sh,
 │                             #   check-embed-parity/capability-ledger.sh, skill-lint.py
 │   └── hooks/                # commit-msg (C3) + pre-commit (agent sync/gate)
 ├── .agents/                  # memorys/ + rules/ + skills/ governance tree → .agents/AGENTS.md
@@ -111,7 +111,7 @@ servers). Host link layers and the MCP merge are GENERATED; `.opencode/opencode.
 # C1 English-artifact gate (canonical copy lives in .agents/memorys/conventions.md - keep synced)
 bash scripts/gate-i18n.sh
 
-# full local gate - fast checks incl ALL THIRTEEN demo legs + ctest bridge (D50 + audit leg + stage4 M1/M2/M3 + wave-2 N2 + D98 reader + T2 clock + D100 python x2 + D102 js x2 + D106 plugin-py x1 + plugin-js x1 + D108/D110 HOST PUSH x2 with lever
+# full local gate - fast checks incl ALL FOURTEEN demo legs + ctest bridge (D50 + audit leg + stage4 M1/M2/M3 + wave-2 N2 + D98 reader + T2 clock + D100 python x2 + D102 js x2 + D106 plugin-py x1 + plugin-js x1 + D108/D110 HOST PUSH x2 with lever + K4 config landing
 #   + D104 lane-table/deny legs + RUNNER census + ctest per-name census)
 bash scripts/check.sh
 
@@ -266,7 +266,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### history-archive
 - full text: `.agents/memorys/history-archive.md`
-- ... 33 entries omitted (read the full file)
+- ... 35 entries omitted (read the full file)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

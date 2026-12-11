@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# D50 local check gate: fast legs + THIRTEEN demo legs (newest leg thirteen:
-# wave2-bundle-js, D106 batch 3; leg twelve = wave2-bundle-py, D106 batch 2)
+# D50 local check gate: fast legs + FOURTEEN demo legs (newest leg fourteen:
+# wave2-config, K4/K5 config landing; leg thirteen = wave2-bundle-js, D106
+# batch 3; leg twelve = wave2-bundle-py, D106 batch 2)
 # + ctest per-name census +
 # lane-table + wire-parity + loud cargo-deny + commit-shape + doc-liveness (D104/D106 named);
 # each leg skips cleanly when its target is absent. CI at the revival trigger runs
@@ -49,6 +50,7 @@ demo-wave2-js
 demo-wave2-js-sup
 demo-wave2-bundle-py
 demo-wave2-bundle-js
+demo-wave2-config
 cargo-deny
 ctest-stage4
 cmake-smoke
@@ -294,6 +296,19 @@ if [ -f scripts/demo-wave2-bundle-js.sh ]; then
   elif echo "$w2pj" | grep -q "demo-wave2-bundle-js: SKIP"; then note "skip demo-wave2-bundle-js (no node/toolchain/fixture)";
   else note "FAIL demo-wave2-bundle-js (gate did not print PASS)"; status=1; fi
 else note "skip demo-wave2-bundle-js (no script)"; fi
+
+# Wave-2 config-landing leg (K4/K5, the fourteenth demo leg): the kernel path
+# - a real installed bundle's [config] default seeds the store, set_config
+# publishes config/<bundle-id> on the kernel bus, the value persists at
+# <data>/<bundle-id>/config.toml, and uninstall removes the slot WITH the
+# config. Sabotage lever DEMO_CONFIG_SABOTAGE=1 (expect RED). Same PASS/SKIP
+# grammar as the other wave-2 legs.
+if [ -f scripts/demo-wave2-config.sh ]; then
+  w2c=$(bash scripts/demo-wave2-config.sh 2>/dev/null)
+  if echo "$w2c" | grep -q "demo-wave2-config: PASS"; then note "ok demo-wave2-config";
+  elif echo "$w2c" | grep -q "demo-wave2-config: SKIP"; then note "skip demo-wave2-config (no build toolchain)";
+  else note "FAIL demo-wave2-config (gate did not print PASS)"; status=1; fi
+else note "skip demo-wave2-config (no script)"; fi
 # leg: cargo-deny (wave-2 benchmark plan T3.4): license+bans audit against
 # deny.toml. Tool present -> run it; absent (this offline box cannot install
 # it) -> loud skip, never a silent one.
@@ -335,18 +350,20 @@ if [ -d build/presets/demo ] && command -v pixi >/dev/null 2>&1; then
     # census (benchmark batch 1 / D104): since the CTEST keyword mints the six
     # rust-side entries, a dropped keyword would SHRINK the list while plain
     # ctest stays green on the survivors - so assert the NAMES, not just runs.
-    # The thirteen twin names joined 2026-11-05 (repo-audit HIGH): existence is
+    # The fourteen twin names joined 2026-11-05 / 2026-12-11 (repo-audit HIGH,
+    # then K4's config leg): existence is
     # gated here, execution is acceptance-grade `ctest -L demo-twin` - the run
     # below EXCLUDES the twins to keep this leg fast.
     pixi run ctest --test-dir build/presets/demo -N > build/ctest-census.log 2>&1 || true
     census_missing=""
     for _t in modukit-core-test modukit-transport-test modukit-codegen-test \
-              example-test bad-test example_stage1_demo \
+              example-test provider-test bad-test example_stage1_demo \
               twin-demo-stage1 twin-demo-stage2 twin-demo-stage4-m1 \
               twin-demo-stage4-m2 twin-demo-stage5-n2 twin-demo-wave2-reader \
               twin-demo-wave2-clock twin-demo-wave2-py twin-demo-wave2-py-sup \
               twin-demo-wave2-js twin-demo-wave2-js-sup \
-              twin-demo-wave2-bundle-py twin-demo-wave2-bundle-js; do
+              twin-demo-wave2-bundle-py twin-demo-wave2-bundle-js \
+              twin-demo-wave2-config; do
       grep -Eq "Test +#[0-9]+: ${_t}( |$)" build/ctest-census.log \
         || census_missing="${census_missing} ${_t}"
     done
