@@ -161,6 +161,7 @@ pixi run cmake --preset default && pixi run cmake --build --preset default
 | `api-interface-design` | Contract-first interface design for polygl... |
 | `ast-grep-rewrites` | Structural search and rewrite with the ast... |
 | `book-to-skill` | Converts books and documents (PDF, EPUB, D... |
+| `brainstorming` | Pre-build discovery for a feature or compo... |
 | `browser-testing` (inoperative) | Browser-side verification workflow for a f... |
 | `ci-cd-automation` | Generic CI/CD pipeline management: Docker... |
 | `code-review-and-quality` | Code review and quality for this engine: f... |
@@ -168,24 +169,30 @@ pixi run cmake --preset default && pixi run cmake --build --preset default
 | `constraint-driven-development` | Constraint-driven development for this eng... |
 | `context-engineering` | Route language-specific rules to the right... |
 | `debugging-and-error-recovery` | Systematic debugging and error recovery fo... |
+| `decision-lenses` | Three lenses are ALWAYS ON whenever option... |
 | `deprecation-and-migration` | Deprecate and migrate safely in this repo:... |
 | `doc-audit` | Project documentation and architecture audit. |
 | `documentation-and-adrs` | Record architecture decisions and keep doc... |
 | `ecosystem-scan` | Deprecated alias for repo-audit; use repo-... |
+| `executing-plans` | Execute an implementation plan inline, tas... |
 | `expert-panel-review` | Run a bounded multi-role review of one pla... |
 | `incremental-implementation` | Thin vertical slice methodology — implemen... |
 | `lesson-review` | Batch session review: systematically extra... |
 | `lsp-code-analysis` | Pre-change impact analysis for ModuKit: wh... |
+| `mechanism-porting` | Execute a user-ruled adoption of an extern... |
 | `observability-and-instrumentation` | Observability and instrumentation for Modu... |
 | `openspec-apply-change` (inoperative) | Implement tasks from an OpenSpec change. |
 | `openspec-archive-change` (inoperative) | Archive a completed change in the experime... |
 | `openspec-explore` (inoperative) | Enter explore mode — a thinking partner fo... |
 | `openspec-propose` (inoperative) | Propose a new change with structured artif... |
 | `openspec-sync-specs` (inoperative) | Sync delta specs from a change to main specs. |
+| `parallel-subagent-delivery` | Dispatch a multi-task plan to subagents: o... |
 | `performance-optimization` | Generic performance profiling and optimiza... |
+| `plan-brief` | Compress one plan document into a browsabl... |
 | `planning-and-task-breakdown` | Turn a spec or a vague ask into ordered, v... |
 | `repo-audit` | Whole-repo 10-domain engineering audit + s... |
 | `repo-triage` | Layer triage for an ambiguous task in this... |
+| `reuse-first` | Borrow before build: prove the existing su... |
 | `review-hardcode` (deprecated alias) | Hardcoded secrets/ports/URLs scan. |
 | `rust-engineering` | Rust engineering workflow for the ModuKit... |
 | `rust-patterns` | Idiomatic Rust patterns, ownership, error... |
@@ -199,6 +206,7 @@ pixi run cmake --preset default && pixi run cmake --build --preset default
 | `test-driven-development` | Red-green-refactor for this engine: write... |
 | `test-harness` | Multi-language automated test harness. |
 | `think-before-act` | Meta-constraint: investigate before acting... |
+| `writing-plans` | Write implementation plans a fresh enginee... |
 <!-- END:skills-directory -->
 
 <!-- BEGIN:agents-memory -->

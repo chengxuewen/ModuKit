@@ -14,6 +14,14 @@ trigger overlap is explicit and machine-checked.
 | Review a diff or merge verdict | `review a diff`, `merge verdict` | `code-review-and-quality` | Security deep dive -> `security-hardening`; simplify -> `code-simplification` |
 | Present options one at a time | `adjudication`, `one at a time ruling` | `adjudication-walkthrough` | Multi-role review -> `expert-panel-review`; whether to act -> `think-before-act` |
 | Analyse impact before editing a symbol | `who implements this`, `what breaks if I change`, `call chain impact` | `lsp-code-analysis` | Layer unknown -> `repo-triage`; contract design -> `api-interface-design`; bulk rewrite -> `ast-grep-rewrites` |
+| Plan the work before coding | `write an implementation plan`, `plan a multi-step task` | `writing-plans` | Task breakdown -> `planning-and-task-breakdown`; execution -> `executing-plans` |
+| Execute a plan inline | `execute the plan inline`, `run the plan task by task` | `executing-plans` | Subagent dispatch -> `parallel-subagent-delivery`; slices -> `incremental-implementation` |
+| Dispatch plan tasks to subagents | `dispatch plan tasks`, `review after each task` | `parallel-subagent-delivery` | Slicing -> `incremental-implementation`; orchestration -> `subagent-orchestration` |
+| Compress a plan for browsing | `brief the plan`, `plan outline`, `plan diagram` | `plan-brief` | Audit -> `doc-audit`; rulings -> `adjudication-walkthrough` |
+| Port an external mechanism | `port a mechanism`, `adopt an external mechanism` | `mechanism-porting` | Candidate scan -> `repo-audit`; whether to adopt -> `think-before-act` |
+| Apply the three decision lenses | `community practice`, `long-term view`, `most reasonable option` | `decision-lenses` | Option walkthrough -> `adjudication-walkthrough` |
+| Reuse before writing | `borrow before build`, `reuse before writing` | `reuse-first` | New mechanism approval -> `think-before-act` |
+| Explore a feature idea before building | `brainstorm this`, `explore the idea`, `pre-build discovery` | `brainstorming` | Plan -> `writing-plans`; whether to act -> `think-before-act` |
 
 ## Rules
 

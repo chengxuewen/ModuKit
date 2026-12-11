@@ -34,6 +34,16 @@ This path is configured in `.opencode/opencode.json`. Do NOT use memory_create_e
 | doc-updater | Documentation | Updating docs |
 | rust-reviewer | Rust code review | Rust projects |
 
+## Role admission rule
+
+A delegation role exists only if it can state ONE acceptance command or
+criterion nobody else can give. No independent judgment path -> no standalone
+role file; mount it as a lens on an existing role instead. Derivation: slice by
+artifact surface, not by title; write one acceptance command per surface (cannot
+write one -> no role needed); merge surfaces whose acceptance substitutes for
+each other; ownership follows code location; the derived count is the hard cap.
+Titles are not roles.
+
 ## Immediate Agent Usage
 
 No user prompt needed:

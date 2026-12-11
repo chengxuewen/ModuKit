@@ -5,6 +5,12 @@ This product includes software copied or adapted from VisiaEngine
 (https://gitee.com/chengxuewen/VisiaEngine), Copyright (c) 2026
 VisiaEngine contributors, licensed under MIT OR Apache-2.0.
 
+This product also includes agent-governance mechanisms adapted from OpenDIADS,
+Copyright (c) 2026 chengxuewen, licensed under Apache-2.0. The skills
+plan-brief, writing-plans and executing-plans additionally carry a mechanism
+from obra/superpowers (MIT, Jesse Vincent). Per-file provenance (source pin and
+license) is recorded in each SKILL.md frontmatter.
+
 The per-file ledger (source, destination, mode, batch) lives in
 docs/reference/visiaengine.md. Files marked "verbatim" retain their
 original structure; files marked "adapt" were modified for ModuKit.
