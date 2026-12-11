@@ -125,6 +125,16 @@
   dropped). NOTICE carries the OpenDIADS + superpowers attribution. Gates
   green: skill-lint 51/0, agents check, gate-skills/rules/i18n, numbering,
   doc-refs, promises.
+- Adoption closeout plan: expert panel (four lenses) found H1-H3 and M1-M3, all
+  folded into the plan (WP6 depends on WP1; the config demo leg rides WP1; WP3
+  public package defined; six-state file list named; doctor checks and platform
+  scope written). Seven decision points were user-adjudicated one by one on
+  2026-12-11, all A: umbrella ledger; CMake export + pkg-config; a new
+  `modukit` bin; remove the update claim; hand-edit the nine six-state
+  sentences; wrap a C library as the first proof; close the program at WP6.
+  Re-panel (three lenses) found M1-M4 and L1-L5 (Python second proof missing,
+  stale risk row, band-specific DoD, new risks, header/unknown notes), all
+  folded into DRAFT v2; per-WP implementation detail remains.
 
 ## 2026-11-25 - status offload III (onboarding volume + example sweep + unification rulings)
 
