@@ -1,0 +1,63 @@
+@PACKAGE_INIT@
+
+# ModuKit package config (WP3, adoption-closeout plan §12). The namespaced
+# targets are the contract; the artifacts are the lane outputs installed by
+# cmake/ModuKitPackage.cmake.
+#
+# Components: core (static C ABI library), embed (cdylib exit), cpp
+# (header-only wrapper over core). Unknown components fail loudly.
+
+set(ModuKit_VERSION "@PROJECT_VERSION@")
+set(ModuKit_INCLUDE_DIR "${PACKAGE_PREFIX_DIR}/include/modukit")
+set(ModuKit_LIBRARY_DIR "${PACKAGE_PREFIX_DIR}/lib")
+
+set(_modukit_components core embed cpp)
+foreach(_comp IN LISTS ModuKit_FIND_COMPONENTS)
+  if(NOT _comp IN_LIST _modukit_components)
+    set(ModuKit_FOUND FALSE)
+    set(ModuKit_NOT_FOUND_MESSAGE "ModuKit: unknown component '${_comp}' (known: ${_modukit_components})")
+    return()
+  endif()
+endforeach()
+
+# core: the static C ABI library. On Windows it is installed under the
+# *static* name so it cannot collide with the cdylib's import library.
+if(NOT TARGET ModuKit::core)
+  add_library(ModuKit::core STATIC IMPORTED)
+  set_target_properties(ModuKit::core PROPERTIES
+      IMPORTED_LOCATION "${ModuKit_LIBRARY_DIR}/@MODUKIT_STATIC_NAME@"
+      INTERFACE_INCLUDE_DIRECTORIES "${ModuKit_INCLUDE_DIR}"
+      INTERFACE_LINK_LIBRARIES "@MODUKIT_STATIC_LIBS@")
+endif()
+set(ModuKit_core_FOUND TRUE)
+
+# embed: the cdylib exit (the Python/JS loaders open it by path).
+if(NOT TARGET ModuKit::embed)
+  set(_modukit_embed "${ModuKit_LIBRARY_DIR}/@MODUKIT_SHARED_NAME@")
+  if(EXISTS "${_modukit_embed}")
+    add_library(ModuKit::embed SHARED IMPORTED)
+    set_target_properties(ModuKit::embed PROPERTIES
+        IMPORTED_LOCATION "${_modukit_embed}"
+        INTERFACE_INCLUDE_DIRECTORIES "${ModuKit_INCLUDE_DIR}")
+    if(WIN32 AND NOT "@MODUKIT_IMPLIB_NAME@" STREQUAL "")
+      set_target_properties(ModuKit::embed PROPERTIES
+          IMPORTED_IMPLIB "${ModuKit_LIBRARY_DIR}/@MODUKIT_IMPLIB_NAME@")
+    endif()
+    set(ModuKit_embed_FOUND TRUE)
+  else()
+    set(ModuKit_embed_FOUND FALSE)
+    set(ModuKit_NOT_FOUND_MESSAGE "ModuKit: the embed component (cdylib) is not installed")
+  endif()
+endif()
+
+# cpp: header-only wrapper (modukit_embed.hpp) over the C ABI.
+if(NOT TARGET ModuKit::cpp)
+  add_library(ModuKit::cpp INTERFACE IMPORTED)
+  set_target_properties(ModuKit::cpp PROPERTIES
+      INTERFACE_INCLUDE_DIRECTORIES "${ModuKit_INCLUDE_DIR};${ModuKit_INCLUDE_DIR}/cpp"
+      INTERFACE_LINK_LIBRARIES ModuKit::core)
+  target_compile_features(ModuKit::cpp INTERFACE cxx_std_20)
+endif()
+set(ModuKit_cpp_FOUND TRUE)
+
+check_required_components(ModuKit)

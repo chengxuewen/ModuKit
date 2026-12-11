@@ -47,6 +47,7 @@ include(cmake/ModuKitBundleIdentity.cmake)
 # modukit_bundle_identity() is called by each bundle target's CMakeLists (W3)
 include(cmake/ModuKitBundlePack.cmake)
 modukit_pack_rs_bundles()          # W4 cargo adapter: the shippable rs fixture copies
+include(cmake/ModuKitPackage.cmake)  # WP3: the installable public package (rules only)
 
 # C++ face switch (preset overhaul 2026-11-23): the shelf/fixtures/demo enter the
 # graph ON by default; any preset, -D flag or GUI toggle can drop them without
@@ -70,3 +71,7 @@ if(MODUKIT_BUILD_C)
   add_subdirectory(examples/c)       # E2 C embed demo: the embed face from plain C (auto-skips without the band)
 endif()
 # add_subdirectory(crates/...) stays off - the lanes ride the helper surface, cargo keeps its workspace authority (D65)
+
+# WP3: install rules are registered LAST so every target a subdirectory defined
+# (modukit_cpp included) is visible to `cmake --install`.
+modukit_install_package()

@@ -4,8 +4,9 @@
 > one-by-one rulings, per-WP implementation detail and the final panel are
 > complete; findings H1/M1-M3/L1-L3 are folded. WP5 was executed on 2026-12-11;
 > **WP1 followed the same day (K2 -> K1 -> K3 -> K4 -> K5 -> K6), then WP2
-> (W1-W6)** - see §10.4 for WP1's ticked acceptance ledger and the
-> `bundle-pack-plan.md` header for WP2's execution note.
+> (W1-W6), then WP3 (P1-P4)** - see §10.4 for WP1's ticked acceptance ledger,
+> the `bundle-pack-plan.md` header for WP2's execution note and §12.5 for
+> WP3's.
 > Companion snapshot: `docs/state-gap-analysis-2026-12-11.md`.
 
 ## 0. Why this program
@@ -432,16 +433,22 @@ static one as `modukit_core_static.lib` and point `ModuKit::core` at it; point
 Install rules are additive; reverting removes the package and changes no runtime
 behaviour. The static rename is install-time only. No v1 surface is touched.
 
-### 12.5 Acceptance checklist
+### 12.5 Acceptance checklist (EXECUTED 2026-12-11)
 
-- [ ] `cmake --install` produces the tree in 12.1.
-- [ ] An out-of-tree C consumer configures via `find_package`, links, and runs.
-- [ ] An out-of-tree C++ consumer uses `ModuKit::cpp` and runs.
-- [ ] A pkg-config consumer compiles and links.
-- [ ] On Windows the static and import libraries have distinct names.
-- [ ] gate-abi and embed-parity stay green; the exported header set equals the gate-abi set.
-- [ ] A single installed header compiles alone (self-contained).
-- [ ] No v1 surface change.
+Recorded deviations: the package defines its imported targets in
+`ModuKitConfig.cmake` directly (the lane artifacts are not CMake targets, so
+there is no `install(EXPORT)` file); the `cpp` component installs only the
+self-contained `modukit_embed.hpp` (the protobuf message face stays
+build-side - protobuf is not a package dependency).
+
+- [x] `cmake --install` produces the tree in 12.1.
+- [x] An out-of-tree C consumer configures via `find_package`, links, and runs.
+- [x] An out-of-tree C++ consumer uses `ModuKit::cpp` and runs.
+- [x] A pkg-config consumer compiles and links.
+- [ ] On Windows the static and import libraries have distinct names. (Rule implemented: static installed as `modukit_core_static.lib`; the consumer census has the Windows branch - awaiting its first Windows run.)
+- [x] gate-abi and embed-parity stay green; the exported header set equals the gate-abi set.
+- [x] A single installed header compiles alone (self-contained).
+- [x] No v1 surface change.
 
 ### 12.6 Risks
 

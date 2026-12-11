@@ -1,5 +1,31 @@
 # ModuKit — History Archive
 
+## 2026-12-11 - adoption closeout WP3 EXECUTED (P1 -> P4, external consumption)
+
+- Package: `cmake/ModuKitPackage.cmake` installs the lane artifacts by their
+  ACTUAL path (`POLYORCH_RUST_LIB`) - static C ABI library as `ModuKit::core`,
+  cdylib as `ModuKit::embed`, the self-contained `modukit_embed.hpp` as
+  `ModuKit::cpp` - plus both contract headers, `ModuKitConfig.cmake`
+  (+ `SameMinorVersion` version file) and a relocatable `modukit.pc`.
+  Windows rule implemented: the staticlib installs as
+  `modukit_core_static.lib` so it cannot collide with the cdylib import lib.
+- Two recorded deviations: no `install(EXPORT)` file (the lane artifacts are
+  not CMake targets, so the config defines imported targets directly), and
+  the message-face headers (`com_modukit_demo.hpp` + protobuf gencode) stay
+  build-side - protobuf is not a package dependency.
+- Out-of-tree proof: `examples/external-consumer/` (C + C++ in one project)
+  configures with ONLY `CMAKE_PREFIX_PATH`, links `ModuKit::core` /
+  `ModuKit::cpp`, and walks install -> resolve -> start -> state -> stop ->
+  uninstall against the packed `example` bundle; a pkg-config consumer
+  compiles the same `main.c` and runs. Full `cmake-smoke` runs all of it
+  (install tree + headers-alone compile + consumer census + Windows branch).
+- Docs: `docs/env.md` install-the-package section; tutorial 05 gains
+  "use ModuKit as a dependency".
+- Gates: full cmake-smoke green (cold configure/build/ctest + pack census 10
+  dirs + consumer census), configure-only smoke, gate-abi, embed-parity,
+  capability-ledger, lane-table, gate-docs/doc-refs (292)/i18n/promises/
+  numbering all green. Not claimed: the Windows naming run (no box).
+
 ## 2026-12-11 - adoption closeout WP2 EXECUTED (W1 -> W6, bundle-pack volume)
 
 - W1 pack core: `modukit-core::pack` walks a directory, hashes every member

@@ -106,6 +106,40 @@ The word-list comment quoted from `examples/js/host_demo.js:12-16`
 describes the honest chain; the leg header documents the pinned-env
 `LD_PRELOAD` the fixture chain rides (Linux-only, WSL on Windows).
 
+## Use ModuKit as a dependency (external projects)
+
+Everything above lives inside this repository. A project OUTSIDE it uses the
+installed package instead — no source tree, no build variables:
+
+```bash
+cmake --install build/presets/default --prefix /opt/modukit
+```
+
+```cmake
+# the consumer's own CMakeLists.txt
+find_package(ModuKit 0.1 REQUIRED COMPONENTS core)   # or core cpp
+add_executable(my_host main.c)
+target_link_libraries(my_host PRIVATE ModuKit::core)
+```
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=/opt/modukit
+cmake --build build
+```
+
+`ModuKit::core` is the static C ABI library (system libraries already carried
+in the target); `ModuKit::cpp` adds the header-only `modukit_embed.hpp`
+wrapper; `ModuKit::embed` is the cdylib when you prefer to load it by path
+(the Python/JS bands do). A pkg-config consumer instead compiles with
+`cc main.c $(pkg-config --cflags --libs modukit)` and
+`PKG_CONFIG_PATH=/opt/modukit/lib/pkgconfig`.
+
+The working example is `examples/external-consumer/` (C and C++ in one
+out-of-tree project), and the full `cmake-smoke` leg runs exactly these
+commands: install the package, configure that consumer with only
+`CMAKE_PREFIX_PATH`, build it, and walk install → resolve → start → stop →
+uninstall against a packed bundle.
+
 ## What each band proves
 
 | Band | Floor | Proven by |

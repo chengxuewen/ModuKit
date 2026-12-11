@@ -74,6 +74,82 @@ if [ "$MODE" = "full" ]; then
     else
         echo "CMAKE-SMOKE ! SKIP pack census (no bundles/ tree; not counted green)"
     fi
+
+    # WP3 census (adoption-closeout plan §12): install the public package and
+    # prove two OUT-OF-TREE consumers - find_package(ModuKit) and pkg-config.
+    prefix="$PWD/build/scratch/modukit-install"
+    cons="build/scratch/external-consumer"
+    rm -rf "$prefix" "$cons"
+    if ! "$CM" --install "$B" --prefix "$prefix" >build/scratch/cmake-smoke-install.log 2>&1; then
+        echo "CMAKE-SMOKE ✗ cmake --install"
+        tail -5 build/scratch/cmake-smoke-install.log
+        exit 1
+    fi
+    for f in include/modukit/modukit_embed.h include/modukit/modukit_bundle.h \
+             lib/cmake/ModuKit/ModuKitConfig.cmake \
+             lib/cmake/ModuKit/ModuKitConfigVersion.cmake lib/pkgconfig/modukit.pc; do
+        [ -e "$prefix/$f" ] || { echo "CMAKE-SMOKE ✗ install tree missing $f"; exit 1; }
+    done
+    if [ ! -f "$prefix/lib/libmodukit_core.a" ] && [ ! -f "$prefix/lib/modukit_core_static.lib" ]; then
+        echo "CMAKE-SMOKE ✗ install tree carries no static library"
+        exit 1
+    fi
+    # Windows naming rule (the plan's "top unknown"): the staticlib and the
+    # cdylib import library must never share a name.
+    case "$(uname -s)" in
+        MINGW* | MSYS* | CYGWIN*)
+            [ -f "$prefix/lib/modukit_core_static.lib" ] \
+                || { echo "CMAKE-SMOKE ✗ Windows static name missing (modukit_core_static.lib)"; exit 1; }
+            [ -f "$prefix/lib/modukit_core.dll" ] \
+                || { echo "CMAKE-SMOKE ✗ Windows cdylib missing (modukit_core.dll)"; exit 1; }
+            ;;
+    esac
+    # Self-containment: each installed header must compile ALONE.
+    printf '#include "modukit_embed.h"\n#include "modukit_bundle.h"\n' \
+        | "${CC:-cc}" -I"$prefix/include/modukit" -x c -fsyntax-only - \
+        || { echo "CMAKE-SMOKE ✗ installed C header is not self-contained"; exit 1; }
+    printf '#include "modukit_embed.hpp"\n' \
+        | "${CXX:-c++}" -std=c++20 -I"$prefix/include/modukit/cpp" \
+            -I"$prefix/include/modukit" -x c++ -fsyntax-only - \
+        || { echo "CMAKE-SMOKE ✗ installed C++ header is not self-contained"; exit 1; }
+    if ! "$CM" -S examples/external-consumer -B "$cons" -G Ninja \
+            -DCMAKE_PREFIX_PATH="$prefix" >build/scratch/cmake-smoke-consumer.log 2>&1; then
+        echo "CMAKE-SMOKE ✗ out-of-tree consumer configure"
+        tail -8 build/scratch/cmake-smoke-consumer.log
+        exit 1
+    fi
+    if ! "$CM" --build "$cons" >>build/scratch/cmake-smoke-consumer.log 2>&1; then
+        echo "CMAKE-SMOKE ✗ out-of-tree consumer build"
+        tail -8 build/scratch/cmake-smoke-consumer.log
+        exit 1
+    fi
+    fixture="$PWD/$B/bundles/example/libexample.so"
+    if ! "$cons/external-consumer" "$fixture" | grep -q "EXTERNAL-CONSUMER PASS"; then
+        echo "CMAKE-SMOKE ✗ find_package C consumer did not walk the lifecycle"
+        exit 1
+    fi
+    if ! "$cons/external-consumer-cpp" "$fixture" | grep -q "EXTERNAL-CONSUMER-CPP PASS"; then
+        echo "CMAKE-SMOKE ✗ find_package C++ consumer did not walk the lifecycle"
+        exit 1
+    fi
+    if command -v pkg-config >/dev/null 2>&1; then
+        export PKG_CONFIG_PATH="$prefix/lib/pkgconfig"
+        if ! "${CC:-cc}" examples/external-consumer/main.c \
+                $(pkg-config --cflags --libs modukit) \
+                -o build/scratch/pkgconfig-consumer >>build/scratch/cmake-smoke-consumer.log 2>&1; then
+            echo "CMAKE-SMOKE ✗ pkg-config consumer did not compile/link"
+            tail -8 build/scratch/cmake-smoke-consumer.log
+            exit 1
+        fi
+        if ! LD_LIBRARY_PATH="$prefix/lib" build/scratch/pkgconfig-consumer "$fixture" \
+                | grep -q "EXTERNAL-CONSUMER PASS"; then
+            echo "CMAKE-SMOKE ✗ pkg-config consumer did not run"
+            exit 1
+        fi
+        echo "CMAKE-SMOKE ok consumer census (find_package C/C++ + pkg-config)"
+    else
+        echo "CMAKE-SMOKE ! SKIP pkg-config consumer (pkg-config absent)"
+    fi
 fi
 
 # Negative 1: the submodule must be a hard, readable failure.

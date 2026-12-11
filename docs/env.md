@@ -54,6 +54,35 @@ cross-built one — install on the target is the real gate).
 `modukit-bundle uninstall --root <host-tree> <id>` removes the install tree
 and the bundle's data slot.
 
+## Install the framework as a package
+
+`cmake --install <build-tree> --prefix <prefix>` produces the public package
+(WP3): the namespaced CMake targets `ModuKit::core` (static C ABI library),
+`ModuKit::embed` (cdylib) and `ModuKit::cpp` (header-only wrapper), plus
+`include/modukit/…`, `lib/cmake/ModuKit/…` and `lib/pkgconfig/modukit.pc`.
+A consumer project needs nothing but the prefix:
+
+```cmake
+find_package(ModuKit 0.1 REQUIRED COMPONENTS core cpp)
+target_link_libraries(my_host PRIVATE ModuKit::core)   # or ModuKit::cpp
+```
+
+```bash
+cmake -S examples/external-consumer -B /tmp/consumer -G Ninja \
+      -DCMAKE_PREFIX_PATH=<prefix>
+cmake --build /tmp/consumer && /tmp/consumer/external-consumer <bundle.so>
+```
+
+A pkg-config consumer compiles with
+`cc main.c $(pkg-config --cflags --libs modukit)` (point `PKG_CONFIG_PATH` at
+`<prefix>/lib/pkgconfig`; the `.pc` is relocatable — it derives `prefix` from
+its own location).
+
+Windows naming: rustc names the staticlib and the cdylib's import library
+both `modukit_core.lib`; the package installs the static one as
+`modukit_core_static.lib`, so `ModuKit::core` (static) and `ModuKit::embed`
+(DLL + import lib) never collide.
+
 ## Tasks
 
 | Task | What it does |

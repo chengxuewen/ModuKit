@@ -1,0 +1,13 @@
+# pkg-config descriptor for the installed ModuKit package (WP3 §12.2).
+# Relocatable: `prefix` is derived from this file's own location, so the
+# install prefix chosen at `cmake --install --prefix` is irrelevant.
+prefix=${pcfiledir}/../..
+libdir=${prefix}/lib
+includedir=${prefix}/include/modukit
+
+Name: modukit
+Description: ModuKit kernel C ABI (embed face)
+Version: @PROJECT_VERSION@
+Cflags: -I${includedir}
+Libs: -L${libdir} -lmodukit_core
+Libs.private: @MODUKIT_PC_PRIVATE@
