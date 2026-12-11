@@ -2,7 +2,7 @@
 //! full-chain vertical slice over production code paths (D24 — no mocks).
 //! Builds the example cdylib, assembles a real bundle (D7 manifest + D28
 //! `[[files]]` sha256 checklist), installs it (verify -> dedupe -> atomic
-//! rename), boots the testhost step-clock kernel, walks all six states on
+//! rename), boots the testhost step-clock kernel, walks all eight states on
 //! the event ring, round-trips bytes through the ABI-v1 `NativeService`
 //! seam (D69: message shapes only — no raw pointer in any signature here),
 //! exercises latest-value late-join on the bus, reads the D21 counters

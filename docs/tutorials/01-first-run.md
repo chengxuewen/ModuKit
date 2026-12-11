@@ -46,7 +46,7 @@ the authoritative transcript) walks, in order:
 3. **A tampered bundle is refused at the install door** - RED before the
    install root is touched (negatives are part of the proof).
 4. **Lifecycle walk** - install -> resolve (the dl handshake) -> start ->
-   ACTIVE -> stop -> uninstall, the six-state machine of
+   ACTIVE -> stop -> uninstall, the eight-state machine of
    [../modules/03-lifecycle-state-machine.md](../modules/03-lifecycle-state-machine.md).
 5. **Service echo** - the bundle registered a service; the host calls it.
 6. **Bus late-join** - a subscriber that arrives after the publish still

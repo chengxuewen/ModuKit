@@ -108,7 +108,7 @@ are its generated faces (D13).
 
 ## 6. Lifecycle and availability (summary)
 
-Six-state OSGi-style machine plus a `Failed` edge; supervised restart with manifest-declared
+Eight-state OSGi-style machine plus a `Failed` edge; supervised restart with manifest-declared
 policy `{none | on-failure, max_retries, backoff, cooldown}` — belonging to process placement;
 under `dl` a C-UB crash is host-corrupting and the state machine says so. Boot is tiered and
 parallel (`start_level` + dependency-respecting ordering). High-rate hardware data planes
@@ -161,7 +161,7 @@ test-bundles/rs/example/  # cdylib fixture, ABI v1 (test shelf; bundles/ = produ
 test-bundles/rs/bad/   # negative fixture, ABI mismatch
 ```
 
-Kernel-v0 (2026-10-10 experiment, parked by maintainer decision) validated the six-state
+Kernel-v0 (2026-10-10 experiment, parked by maintainer decision) validated the eight-state
 machine, Any-typed registry, libloading path and the dlopen integration-test harness
 (cdylib artifacts must be built explicitly in-test). Three surgery points on resumption:
 executor-trait seam, `Failed` edge, message-shaped service API. The parked backup is outside

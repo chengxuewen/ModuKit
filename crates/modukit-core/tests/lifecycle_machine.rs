@@ -1,4 +1,4 @@
-//! Tests: six-state machine + Failed edge + policy types (D3, modules/03 §1-2).
+//! Tests: eight-state machine + Failed edge + policy types (D3, modules/03 §1-2).
 //! Written before the implementation (C0: red observed first).
 
 use modukit_core::error::KernelError;

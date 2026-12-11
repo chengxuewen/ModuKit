@@ -1,6 +1,6 @@
 //! modukit-core — Stage-1 in-process kernel (M3 vertical slice).
 //!
-//! Six-state machine + Failed edge (D3, `lifecycle`), manifest v0 TOML
+//! Eight-state machine + Failed edge (D3, `lifecycle`), manifest v0 TOML
 //! (D7, `manifest`), C+ service registry (D4, `registry`), the executor
 //! seam with the `dl` side (D13, `executor` + `abi`), and the `Kernel`
 //! that ties them together for `dl` placement only (architecture.md §10).

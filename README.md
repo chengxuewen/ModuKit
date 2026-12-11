@@ -32,13 +32,24 @@ pixi run demo stage1    # 60-second full bundle lifecycle - no cmake needed
 
 ## Key capabilities
 
+This table is the per-capability view; `## Development status` below is the
+authoritative as-built narrative.
+
+### Shipped today
+
 | Capability | Notes |
 |---|---|
-| Bundle lifecycle | install / start / stop / update / uninstall; unified model for in-process (`cdylib` + C ABI) and multi-process bundles (supervisor-managed, crash isolation, auto-restart) |
+| Bundle lifecycle | install / start / stop / uninstall; unified model for in-process (`cdylib` + C ABI) and multi-process bundles (supervisor-managed, crash isolation, auto-restart) |
 | Service registry | type-safe service discovery and dependency injection |
-| IPC abstraction | one interface over local sockets, shared memory, remote transport |
-| Capability discovery | platform differences (SHM, windowing, input injection, GPU sharing) declared and checked explicitly |
+| IPC abstraction | one interface over local sockets and shared memory; remote transport is roadmap (below) |
+| Capability discovery | manifest capability declaration is shipped; platform checks (windowing, input injection, GPU sharing) are roadmap |
 | Polyglot bindings | C/C++ native · Python (generated ctypes, D100) · JS/Node (generated napi bridge, D102) - all generated from the C ABI; C# remains an unchosen option |
+
+### Roadmap (not shipped)
+
+| Capability | Notes |
+|---|---|
+| Remote transport | cross-machine transport; not implemented (Stage 5 territory) |
 | Script & sandbox | Lua (mlua) · embedded JS (QuickJS/Boa) · WASM sandbox (wasmtime) for untrusted bundles |
 | UI composition | main HMI as compositor; child processes submit frames via Wayland/X11 or SHM (I420), input events routed back |
 | Remote streaming | WebRTC (webrtc-rs); the whitepaper-era name `getstream-rtc` is an audited mis-citation — the crate is `getstream`, a vendor cloud-SFU SDK candidate, not an open-source transport lib (`docs/reference/webrtc-rust-state.md`); receiver decodes to I420 and hands frames to the host over SHM |
