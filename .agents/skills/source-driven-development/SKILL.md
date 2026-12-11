@@ -1,5 +1,8 @@
 ---
 name: source-driven-development
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Ground every external dependency decision in official docs. Use when adding or upgrading any crate/framework/library, calling unfamiliar external APIs, or about to write framework-specific code from memory. Verifies manifest deps against upstream docs. Triggers: 'check the docs', 'is this API correct', 'what does the spec say', 'verify against upstream', dependency upgrade, new dependency."
 type: process
 notes: "source-first implementation"

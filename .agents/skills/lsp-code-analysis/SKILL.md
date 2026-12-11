@@ -1,5 +1,6 @@
 ---
 name: lsp-code-analysis
+origin: local
 description: "Pre-change impact analysis for ModuKit: who defines, implements, references, or calls a symbol before it is edited, across the Rust kernel, the C ABI seam, the process wire, and the generated bindings. Uses serena (Rust) first, codegraph for call paths, ripgrep plus the parity gates as the truth check. Use when changing a public trait, an ABI table, a wire constant, an exported C symbol, or a verb name shared by crates, contracts, bindings, and docs."
 type: process
 notes: "symbol impact before the edit"

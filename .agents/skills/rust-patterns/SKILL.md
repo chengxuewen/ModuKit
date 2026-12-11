@@ -1,5 +1,8 @@
 ---
 name: rust-patterns
+origin: vendored
+source: "affaan-m/ECC @ b92f181b3b74"
+license: "MIT"
 description: Idiomatic Rust patterns, ownership, error handling, traits, concurrency, and best practices for building safe, performant applications. Use when writing or reviewing Rust code and ownership, error handling, traits, or concurrency is in question.
 metadata:
   origin: ECC

@@ -1,5 +1,8 @@
 ---
 name: think-before-act
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Meta-constraint: investigate before acting, present options for user approval, do not act rashly. Use BEFORE any non-trivial action (debug/test/implement/refactor/fix/config/upgrade). Especially when facing silent failures, runtime errors not caught by compiler, or behaviour contradicting documentation."
 ---
 

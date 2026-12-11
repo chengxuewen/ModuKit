@@ -1,5 +1,8 @@
 ---
 name: repo-triage
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Layer triage for an ambiguous task in this polyglot framework: map the ask to kernel / transport / codegen-contracts / bindings / examples / CLI-infra / docs, list affected crates and ABI surfaces, then dispatch to the right skill. Use when a task's scope is unclear or spans crates, bindings, and scripts."
 type: tooling
 notes: "route a task to the right ModuKit layer"

@@ -1,5 +1,8 @@
 ---
 name: subagent-orchestration
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Orchestrate subagents for this repo: decide parallel vs serial, define isolated scopes, merge results, and avoid duplicated exploration. Use when a task spans many files/areas, needs independent verification, or you are about to launch more than one subagent."
 type: process
 notes: "split work across subagents"

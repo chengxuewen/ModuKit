@@ -1,5 +1,6 @@
 ---
 name: repo-audit
+origin: local
 description: Whole-repo 10-domain engineering audit + six-asset governance inventory (2D) + increment table (3D) + gatekeeper pass + ecosystem scan; formerly ecosystem-scan.
 ---
 

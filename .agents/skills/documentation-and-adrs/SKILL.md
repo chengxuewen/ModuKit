@@ -1,5 +1,8 @@
 ---
 name: documentation-and-adrs
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Record architecture decisions and keep docs consistent in this repo: D-series entries in .agents/memorys/decisions.md, architecture doc updates, and the sync/gate loop. Use when a non-trivial design decision is made, an architecture doc needs updating, or docs drift from reality."
 type: tooling
 notes: "docs and ADR discipline"

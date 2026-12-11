@@ -1,5 +1,8 @@
 ---
 name: debugging-and-error-recovery
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Systematic debugging and error recovery for this engine: reproduce, localize, narrow (bisect), minimal fix, add a regression guard, and safe rollback. Use when a test fails, behavior is wrong, a gate reddens, or an incident needs a root cause."
 type: process
 notes: "systematic debugging and recovery"

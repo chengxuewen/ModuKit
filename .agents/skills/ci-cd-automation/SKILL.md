@@ -1,5 +1,8 @@
 ---
 name: ci-cd-automation
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Generic CI/CD pipeline management: Docker compose services, GitHub Actions gates (fmt/check/lint/test/audit/benchmark), task-runner mirrors, dependency audits, and platform-specific builds. Use for CI troubleshooting, pipeline changes, or pre-merge verification."
 type: tooling
 notes: "CI/CD workflow design and checks"

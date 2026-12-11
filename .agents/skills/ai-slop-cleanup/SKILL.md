@@ -1,5 +1,8 @@
 ---
 name: ai-slop-cleanup
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Remove AI-generated noise from this repo's code and docs: comments that restate the code, generic summaries, hedging, duplicate explanations, and empty abstractions. Use when a diff reads like generated filler, before a PR, or when a reviewer says the change is noisy."
 type: tooling
 notes: "remove AI-generated noise from diffs"

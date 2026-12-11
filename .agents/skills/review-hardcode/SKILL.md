@@ -1,5 +1,8 @@
 ---
 name: review-hardcode
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 status: deprecated
 description: "Hardcoded secrets/ports/URLs scan. MERGED into security-hardening — loads that skill's Phase 1. Use /review-hardcode for quick scan, /security-hardening for full audit."
 type: deprecated

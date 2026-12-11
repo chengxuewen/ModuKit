@@ -1,5 +1,6 @@
 ---
 name: expert-panel-review
+origin: local
 description: "Run a bounded multi-role review of one plan, decision, or conclusion. Use for 'expert panel', 'team review', 'multi-role review', or 'red-team this plan'. Two core roles are mandatory; deeper items add up to three lenses. Not for whole-document audits (doc-audit), repo health (repo-audit), whether to act (think-before-act), or item-by-item user adjudication."
 ---
 

@@ -1,5 +1,8 @@
 ---
 name: code-review-and-quality
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Code review and quality for this engine: five-axis review, severity labels (Nit/Optional/FYI/Blocking), ~100-line change discipline, adversarial second pass, and C24 commit hygiene. Use when reviewing a diff or PR, before commit, or after a large or risky change."
 type: process
 notes: "review checklist and quality bar"

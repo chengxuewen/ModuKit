@@ -1,5 +1,7 @@
 ---
 name: openspec-propose
+origin: vendored
+source: "openspec CLI templates (generatedBy 1.4.1)"
 description: "Propose a new change with structured artifacts (proposal, design, tasks). Generates .sisyphus/plans/<name>/proposal.md + design.md + tasks.md. Use when the user describes what they want to build and needs a complete proposal ready for implementation."
 license: MIT
 compatibility: Designed for Claude Code, GitHub Copilot, and similar agents.

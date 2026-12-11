@@ -1,5 +1,8 @@
 ---
 name: security-hardening
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Security audit and hardening: OWASP Top 10 checks, hardcoded secrets/ports/URLs scan (merged review-hardcode), token/auth flow review, FFI and binding boundary review, and dependency/license risk. Use before release, after auth or binding changes, or when rotating credentials. Also accessible via /review-hardcode."
 type: tooling
 notes: "security audit and hardening"

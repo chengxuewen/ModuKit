@@ -1,5 +1,8 @@
 ---
 name: lesson-review
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Batch session review: systematically extract lessons learned and write them to project memory. Use after long debugging sessions (>1h or >3 failed attempts), when user corrects multiple errors, after build fixes, or via the /lesson-review command."
 ---
 

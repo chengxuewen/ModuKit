@@ -1,5 +1,8 @@
 ---
 name: test-driven-development
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Red-green-refactor for this engine: write the failing test first, make it pass minimally, then refactor, using cargo test plus proptest/insta. Use when implementing a behavior, fixing a bug with a reproduction, or when a change needs a regression guard."
 type: process
 notes: "write the test first"

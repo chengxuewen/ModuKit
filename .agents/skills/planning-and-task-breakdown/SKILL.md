@@ -1,5 +1,8 @@
 ---
 name: planning-and-task-breakdown
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Turn a spec or a vague ask into ordered, verifiable work slices for this engine: dependency order, <=7 todos, each slice leaving the workspace green. Use when starting a multi-step change, a plan/proposal needs tasks, or an ask is too large to execute safely."
 type: process
 notes: "plan and split work"

@@ -1,5 +1,8 @@
 ---
 name: constraint-driven-development
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Constraint-driven development for this engine: one quality-gate source of truth (CONSTRAINTS.md derived from pixi.toml ci), cost-based check placement, and anti-gaming rules that keep gates honest. Use when adding a check/gate, deciding where a check belongs, before a risky commit, or when tempted to bypass a gate."
 type: process
 notes: "turn constraints into executable checks"

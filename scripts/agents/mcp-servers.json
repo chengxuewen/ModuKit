@@ -2,7 +2,7 @@
   "local-codegraph": {
     "kind": "npm",
     "pkg": "@colbymchenry/codegraph",
-    "version": "1.6.0",
+    "version": "1.6.7",
     "bin": "codegraph",
     "args": ["serve", "--mcp"],
     "probe_mode": "start"

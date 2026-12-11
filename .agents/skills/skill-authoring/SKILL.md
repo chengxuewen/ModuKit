@@ -1,5 +1,6 @@
 ---
 name: skill-authoring
+origin: local
 description: "Add, revise, or retire a project skill in .agents/skills: frontmatter, registry row, host activation, lint and gates. Use when creating a new skill, changing a skill's trigger, or deciding whether a skill should be inoperative or a deprecated alias."
 type: process
 notes: "project skill authoring contract"
@@ -37,32 +38,38 @@ notes: "project skill authoring contract"
    name: <directory-name>
    description: "<what it does>. Use when <trigger>."
    type: process|tooling|reference
+   origin: local|vendored
    notes: "<short routing note>"
    ---
    ```
    Keep `description` under 1024 characters; put routing triggers there, not in
-   a second table.
-3. **Body**: purpose, when to use, process/checkpoints/exit, anti-patterns.
+   a second table. `origin: vendored` additionally requires `source:` (repo and
+   pin) and `license:`; `skill-lint` fails without them.
+3. **Borrowed skills**: before vendoring, run the six-check security gate from
+   `repo-audit` (repo trust, code review, permission scope, dependency audit,
+   data exfiltration, freshness). Record the source pin and license in the
+   frontmatter, and name any local adaptation in the body.
+4. **Body**: purpose, when to use, process/checkpoints/exit, anti-patterns.
    Keep the file under 800 lines. All prose is English (C1).
-4. **Optional metadata**: `.skill_id` only when a host or registry needs it.
-5. **Registry**: run `pixi run agents sync`; it adds the row to `SKILL.md`.
-6. **Lint and gates**:
+5. **Optional metadata**: `.skill_id` only when a host or registry needs it.
+6. **Registry**: run `pixi run agents sync`; it adds the row to `SKILL.md`.
+7. **Lint and gates**:
    ```bash
    python3 scripts/agents/skill-lint.py
    pixi run gate-skills
    pixi run gate-agents
    ```
-7. **Host activation**: `pixi run agents sync` also creates/updates the enabled
+8. **Host activation**: `pixi run agents sync` also creates/updates the enabled
    host layers. CodeBuddy gets a relative symlink under `.codebuddy/skills/`;
    Windows uses `--copy`. The host must be restarted or reopened to see a new
    skill.
-8. **Inoperative / deprecated**:
+9. **Inoperative / deprecated**:
    - `inoperative`: keep the directory and say why in `notes`/body; do not route
      to it.
    - `deprecated alias`: keep the directory, name the replacement, and never
      add a second routing table.
-9. **Exit**: `skill-lint` 0 fail, `gate-skills` green, `gate-agents` green,
-   `git ls-files -ci --exclude-standard` empty.
+10. **Exit**: `skill-lint` 0 fail, `gate-skills` green, `gate-agents` green,
+    `git ls-files -ci --exclude-standard` empty.
 
 ## Anti-patterns
 

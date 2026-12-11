@@ -1,5 +1,8 @@
 ---
 name: shipping-and-launch
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Release and launch checklist for this engine: full ci green (gate count lives in scripts/check.sh --list), version/tag policy, changelog decision, rollback, and docs. Packaging is out of scope. Use before a release, a publish band, or any 'ship it' request."
 type: process
 notes: "release and launch checklist"

@@ -1,5 +1,8 @@
 ---
 name: deprecation-and-migration
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Deprecate and migrate safely in this repo: mark the old surface, publish a migration path, keep an alias until consumers move, then remove. Use when removing an API/flag/skill, renaming an export, or replacing a dependency surface."
 type: process
 notes: "deprecate and migrate without breakage"

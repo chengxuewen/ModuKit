@@ -1,5 +1,8 @@
 ---
 name: rust-engineering
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Rust engineering workflow for the ModuKit workspace: fmt/clippy/test/deny gates, unsafe and C ABI review, MSRV/edition awareness, and property tests. Use when writing, reviewing, or debugging Rust in crates/, examples/, test-bundles/, or when a Rust change must pass the local quality gates before commit."
 type: rust
 notes: "workspace gates, unsafe/C ABI review, MSRV 1.88"

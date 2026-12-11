@@ -1,5 +1,8 @@
 ---
 name: observability-and-instrumentation
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 type: tooling
 notes: "kernel event ring, logger, debug-reader"
 description: "Observability and instrumentation for ModuKit: the kernel Observatory ring, structured logging, counters/events, the debug-reader, and symptom-based alerting. Use when adding instrumentation, debugging runtime behavior, or extending a diagnostic gate."

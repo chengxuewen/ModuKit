@@ -16,10 +16,11 @@ Registry check (when --registry given and file exists):
 
 Exit code: 0 = clean, 1 = at least one FAIL.
 Negative proof (C0): `--self-test` builds a scratch tree, plants a name
-mismatch, a dangling @ref and an unmounted trigger owner (all three must red
-in one run), then asserts a clean scratch is green. Repo files never touched:
-the child run is re-exec'd with cwd inside the scratch root, so every
-repo-relative default (.agents/skills, TRIGGERS.md, SKILL.md) redirects.
+mismatch, a dangling @ref, an unmounted trigger owner, and a vendored skill
+without source/license (all four must red in one run), then asserts a clean
+scratch is green. Repo files never touched: the child run is re-exec'd with cwd
+inside the scratch root, so every repo-relative default (.agents/skills,
+TRIGGERS.md, SKILL.md) redirects.
 """
 import argparse
 import os
@@ -28,6 +29,7 @@ import sys
 
 MAX_DESC = 1024
 MAX_LINES = 800
+ORIGINS = {"local", "vendored"}
 SKILL_REL = "SKILL.md"
 REF_RE = re.compile(r"@((?:\./)?[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:md|py|sh|json|toml|yaml|yml|cjs|mjs|js|ts|txt))")
 SKILL_REF_RE = re.compile(r"See skill:\s*`([a-z0-9-]+)`")
@@ -87,6 +89,15 @@ def check_skill(skill_dir):
             findings.append(("FAIL", name, "frontmatter: description missing/empty"))
         elif len(desc) > MAX_DESC:
             findings.append(("FAIL", name, f"description {len(desc)} chars > {MAX_DESC}"))
+        origin = fm.get("origin", "")
+        if not origin:
+            findings.append(("FAIL", name, "frontmatter: origin missing (local|vendored)"))
+        elif origin not in ORIGINS:
+            findings.append(("FAIL", name, f"frontmatter: origin '{origin}' not in {sorted(ORIGINS)}"))
+        elif origin == "vendored":
+            for key in ("source", "license"):
+                if not fm.get(key):
+                    findings.append(("FAIL", name, f"frontmatter: {key} missing for vendored skill"))
 
     nlines = text.count("\n") + (0 if text.endswith("\n") else 1)
     if nlines > MAX_LINES:
@@ -207,7 +218,7 @@ def self_test():
     try:
         sk = os.path.join(s, ".agents", "skills")
         write(os.path.join(sk, "good-skill", "SKILL.md"),
-              "---\nname: good-skill\ndescription: probe skill for the self-test\n---\nbody\n")
+              "---\nname: good-skill\ndescription: probe skill for the self-test\norigin: local\n---\nbody\n")
         write(os.path.join(sk, "TRIGGERS.md"),
               header + "| probe intent | probe phrase | good-skill |\n")
         write(os.path.join(s, "SKILL.md"), "registry mentions good-skill\n")
@@ -219,17 +230,20 @@ def self_test():
         write(os.path.join(sk, "bad-name", "SKILL.md"),
               "---\nname: wrong-name\ndescription: probe\n---\nbody\n")
         write(os.path.join(sk, "dangling-ref", "SKILL.md"),
-              "---\nname: dangling-ref\ndescription: probe\n---\nsee @./nope.md\n")
+              "---\nname: dangling-ref\ndescription: probe\norigin: local\n---\nsee @./nope.md\n")
+        write(os.path.join(sk, "bad-vendored", "SKILL.md"),
+              "---\nname: bad-vendored\ndescription: probe\norigin: vendored\n---\nbody\n")
         write(os.path.join(sk, "TRIGGERS.md"),
               header + "| probe intent | probe phrase | good-skill |\n"
                        "| ghost intent | ghost phrase | ghost-skill |\n")
         r = run(s)
-        for expected in ("!= dir name", "unresolved", "ghost-skill` is not a mounted skill"):
+        for expected in ("!= dir name", "unresolved", "ghost-skill` is not a mounted skill",
+                         "source missing for vendored skill"):
             if r.returncode == 0 or expected not in r.stdout:
                 print(f"SKILL-LINT ✗ self-test: planted defect not caught ({expected})")
                 print(r.stdout)
                 return 1
-        print("SKILL-LINT ✓ self-test (name mismatch, dangling @ref, ghost owner all red; clean green)")
+        print("SKILL-LINT ✓ self-test (name mismatch, dangling @ref, ghost owner, vendored provenance all red; clean green)")
         return 0
     finally:
         shutil.rmtree(s, ignore_errors=True)

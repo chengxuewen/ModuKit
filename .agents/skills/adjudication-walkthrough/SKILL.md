@@ -1,5 +1,8 @@
 ---
 name: adjudication-walkthrough
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "裁决逐项过 -- one-at-a-time adjudication protocol. Use when the user says '裁决逐项过', '一个个来', '不要一起列出', '每项列出细节，方案和对应优缺点、来源、影响、推荐，说人话', or 'walk the options one by one'. Pure text, never batch, seven-part template, plain language."
 ---
 

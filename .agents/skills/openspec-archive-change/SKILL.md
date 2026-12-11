@@ -1,5 +1,7 @@
 ---
 name: openspec-archive-change
+origin: vendored
+source: "openspec CLI templates (generatedBy 1.4.1)"
 description: Archive a completed change in the experimental workflow. Use when the user wants to finalize and archive a change after implementation is complete.
 license: MIT
 compatibility: Requires openspec CLI.

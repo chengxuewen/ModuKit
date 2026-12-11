@@ -1,5 +1,7 @@
 ---
 name: openspec-explore
+origin: vendored
+source: "openspec CLI templates (generatedBy 1.4.1)"
 description: "Enter explore mode — a thinking partner for exploring ideas, investigating problems, and clarifying requirements. Use when the user wants to think through something before or during a change."
 license: MIT
 compatibility: Designed for Claude Code, GitHub Copilot, and similar agents.

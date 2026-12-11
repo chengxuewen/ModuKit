@@ -1,5 +1,8 @@
 ---
 name: browser-testing
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 status: inoperative
 type: browser
 notes: "inoperative: no web surface; UI tier demoted (D89-K2)"

@@ -1,5 +1,8 @@
 ---
 name: skill-router
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Analyze user intent and output a recommended skill list. Auto-activates when the user says 'how should I do this', 'what skill should I use', or when intent is ambiguous. Use when the user asks 'what skill should I use', 'how to approach this', or when intent is ambiguous."
 ---
 

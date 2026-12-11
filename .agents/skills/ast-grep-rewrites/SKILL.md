@@ -1,5 +1,8 @@
 ---
 name: ast-grep-rewrites
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Structural search and rewrite with the ast-grep CLI (installed in the pixi env): pattern-based bulk edits that respect syntax, metavariable captures preserved, gates run after. Use for bulk call-pattern changes or cross-crate renames; not for one-off small edits."
 type: tooling
 notes: "structural search/rewrite with ast-grep"

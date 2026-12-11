@@ -1,5 +1,8 @@
 ---
 name: test-harness
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Multi-language automated test harness. Generates test skeletons from ModuKit SDD clauses (Rust/TS/Python/C++/C), enforces the AAA pattern, reverse-traces tests to clauses, produces coverage reports. Interactive menu-driven. Stage-aware (skips not-yet-landed clauses). Use when a module needs a test skeleton from its clause, or coverage must be reported."
 type: tooling
 notes: "SDD to tests harness"

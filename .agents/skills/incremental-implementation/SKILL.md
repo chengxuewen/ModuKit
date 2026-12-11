@@ -1,5 +1,8 @@
 ---
 name: incremental-implementation
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Thin vertical slice methodology — implement→test→verify→commit per slice, each leaving the workspace compilable and tests green. Use for multi-file changes spanning modules or layers (any backend↔frontend pair), dependency/build-config changes, or pipeline work needing end-to-end verification. Triggers: 'incremental', 'slice by slice', 'one module at a time', 'one crate at a time', multi-layer refactor."
 type: process
 notes: "thin vertical slices"

@@ -1,5 +1,8 @@
 ---
 name: context-engineering
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Route language-specific rules to the right code in a multi-language workspace. Loads Rust rules for .rs tasks, FFI/native rules for binding boundaries, protocol rules for wire-contract work, by file extension and module domain. Prevents wrong-language lint violations and out-of-scope analysis. Use BEFORE any cross-module or multi-language task."
 type: meta
 notes: "assemble the right context before acting"

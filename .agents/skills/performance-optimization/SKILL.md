@@ -1,5 +1,8 @@
 ---
 name: performance-optimization
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Generic performance profiling and optimization across four dimensions: latency tracing, throughput benchmarking, web UI render profiling, and benchmark regression detection. Use when latency spikes, after core pipeline changes, or before release."
 type: process
 notes: "measure before optimizing"

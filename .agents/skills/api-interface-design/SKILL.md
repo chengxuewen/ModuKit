@@ -1,5 +1,8 @@
 ---
 name: api-interface-design
+origin: vendored
+source: "VisiaEngine (VE parity B5a; docs/reference/visiaengine.md)"
+license: "MIT OR Apache-2.0"
 description: "Contract-first interface design for polyglot projects: Rust trait boundaries, the C ABI surface (header + cpp/wasm mirrors), and REST/JSON protocols. Enforces backward compatibility, module-boundary contracts, and wire-format discipline. Use BEFORE adding an exported symbol, changing a trait, or introducing a new protocol message."
 type: design
 notes: "API surface and compatibility review"

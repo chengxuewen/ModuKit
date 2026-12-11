@@ -1,5 +1,7 @@
 ---
 name: openspec-sync-specs
+origin: vendored
+source: "openspec CLI templates (generatedBy 1.4.1)"
 description: Sync delta specs from a change to main specs. Use when the user wants to update main specs with changes from a delta spec, without archiving the change.
 license: MIT
 compatibility: Requires openspec CLI.
