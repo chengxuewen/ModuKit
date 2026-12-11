@@ -21,8 +21,17 @@ use std::ffi::{CStr, c_char};
 
 use modukit_core::abi::{ABI_VERSION_V3, BundleAbiV1, HostAbiV1, HostAbiV2, HostAbiV3};
 
-/// The fixture's own v2-prefix mailbox topic (proof the prefix reads).
-const TOPIC: &CStr = c"com.example.modukit.timerv3";
+/// Build-config identity (R2): `build.rs` emits these from
+/// `[package.metadata.modukit] id` + the package version, so the compiled
+/// descriptor and the packed manifest share ONE value.
+mod identity {
+    include!(concat!(env!("OUT_DIR"), "/bundle_identity.rs"));
+}
+use identity::{BUNDLE_ID, BUNDLE_VERSION};
+
+/// The fixture's own v2-prefix mailbox topic (proof the prefix reads); it is
+/// also the bundle identity, so it derives from the ONE generated value.
+const TOPIC: &CStr = BUNDLE_ID;
 const SERVICE_ID: &CStr = c"com.example.modukit.timerv3.echo";
 /// The message-shaped job label (D6) the kernel echoes back in the bell.
 const JOB_LABEL: &CStr = c"tick-v3";
@@ -171,7 +180,7 @@ static DESCRIPTOR: BundleAbiV1 = BundleAbiV1 {
     size: BundleAbiV1::expected_size(),
     name: c"timerv3".as_ptr(),
     id: TOPIC.as_ptr(),
-    version: c"0.1.0".as_ptr(),
+    version: BUNDLE_VERSION.as_ptr(),
     start: Some(demo_start),
     stop: Some(demo_stop),
 };

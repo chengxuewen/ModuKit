@@ -53,6 +53,7 @@ pub mod kernel;
 pub mod lifecycle;
 pub mod logger;
 pub mod manifest;
+pub mod pack;
 mod proc_proxy;
 mod proc_supervisor;
 pub mod proc_wire;

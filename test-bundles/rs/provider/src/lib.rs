@@ -5,12 +5,17 @@
 //! registration (modules/04 §3 symbol discipline, same template as
 //! `test-bundles/rs/example`).
 
-use std::ffi::{CStr, c_char};
+use std::ffi::c_char;
 
 use modukit_core::abi::{ABI_VERSION, BundleAbiV1, HostAbiV1};
 
-/// Canonical service id the consumer fixture requires.
-const SERVICE_ID: &CStr = c"com.example.modukit.provider";
+/// Build-config identity (R2): `build.rs` emits these from
+/// `[package.metadata.modukit] id` + the package version, so the compiled
+/// descriptor and the packed manifest share ONE value.
+mod identity {
+    include!(concat!(env!("OUT_DIR"), "/bundle_identity.rs"));
+}
+use identity::{BUNDLE_ID, BUNDLE_VERSION};
 
 fn cstr_len(ptr: *const c_char) -> usize {
     let mut len = 0usize;
@@ -64,7 +69,7 @@ extern "C" fn provider_start(host: *const HostAbiV1) -> i32 {
     }
     // SAFETY: as above; `user` is the kernel's own context, handed back
     // unchanged.
-    let rid = unsafe { (h.register_service)(h.user, SERVICE_ID.as_ptr(), provider_call) };
+    let rid = unsafe { (h.register_service)(h.user, BUNDLE_ID.as_ptr(), provider_call) };
     if rid < 0 {
         return -3;
     }
@@ -79,8 +84,8 @@ static DESCRIPTOR: BundleAbiV1 = BundleAbiV1 {
     abi_version: ABI_VERSION,
     size: BundleAbiV1::expected_size(),
     name: c"provider".as_ptr(),
-    id: SERVICE_ID.as_ptr(),
-    version: c"0.1.0".as_ptr(),
+    id: BUNDLE_ID.as_ptr(),
+    version: BUNDLE_VERSION.as_ptr(),
     start: Some(provider_start),
     stop: Some(provider_stop),
 };

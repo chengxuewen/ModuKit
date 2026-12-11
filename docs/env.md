@@ -35,6 +35,25 @@ source pixi.sh         # daily shell activation
 - `agents`: the Python entry points for the generated layers.
 - `serena`: separate solve group; `serena` binary, rust-analyzer, rust-src.
 
+## Build outputs: bundles are complete directories
+
+A build packs every packable target into
+`build/presets/<preset>/bundles/<name>/` — the artifact plus `modukit.toml`
+(id, version, `[[files]]` sha256+size for every member). CMake targets pack at
+POST_BUILD; the cargo adapter (`scripts/pack-rs-bundles.sh`, run by the graph)
+adds the shippable rs fixture copies (`example`, `busv2`, `timerv3`) beside
+them. The build tree IS the deploy shape — no second packing step.
+
+Install MOVES A COPY of that directory: `modukit-bundle install --root
+<host-tree> <bundle-dir>` copies it to `<root>/staging/<name>`, verifies every
+hash, then atomically renames it to `<root>/bundles/<id>/<version>/`; the
+build-tree directory survives. `modukit-bundle verify <bundle-dir>` re-hashes
+the checklist and compares the artifact's descriptor with the manifest
+(printing a skip note where the artifact cannot be loaded here, e.g. a
+cross-built one — install on the target is the real gate).
+`modukit-bundle uninstall --root <host-tree> <id>` removes the install tree
+and the bundle's data slot.
+
 ## Tasks
 
 | Task | What it does |

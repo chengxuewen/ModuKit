@@ -85,7 +85,7 @@ int census(const std::string &run_path) {
 
 int walk_mode(const Paths &p) {
   const std::string manifest =
-      "id = \"com.modukit.demo.DemoService\"\nversion = \"0.1.0\"\n"
+      "id = \"com.example.modukit.cpp-example\"\nversion = \"0.1.0\"\n"
       "[entry]\nkind = \"exe\"\nartifact = \"" +
       p.so + "\"\nrunner = \"" + p.run + "\"\n";
   const modukit::Kernel host;

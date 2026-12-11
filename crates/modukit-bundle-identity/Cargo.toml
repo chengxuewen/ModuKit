@@ -1,0 +1,14 @@
+[package]
+name = "modukit-bundle-identity"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Build-script helper: emits BUNDLE_ID/BUNDLE_VERSION from [package.metadata.modukit] id (bundle-pack-plan R2), one value behind the descriptor and the packed manifest"
+publish = false
+
+[lib]
+name = "modukit_bundle_identity"
+path = "src/lib.rs"
+
+[lints]
+workspace = true

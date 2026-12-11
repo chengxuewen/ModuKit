@@ -29,6 +29,7 @@ ModuKit — modular plugin host framework & polyglot extension toolkit (Rust cor
 │                             #   non-default feature, one-module confinement, D76/D90 lineage)
 ├── crates/modukit-codegen/   # protoc plugin: Rust skeleton + C ABI shade + fdset decoder
 ├── crates/modukit-js/        # napi bridge crate (D102/D103; node-side proofs)
+├── crates/modukit-bundle/    # pack/install/uninstall/verify CLI (WP2); -bundle-identity = build.rs helper
 ├── contracts/                # .proto ledger + checked-in fdsets (regen-diff gated) + embed.h/plugin.h C
 │                             #   originals, HostEmbedV1 24 verbs (sup service-call door, M3), three-way parity-gated (D93/D94)
 ├── examples/ test-bundles/   # demo shelf / fixture crates, language bands on disk
@@ -266,7 +267,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### history-archive
 - full text: `.agents/memorys/history-archive.md`
-- ... 35 entries omitted (read the full file)
+- ... 36 entries omitted (read the full file)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

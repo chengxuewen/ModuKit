@@ -9,3 +9,10 @@ set_target_properties(t2-echo PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bundles/t2-echo")
 target_include_directories(t2-echo PRIVATE
     "${CMAKE_SOURCE_DIR}/contracts")
+
+# W3/R2: the id lives here ONCE; the descriptor header is generated from it.
+set_target_properties(t2-echo PROPERTIES
+    MODUKIT_BUNDLE_ID "com.example.t2.echo"
+    MODUKIT_BUNDLE_VERSION "${PROJECT_VERSION}")
+modukit_bundle_identity(t2-echo)
+modukit_pack_bundle(t2-echo)

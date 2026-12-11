@@ -3,8 +3,9 @@
 > STATUS: PLAN OF RECORD v10, 2026-12-11. Panel review, re-panel, the seven
 > one-by-one rulings, per-WP implementation detail and the final panel are
 > complete; findings H1/M1-M3/L1-L3 are folded. WP5 was executed on 2026-12-11;
-> **WP1 followed the same day (K2 -> K1 -> K3 -> K4 -> K5 -> K6)** - see §10.4
-> for the ticked acceptance ledger.
+> **WP1 followed the same day (K2 -> K1 -> K3 -> K4 -> K5 -> K6), then WP2
+> (W1-W6)** - see §10.4 for WP1's ticked acceptance ledger and the
+> `bundle-pack-plan.md` header for WP2's execution note.
 > Companion snapshot: `docs/state-gap-analysis-2026-12-11.md`.
 
 ## 0. Why this program

@@ -5,6 +5,12 @@ edition.workspace = true
 license.workspace = true
 description = "Positive dlopen fixture - template standing per D23 (M3 adds the ABI-v1 activation symbols)"
 
+[package.metadata.modukit]
+id = "com.example.modukit.demo"
+
+[build-dependencies]
+modukit-bundle-identity = { path = "../../../crates/modukit-bundle-identity" }
+
 [lib]
 name = "example"
 crate-type = ["cdylib"]

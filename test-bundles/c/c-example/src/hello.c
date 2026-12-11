@@ -12,8 +12,11 @@
 #include <string.h>
 
 #include "modukit_bundle.h"
+#include "bundle_identity.h"
 
-#define HELLO_SERVICE_ID "com.modukit.demo.hello"
+/* W3/R2: the id comes from the generated header (CMake property); the
+ * service id is the same value, so it derives from the one source. */
+#define HELLO_SERVICE_ID MODUKIT_BUNDLE_ID
 /* Bundle-author negative code space (D27): below -100 stays out of the
  * kernel's own dictionary; the cpp twin uses -101/-102/-103 for the same
  * three refusals. */
@@ -60,7 +63,7 @@ static const modukit_bundle_abi_v1 HELLO_DESCRIPTOR = {
     "c-example",             /* name */
     HELLO_SERVICE_ID,               /* id == registered service id (D9),
                                        mirroring the cpp/rs twins */
-    "0.1.0",                        /* version - the bundle's own semver */
+    MODUKIT_BUNDLE_VERSION,         /* version - generated (W3/R2) */
     hello_start,                    /* start - handshake guard 4 */
     hello_stop,                     /* stop - handshake guard 4 */
 };

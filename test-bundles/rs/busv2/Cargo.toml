@@ -5,6 +5,12 @@ edition.workspace = true
 license.workspace = true
 description = "Stage-5 N1 v2 fixture - declares ABI major 2 and drives the four mailbox verbs through the HostAbiV2 door (D96 ruling 2/5)"
 
+[package.metadata.modukit]
+id = "com.example.modukit.busv2.echo"
+
+[build-dependencies]
+modukit-bundle-identity = { path = "../../../crates/modukit-bundle-identity" }
+
 [lib]
 name = "busv2"
 crate-type = ["cdylib"]

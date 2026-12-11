@@ -51,7 +51,7 @@ Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2
 
 - [ ] Architecture docs awaiting maintainer review (`docs/architecture.md` + `docs/modules/00-11`; ledger max D lives in `decisions.md` and is gate-checked by `check-numbering`, never frozen here)
 - [ ] State/gap analysis (2026-12-11) awaiting maintainer review: `docs/state-gap-analysis-2026-12-11.md`
-- [ ] Adoption closeout program PLAN OF RECORD v10 (2026-12-11): `docs/adoption-closeout-plan.md` - detail + final panel complete; WP5 EXECUTED; WP1 EXECUTED same day (K2 -> K6; §10.4 ticked, only the normal-machine full check.sh re-run outstanding). WP2 packaging is next
+- [ ] Adoption closeout program PLAN OF RECORD v10 (2026-12-11): `docs/adoption-closeout-plan.md` - detail + final panel complete; WP5 EXECUTED; WP1 EXECUTED same day (K2 -> K6; §10.4 ticked, only the normal-machine full check.sh re-run outstanding); WP2 EXECUTED (W1-W6; pack core + modukit-bundle + generated identity + adapters + rehearsal). WP3 external consumption is next
 - [ ] Agent-system track: see `.agents/memorys/backlog.md`; CodeBuddy restart visibility pending after skill/rule-count regeneration
 - [ ] K7 follow-through (OWNER: MAINTAINER): send the v1-STABLE note (draft: `docs/reference/k7-v1-stable-note-draft.md`); proposal stays ARMED (D89-K7)
 - [ ] Media-server base doctrine landed (D68-D73); MediaServo integration = declared intent only; wiring-hearing proposal ARMED, not opened

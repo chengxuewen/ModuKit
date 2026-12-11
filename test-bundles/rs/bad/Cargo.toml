@@ -5,6 +5,12 @@ edition.workspace = true
 license.workspace = true
 description = "Negative fixture - ABI-mismatch rejection proof (D27 record expected, never a segfault; M3 adds the mismatching handshake)"
 
+[package.metadata.modukit]
+id = "com.example.modukit.bad"
+
+[build-dependencies]
+modukit-bundle-identity = { path = "../../../crates/modukit-bundle-identity" }
+
 [lib]
 name = "bad"
 crate-type = ["cdylib"]

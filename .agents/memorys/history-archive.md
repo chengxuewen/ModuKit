@@ -1,5 +1,47 @@
 # ModuKit — History Archive
 
+## 2026-12-11 - adoption closeout WP2 EXECUTED (W1 -> W6, bundle-pack volume)
+
+- W1 pack core: `modukit-core::pack` walks a directory, hashes every member
+  with the installer's own sha256 module, writes `modukit.toml`
+  deterministically (sorted paths, fixed key order, no ambient bytes), then
+  re-parses through `Manifest::from_toml_str` + `bundle_files::parse` and
+  checks checklist completeness before returning. It never loads the
+  artifact - proven by a fake `.so` body packing successfully; `verify()`
+  re-hashes the checklist (stale member reddens). Tests: `tests/pack.rs` (6).
+- W2 bin: `crates/modukit-bundle` with pack/install/uninstall/verify. install
+  copies the dir into `<root>/staging/<name>` and defers to
+  `BundleInstaller` (D28); verify runs the checklist then the descriptor
+  probe (skip note for cross-built bodies); `modukit-host` now resolves a
+  bundle-relative `entry.artifact` against the manifest directory, so both
+  the build tree and the install tree boot. Walk test: pack -> install ->
+  resolve -> start -> stop -> uninstall on a scratch root.
+- W3 identity: `templates/bundle_identity.h.in` + `cmake/ModuKitBundleIdentity.cmake`
+  (`configure_file` from the target's MODUKIT_BUNDLE_ID/VERSION) for the 8
+  C/C++ fixtures, and `crates/modukit-bundle-identity` (build.rs helper) +
+  `[package.metadata.modukit] id` for the 6 rs fixtures; descriptors now use
+  the generated constants. `cpp-example`'s bundle id became reverse-DNS-valid
+  (`com.example.modukit.cpp-example`) because the old value
+  (`com.modukit.demo.DemoService`) is refused by the install grammar; the
+  C++/py/js sup demos were updated together.
+- W4 adapters: `cmake/ModuKitBundlePack.cmake` attaches POST_BUILD packing to
+  cpp-example, cpp-busv2, c-example, t1-hello, t2-echo, t3-bus, t7-compose
+  (negatives excluded); `scripts/pack-rs-bundles.sh` packs example, busv2,
+  timerv3 from their metadata id. cmake-smoke full run: cold
+  configure/build/ctest green + census "10 bundle dirs carry modukit.toml".
+- W5: verify gained the checklist pass; m1 asserts manifest presence +
+  re-hash + descriptor agreement for all seven cmake bundles; `docs/env.md`
+  gained the build-output/install-moves-the-copy section; module 05 §4 names
+  the packer's determinism and no-load law.
+- W6 rehearsal (`build/logs/wp2-rehearsal.log`): packed build-tree bundle ->
+  install -> verify installed copy -> W2 boot walk -> uninstall; install tree
+  and data slot both gone. No dl-host CLI exists, so resolve/start/stop is
+  the W2 integration test (recorded as the deviation).
+- Gates: workspace tests 63 binaries green (minus transport; fdpass + the
+  py-sup child are sandbox-only reds), clippy -D warnings, rustfmt check,
+  lane-table (13 members, 3 exceptions), ctest census 30 entries,
+  demo-stage1/2, m1/m2, stage5-n2, wave2 reader/clock, rs-examples, config.
+
 ## 2026-12-11 - adoption closeout WP1 EXECUTED (K2 -> K6, kernel-gaps volume)
 
 - K2 harness: `test-bundles/rs/provider` (cdylib registering

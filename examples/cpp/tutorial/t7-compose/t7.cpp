@@ -10,10 +10,11 @@
 #include <cstring>
 
 #include "modukit_bundle.h"
+#include "bundle_identity.h"
 
 namespace {
 
-const char *const kBundleId = "com.example.t7.compose";
+const char *const kBundleId = MODUKIT_BUNDLE_ID; /* W3/R2: generated */
 const char *const kServiceId = "com.example.t7.aggregate";
 const char *const kRequestTopic = "com.example.t7.request";
 const char *const kReplyTopic = "com.example.t7.reply";
@@ -83,7 +84,7 @@ const modukit_bundle_abi_v1 T7_DESCRIPTOR = {
     sizeof(modukit_bundle_abi_v1),
     "t7-compose",
     kBundleId,
-    "0.1.0",
+    MODUKIT_BUNDLE_VERSION, /* W3/R2: generated */
     t7_start,
     t7_stop,
 };

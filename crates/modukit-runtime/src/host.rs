@@ -109,13 +109,24 @@ fn run(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
             return 3;
         }
     };
-    let manifest = match Manifest::from_toml_str(&text) {
+    let mut manifest = match Manifest::from_toml_str(&text) {
         Ok(manifest) => manifest,
         Err(err) => {
             eprintln!("modukit-host: parse {path}: {err}");
             return 3;
         }
     };
+    // R4 (bundle-pack-plan): the build tree and the install tree both carry a
+    // manifest whose `entry.artifact` is bundle-relative. Resolve it against
+    // the manifest's own directory so either tree boots directly; an absolute
+    // path (the installer's in-memory form) passes through untouched.
+    if Path::new(&manifest.entry.artifact).is_relative() {
+        let base = Path::new(path).parent().unwrap_or_else(|| Path::new(""));
+        manifest.entry.artifact = base
+            .join(&manifest.entry.artifact)
+            .to_string_lossy()
+            .into_owned();
+    }
     let id = manifest.id.as_str().to_string();
     let pid = BundleId::new(id.clone());
 

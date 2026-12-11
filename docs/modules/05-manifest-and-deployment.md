@@ -157,6 +157,11 @@ consequences follow directly and are not defects to engineer around:
 - therefore, **until the signature rung lands, a bundle's safety equals the
   trustworthiness of its distribution channel** — say so, rather than implying
   protection that does not exist.
+- the packer (`modukit-core::pack`) writes that trust root deterministically —
+  stable walk order, fixed key order, no timestamps/host paths — so a re-pack
+  is byte-identical and a future signature can be re-derived on the target.
+  It never loads the artifact it packs (identity comes from the build config),
+  which is what makes packing a cross-build safe.
 
 Explicitly deferred with owners: archive format choice (decided at CLI packaging day),
 rollback policy (D16 neighborhood), delta distribution. `min_host` stays the forward-compat

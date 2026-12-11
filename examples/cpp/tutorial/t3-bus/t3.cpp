@@ -6,12 +6,13 @@
 #include <cstring>
 
 #include "modukit_bundle.h"
+#include "bundle_identity.h"
 
 namespace {
 
 const char *const kTopic = "com.example.t3.bus";
 const char *const kServiceId = "com.example.t3.echo";
-const char *const kBundleId = "com.example.t3.bus";
+const char *const kBundleId = MODUKIT_BUNDLE_ID; /* W3/R2: generated */
 const char *const kPayload = "t3-self-echo";
 const int32_t kQosLatestValue = 0; /* the embed modukit_qos vocabulary */
 const int32_t kBadRequest = -101;
@@ -80,7 +81,7 @@ const modukit_bundle_abi_v1 T3_DESCRIPTOR = {
     sizeof(modukit_bundle_abi_v1),
     "t3-bus",
     kBundleId,
-    "0.1.0",
+    MODUKIT_BUNDLE_VERSION, /* W3/R2: generated */
     t3_start,
     t3_stop,
 };

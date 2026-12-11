@@ -9,10 +9,11 @@
 #include <cstring>
 
 #include "modukit_bundle.h"
+#include "bundle_identity.h"
 
 namespace {
 
-const char *const kBundleId = "com.example.cpp.busv2";
+const char *const kBundleId = MODUKIT_BUNDLE_ID; /* W3/R2: generated */
 const char *const kTopic = "com.example.cpp.busv2";
 const char *const kServiceId = "com.example.cpp.busv2.echo";
 const char *const kSeed = "cpp-busv2-seed";
@@ -64,7 +65,7 @@ const modukit_bundle_abi_v1 BUSV2_DESCRIPTOR = {
     sizeof(modukit_bundle_abi_v1), /* size - handshake guard 3 */
     "cpp-busv2",            /* name */
     kBundleId,                     /* id == published topic owner (D9) */
-    "0.1.0",                       /* version */
+    MODUKIT_BUNDLE_VERSION,        /* version - generated (W3/R2) */
     busv2_start,                   /* start - guard 4 */
     busv2_stop,                    /* stop - guard 4 */
 };

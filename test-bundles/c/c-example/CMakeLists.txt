@@ -13,3 +13,10 @@ set_target_properties(c-example PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bundles/c-example")
 target_include_directories(c-example PRIVATE
     "${CMAKE_SOURCE_DIR}/contracts")
+
+# W3/R2: the id lives here ONCE; the descriptor header is generated from it.
+set_target_properties(c-example PROPERTIES
+    MODUKIT_BUNDLE_ID "com.modukit.demo.hello"
+    MODUKIT_BUNDLE_VERSION "${PROJECT_VERSION}")
+modukit_bundle_identity(c-example)
+modukit_pack_bundle(c-example)

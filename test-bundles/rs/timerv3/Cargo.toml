@@ -5,6 +5,12 @@ edition.workspace = true
 license.workspace = true
 description = "Wave-2 T1 v3 fixture - declares ABI major 3 and drives the timer_schedule/clock_now door plus the v2-prefix mailbox through the HostAbiV3 table (D99)"
 
+[package.metadata.modukit]
+id = "com.example.modukit.timerv3"
+
+[build-dependencies]
+modukit-bundle-identity = { path = "../../../crates/modukit-bundle-identity" }
+
 [lib]
 name = "timerv3"
 crate-type = ["cdylib"]

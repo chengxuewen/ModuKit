@@ -2,7 +2,15 @@
 
 > STATUS: PLAN OF RECORD, 2026-11-25 (revision 2 - rulings R1-R4 closed
 > one by one; the design pivoted on evidence: identity comes from the BUILD
-> CONFIG, never from loading the artifact). Execution-ready, W1 first.
+> CONFIG, never from loading the artifact). **EXECUTED 2026-12-11 as WP2 of
+> `docs/adoption-closeout-plan.md`**: W1 pack core, W2 `modukit-bundle`
+> (pack/install/uninstall/verify), W3 generated identity (cmake header +
+> cargo build.rs), W4 adapters (cmake POST_BUILD + rs script) with the
+> cmake-smoke census, W5 verify/docs/m1 assertions, W6 rehearsal. Two
+> recorded deviations: `cpp-example`'s bundle id became reverse-DNS-valid
+> (`com.example.modukit.cpp-example`; it was `com.modukit.demo.DemoService`,
+> which the install grammar refuses) and the bin gained an `uninstall` verb
+> so the W6 rehearsal runs only documented commands.
 
 ## 0. The target shape
 

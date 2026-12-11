@@ -9,3 +9,10 @@ set_target_properties(t1-hello PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bundles/t1-hello")
 target_include_directories(t1-hello PRIVATE
     "${CMAKE_SOURCE_DIR}/contracts")
+
+# W3/R2: the id lives here ONCE; the descriptor header is generated from it.
+set_target_properties(t1-hello PROPERTIES
+    MODUKIT_BUNDLE_ID "com.example.t1.hello"
+    MODUKIT_BUNDLE_VERSION "${PROJECT_VERSION}")
+modukit_bundle_identity(t1-hello)
+modukit_pack_bundle(t1-hello)

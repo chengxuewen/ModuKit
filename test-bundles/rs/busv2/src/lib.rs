@@ -15,10 +15,17 @@ use std::ffi::{CStr, c_char};
 
 use modukit_core::abi::{ABI_VERSION_V2, BundleAbiV1, HostAbiV1, HostAbiV2};
 
+/// Build-config identity (R2): `build.rs` emits these from
+/// `[package.metadata.modukit] id` + the package version, so the compiled
+/// descriptor and the packed manifest share ONE value.
+mod identity {
+    include!(concat!(env!("OUT_DIR"), "/bundle_identity.rs"));
+}
+use identity::{BUNDLE_ID, BUNDLE_VERSION};
+
 const TOPIC: &CStr = c"com.example.modukit.busv2";
 const DEFERRED_TOPIC: &CStr = c"com.example.modukit.busv2.deferred";
 const BAD_TOPIC: &CStr = c"Not.A.Valid-Topic";
-const SERVICE_ID: &CStr = c"com.example.modukit.busv2.echo";
 
 /// QoS ints ride the embed `modukit_qos` vocabulary (D96 ruling 5).
 const QOS_LATEST: i32 = 0;
@@ -163,7 +170,7 @@ extern "C" fn demo_start(host: *const HostAbiV1) -> i32 {
     }
     // SAFETY: as above - the widened table is the kernel's own for this call.
     let h2 = unsafe { &*(host as *const HostAbiV2) };
-    let rid = unsafe { (h2.register_service)(h2.user, SERVICE_ID.as_ptr(), echo_call) };
+    let rid = unsafe { (h2.register_service)(h2.user, BUNDLE_ID.as_ptr(), echo_call) };
     if rid < 0 {
         return -3;
     }
@@ -181,8 +188,8 @@ static DESCRIPTOR: BundleAbiV1 = BundleAbiV1 {
     abi_version: ABI_VERSION_V2,
     size: BundleAbiV1::expected_size(),
     name: c"busv2".as_ptr(),
-    id: SERVICE_ID.as_ptr(),
-    version: c"0.1.0".as_ptr(),
+    id: BUNDLE_ID.as_ptr(),
+    version: BUNDLE_VERSION.as_ptr(),
     start: Some(demo_start),
     stop: Some(demo_stop),
 };

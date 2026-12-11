@@ -57,6 +57,23 @@ if [ "$MODE" = "full" ]; then
         tail -8 build/scratch/cmake-smoke-ctest.log
         exit 1
     fi
+    # W4 census (bundle-pack-plan): every packable bundle dir carries the
+    # complete manifest. The tree is a product of the build above; an absent
+    # tree prints a loud SKIP and is never counted green.
+    if [ -d "$B/bundles" ]; then
+        missing=""
+        for name in cpp-example cpp-busv2 c-example t1-hello t2-echo t3-bus t7-compose \
+                    example busv2 timerv3; do
+            [ -f "$B/bundles/$name/modukit.toml" ] || missing="$missing $name"
+        done
+        if [ -n "$missing" ]; then
+            echo "CMAKE-SMOKE ✗ pack census (no modukit.toml for:$missing)"
+            exit 1
+        fi
+        echo "CMAKE-SMOKE ok pack census (10 bundle dirs carry modukit.toml)"
+    else
+        echo "CMAKE-SMOKE ! SKIP pack census (no bundles/ tree; not counted green)"
+    fi
 fi
 
 # Negative 1: the submodule must be a hard, readable failure.

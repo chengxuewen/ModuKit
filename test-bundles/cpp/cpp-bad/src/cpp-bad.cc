@@ -7,6 +7,7 @@
    so any partial-start attempt is visible. No protobuf here on purpose:
    the ABI-lie story needs no message layer. */
 #include "modukit_bundle.h"
+#include "bundle_identity.h"
 
 namespace {
 
@@ -23,8 +24,8 @@ const modukit_bundle_abi_v1 DESCRIPTOR = {
     BAD_ABI_VERSION,
     sizeof(modukit_bundle_abi_v1),
     "cpp-bad",
-    "com.example.modukit.cppbad",
-    "0.1.0",
+    MODUKIT_BUNDLE_ID,      /* W3/R2: generated; the ABI lie stays hand-written */
+    MODUKIT_BUNDLE_VERSION, /* W3/R2: generated */
     lie_start,
     lie_stop,
 };

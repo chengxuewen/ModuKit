@@ -27,6 +27,7 @@ IN="${MODUKIT_GATE_INPUT_DIR:-}"; [ -n "$IN" ] && IN="${IN%/}/"
 LANE_EXCEPTIONS=(
   "modukit-runtime # CLI bins (modukit-run + modukit-host), no lane by design"
   "modukit-js # bin-like node-side face, D103 coverage-boundary exemption"
+  "modukit-bundle # pack/install/verify CLI bin (W2), no lane by design"
 )
 
 if [ "${1:-}" = "--self-test" ]; then

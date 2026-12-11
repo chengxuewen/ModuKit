@@ -4,6 +4,7 @@
  * size, non-NULL start/stop. No service, no bus - just prove the bundle
  * installs, resolves, starts and stops. */
 #include "modukit_bundle.h"
+#include "bundle_identity.h"
 
 namespace {
 
@@ -18,8 +19,8 @@ const modukit_bundle_abi_v1 T1_DESCRIPTOR = {
     MODUKIT_ABI_VERSION,           /* abi_version - handshake guard 2 */
     sizeof(modukit_bundle_abi_v1), /* size - handshake guard 3 */
     "t1-hello",             /* name */
-    "com.example.t1.hello",        /* id (D9 canonical reverse-DNS) */
-    "0.1.0",                       /* version */
+    MODUKIT_BUNDLE_ID,             /* id (D9) - generated (W3/R2) */
+    MODUKIT_BUNDLE_VERSION,        /* version - generated (W3/R2) */
     t1_start,                      /* start - guard 4 */
     t1_stop,                       /* stop - guard 4 */
 };

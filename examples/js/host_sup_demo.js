@@ -57,9 +57,11 @@ const { Buffer } = require('node:buffer');
 
 const REPO = path.resolve(__dirname, '..', '..');
 
-// Supervised record id == the fixture's canonical service id (mirror of
-// host_sup_demo.cc:55 kServiceId and the manifest at :88 / :147-150).
-const K_ID = 'com.modukit.demo.DemoService';
+// The install id is the fixture's BUNDLE id (W3 made it a valid reverse-DNS
+// string, mirror of host_sup_demo.cc:88); the service call still targets the
+// canonical service id the fixture registers.
+const K_ID = 'com.example.modukit.cpp-example';
+const K_SERVICE_ID = 'com.modukit.demo.DemoService';
 // Fidelity expectation, pinned to host_sup_demo.cc:139.
 const K_FIDELITY_PAYLOAD = Buffer.from('sup-fidelity-payload');
 // Step-domain dial delta the cpp stanza uses (host_sup_demo.cc:116, 1 s).
@@ -125,7 +127,7 @@ function decodeEchoReply(buf) {
  * Python manifest at host_sup_demo.py:147-151); kind "exe" + runner path. */
 function manifestFor(fixtureSo, runPath) {
   return (
-    'id = "com.modukit.demo.DemoService"\nversion = "0.1.0"\n' +
+    'id = "com.example.modukit.cpp-example"\nversion = "0.1.0"\n' +
     '[entry]\nkind = "exe"\nartifact = "' + fixtureSo + '"\nrunner = "' + runPath + '"\n'
   );
 }
@@ -178,7 +180,7 @@ function walkMode(coreSo, bridgeNode, fixtureSo, runPath) {
    * request payload verbatim, so the response payload BYTES must equal the
    * pinned expectation exactly (host_sup_demo.cc:132-169, host_sup_demo.py:188-211). */
   const reqBytes = encodeEchoRequest(K_FIDELITY_PAYLOAD);
-  const call = skin.modukit_sup_service_call(K_ID, 'echo', reqBytes, reqBytes.length + 256);
+  const call = skin.modukit_sup_service_call(K_SERVICE_ID, 'echo', reqBytes, reqBytes.length + 256);
   let want = K_FIDELITY_PAYLOAD;
   if (process.env.DEMO_JS_M3_SABOTAGE !== undefined) {
     /* THE single named sabotage point for the fidelity gate: corrupt the

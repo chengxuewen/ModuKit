@@ -43,6 +43,10 @@ include(cmake/ModuKitPolyOrchCrates.cmake)
 modukit_polyorch_crates()          # M8.5 W2-W4 lane wiring: five cargo lanes + stage1_demo button + ctest bridge (D66)
 include(cmake/ModuKitDemoTwins.cmake)
 modukit_add_demo_twins()           # ctest twins for the 13 demo legs (repo-audit HIGH 2026-11-04)
+include(cmake/ModuKitBundleIdentity.cmake)
+# modukit_bundle_identity() is called by each bundle target's CMakeLists (W3)
+include(cmake/ModuKitBundlePack.cmake)
+modukit_pack_rs_bundles()          # W4 cargo adapter: the shippable rs fixture copies
 
 # C++ face switch (preset overhaul 2026-11-23): the shelf/fixtures/demo enter the
 # graph ON by default; any preset, -D flag or GUI toggle can drop them without

@@ -9,3 +9,9 @@ set_target_properties(cpp-bad PROPERTIES
 # deliberately no protobuf and no shelf link: the ABI-lie story is the
 # descriptor alone (twin of the rs bad)
 target_include_directories(cpp-bad PRIVATE "${CMAKE_SOURCE_DIR}/contracts")
+
+# W3/R2: the id lives here ONCE; the ABI lie stays hand-written in the source.
+set_target_properties(cpp-bad PROPERTIES
+    MODUKIT_BUNDLE_ID "com.example.modukit.cppbad"
+    MODUKIT_BUNDLE_VERSION "${PROJECT_VERSION}")
+modukit_bundle_identity(cpp-bad)

@@ -9,3 +9,10 @@ set_target_properties(t3-bus PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bundles/t3-bus")
 target_include_directories(t3-bus PRIVATE
     "${CMAKE_SOURCE_DIR}/contracts")
+
+# W3/R2: the id lives here ONCE; the descriptor header is generated from it.
+set_target_properties(t3-bus PROPERTIES
+    MODUKIT_BUNDLE_ID "com.example.t3.bus"
+    MODUKIT_BUNDLE_VERSION "${PROJECT_VERSION}")
+modukit_bundle_identity(t3-bus)
+modukit_pack_bundle(t3-bus)

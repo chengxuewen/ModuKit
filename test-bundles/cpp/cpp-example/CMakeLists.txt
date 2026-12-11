@@ -7,3 +7,10 @@ set_target_properties(cpp-example PROPERTIES
     # (add modukit.toml and this directory IS an installable bundle).
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bundles/cpp-example")
 target_link_libraries(cpp-example PRIVATE modukit_cpp)
+
+# W3/R2: the id lives here ONCE; the descriptor header is generated from it.
+set_target_properties(cpp-example PROPERTIES
+    MODUKIT_BUNDLE_ID "com.example.modukit.cpp-example"
+    MODUKIT_BUNDLE_VERSION "${PROJECT_VERSION}")
+modukit_bundle_identity(cpp-example)
+modukit_pack_bundle(cpp-example)

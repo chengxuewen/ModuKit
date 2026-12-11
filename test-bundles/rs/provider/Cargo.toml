@@ -5,6 +5,12 @@ edition.workspace = true
 license.workspace = true
 description = "Provider dlopen fixture for the K2 two-bundle harness (kernel-gaps-plan K2)"
 
+[package.metadata.modukit]
+id = "com.example.modukit.provider"
+
+[build-dependencies]
+modukit-bundle-identity = { path = "../../../crates/modukit-bundle-identity" }
+
 [lib]
 name = "provider"
 crate-type = ["cdylib"]

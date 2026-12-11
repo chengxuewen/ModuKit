@@ -6,10 +6,11 @@
 #include <cstring>
 
 #include "modukit_bundle.h"
+#include "bundle_identity.h"
 
 namespace {
 
-const char *const kServiceId = "com.example.t2.echo";
+const char *const kServiceId = MODUKIT_BUNDLE_ID; /* W3/R2: generated */
 const int32_t kBadRequest = -101;
 
 extern "C" int32_t t2_call(const char *method, const uint8_t *input,
@@ -44,7 +45,7 @@ const modukit_bundle_abi_v1 T2_DESCRIPTOR = {
     sizeof(modukit_bundle_abi_v1),
     "t2-echo",
     kServiceId, /* id == registered service id (D9), mirroring the twins */
-    "0.1.0",
+    MODUKIT_BUNDLE_VERSION, /* W3/R2: generated */
     t2_start,
     t2_stop,
 };

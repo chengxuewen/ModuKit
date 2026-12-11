@@ -1,0 +1,17 @@
+[package]
+name = "modukit-bundle"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Bundle pack/install/verify CLI (bundle-pack-plan W2): thin adapters over the one pack core and the D28 installer"
+publish = false
+
+[[bin]]
+name = "modukit-bundle"
+path = "src/main.rs"
+
+[dependencies]
+modukit-core = { path = "../modukit-core" }
+
+[lints]
+workspace = true

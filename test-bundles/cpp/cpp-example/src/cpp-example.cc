@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "modukit_bundle.h"
+#include "bundle_identity.h"
 #include "com_modukit_demo.hpp"
 
 namespace {
@@ -69,8 +70,8 @@ const modukit_bundle_abi_v1 DESCRIPTOR = {
     MODUKIT_ABI_VERSION,   /* abi_version - guard 2 */
     sizeof(modukit_bundle_abi_v1), /* size - guard 3 */
     "cpp-example",  /* name */
-    DemoServiceImpl::kServiceId, /* id == registered service id, mirroring the rs twin (D9) */
-    "0.1.0",               /* version - bundle's own semver */
+    MODUKIT_BUNDLE_ID, /* id - generated from the CMake property (W3/R2) */
+    MODUKIT_BUNDLE_VERSION, /* version - generated (W3/R2) */
     demo_start,            /* start - guard 4 */
     demo_stop,             /* stop - guard 4 */
 };

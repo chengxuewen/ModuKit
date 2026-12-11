@@ -55,8 +55,8 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "bindings" / "py"))
 import modukit_embed as skin  # noqa: E402  (generated floor; import after path)
 
-# The supervised record id == the fixture's canonical service id
-# (mirror of host_sup_demo.cc:55 kServiceId and the manifest at :88).
+# The service id the fixture registers (its BUNDLE id is separate and lives in
+# the manifest below; W3 made the bundle id a valid reverse-DNS string).
 K_ID = b"com.modukit.demo.DemoService"
 # Fidelity expectation, single-source pinned to host_sup_demo.cc:139
 # `req.set_payload("sup-fidelity-payload")`.
@@ -145,7 +145,7 @@ def walk_mode(core_so, fixture_so, run_path):
     Every sup call goes through the generated floor - no hand-written
     ctypes prototype lives in this file (D63 / D100 R2 floor)."""
     manifest = (
-        'id = "com.modukit.demo.DemoService"\nversion = "0.1.0"\n'
+        'id = "com.example.modukit.cpp-example"\nversion = "0.1.0"\n'
         '[entry]\nkind = "exe"\nartifact = "%s"\nrunner = "%s"\n'
         % (fixture_so, run_path)
     )

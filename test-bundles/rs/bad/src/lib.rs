@@ -10,6 +10,13 @@
 
 use modukit_core::abi::{BundleAbiV1, HostAbiV1};
 
+/// Build-config identity (R2): generated from the crate's metadata; the ABI
+/// lie below stays hand-written (that IS this fixture's story).
+mod identity {
+    include!(concat!(env!("OUT_DIR"), "/bundle_identity.rs"));
+}
+use identity::{BUNDLE_ID, BUNDLE_VERSION};
+
 /// Unknown major version (04 §3: "unknown major version -> FAILED").
 const BAD_ABI_VERSION: u32 = 999;
 
@@ -27,8 +34,8 @@ static DESCRIPTOR: BundleAbiV1 = BundleAbiV1 {
     abi_version: BAD_ABI_VERSION,
     size: BundleAbiV1::expected_size(),
     name: c"bad".as_ptr(),
-    id: c"com.example.modukit.bad".as_ptr(),
-    version: c"0.1.0".as_ptr(),
+    id: BUNDLE_ID.as_ptr(),
+    version: BUNDLE_VERSION.as_ptr(),
     start: Some(lie_start),
     stop: Some(lie_stop),
 };

@@ -6,6 +6,13 @@
 
 use modukit_core::abi::{BundleAbiV1, HostAbiV1};
 
+/// Build-config identity (R2): generated from the crate's metadata; the ABI
+/// lie below stays hand-written (that IS this fixture's story).
+mod identity {
+    include!(concat!(env!("OUT_DIR"), "/bundle_identity.rs"));
+}
+use identity::{BUNDLE_ID, BUNDLE_VERSION};
+
 /// Unknown major between the accepted v1 and v2 doors.
 const LIE_ABI_VERSION: u32 = 99;
 
@@ -22,8 +29,8 @@ static DESCRIPTOR: BundleAbiV1 = BundleAbiV1 {
     abi_version: LIE_ABI_VERSION,
     size: BundleAbiV1::expected_size(),
     name: c"liar".as_ptr(),
-    id: c"com.example.modukit.liar".as_ptr(),
-    version: c"0.1.0".as_ptr(),
+    id: BUNDLE_ID.as_ptr(),
+    version: BUNDLE_VERSION.as_ptr(),
     start: Some(lie_start),
     stop: Some(lie_stop),
 };

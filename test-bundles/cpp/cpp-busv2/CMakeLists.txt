@@ -14,3 +14,10 @@ set_target_properties(cpp-busv2 PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bundles/cpp-busv2")
 target_include_directories(cpp-busv2 PRIVATE
     "${CMAKE_SOURCE_DIR}/contracts")
+
+# W3/R2: the id lives here ONCE; the descriptor header is generated from it.
+set_target_properties(cpp-busv2 PROPERTIES
+    MODUKIT_BUNDLE_ID "com.example.cpp.busv2"
+    MODUKIT_BUNDLE_VERSION "${PROJECT_VERSION}")
+modukit_bundle_identity(cpp-busv2)
+modukit_pack_bundle(cpp-busv2)

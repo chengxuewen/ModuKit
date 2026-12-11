@@ -155,4 +155,43 @@ if [ "${PIPESTATUS[0]}" -ne 0 ] || ! grep -qx 'T8-COMPOSE PASS' "$log"; then
   echo "demo-stage4-m1: RED (t8 composition walk failed)"
   exit 1
 fi
+
+# W5 (bundle-pack-plan): every packable bundle dir this leg just built must
+# carry a complete manifest, and its checklist must re-hash against the bytes
+# on disk plus its descriptor must agree with the manifest - a stale pair
+# reddens HERE, before any install. The packer binary is the one the POST_BUILD
+# steps already used (build/cargo-target); cargo run only as the fallback.
+if [ -x build/cargo-target/debug/modukit-bundle ]; then
+  PACK=(build/cargo-target/debug/modukit-bundle)
+else
+  PACK=(pixi run cargo run -q -p modukit-bundle --)
+fi
+for bundle in cpp-example cpp-busv2 c-example t1-hello t2-echo t3-bus t7-compose; do
+  mf="$bd/bundles/$bundle/modukit.toml"
+  [ -f "$mf" ] || { echo "demo-stage4-m1: RED (packed manifest missing: $mf)"; exit 1; }
+  if ! "${PACK[@]}" verify "$bd/bundles/$bundle" >"$log" 2>&1; then
+    echo "demo-stage4-m1: RED (packed bundle fails verify: $bundle; last lines:)"
+    tail -5 "$log"
+    exit 1
+  fi
+  grep -q "verify: checklist ok" "$log" \
+    || { echo "demo-stage4-m1: RED (verify skipped the checklist: $bundle)"; exit 1; }
+done
+
+# W2 program gate (bundle-pack-plan): install FROM THE BUILD-TREE bundle into a
+# scratch host tree through the CLI, assert the packed manifest survives
+# byte-identically (regen/install parity), then uninstall and assert the tree
+# is gone.
+scratch_root="$PWD/build/scratch/m1-pack-install"
+rm -rf "$scratch_root"
+src="$bd/bundles/cpp-example"
+pid="com.example.modukit.cpp-example"
+"${PACK[@]}" install --root "$scratch_root" "$src" >"$log" 2>&1 \
+  || { echo "demo-stage4-m1: RED (install from the build-tree bundle failed)"; tail -5 "$log"; exit 1; }
+cmp -s "$src/modukit.toml" "$scratch_root/bundles/$pid/0.1.0/modukit.toml" \
+  || { echo "demo-stage4-m1: RED (installed manifest differs from the packed one)"; exit 1; }
+"${PACK[@]}" uninstall --root "$scratch_root" "$pid" >"$log" 2>&1 \
+  || { echo "demo-stage4-m1: RED (uninstall of the installed bundle failed)"; tail -5 "$log"; exit 1; }
+[ -d "$scratch_root/bundles/$pid" ] \
+  && { echo "demo-stage4-m1: RED (install tree survived uninstall)"; exit 1; }
 echo "demo-stage4-m1: PASS (cpp + c + tutorial)"
