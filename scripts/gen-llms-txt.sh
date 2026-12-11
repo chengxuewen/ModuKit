@@ -34,6 +34,7 @@ doc() {
   doc docs/capability-ledger.md "capability ledger" "embed/bundle verb map"
   doc docs/tutorials/README.md "tutorials" "hands-on paths: first run, first bundle per band, embedding"
   doc docs/features.md "feature gallery" "every capability: where it runs and how to use it per band"
+  doc docs/state-gap-analysis-2026-12-11.md "state & gap analysis" "snapshot: as-built, gaps, donor comparison, onboarding and refactor playbook"
   doc docs/ve-parity-plan.md "VE-parity plan" "non-functional port, B0-B8"
   doc docs/agent-host-parity-plan.md "agent host plan" "host links, skill surface"
   doc docs/agent-governance-borrow-plan.md "agent governance plan" "borrowed governance practices"

@@ -106,6 +106,25 @@
   vendored (2 ECC, 5 openspec, 31 VisiaEngine). skill-authoring documents the
   intake step and the six-check security gate. agents sync/check plus
   gate-skills, gate-rules, gate-i18n, numbering all green.
+- Analysis snapshot: `docs/state-gap-analysis-2026-12-11.md` records the
+  as-built surface, self-claim gaps, CppMS/Celix/CTK comparison, onboarding and
+  incremental-refactor playbooks, and priorities; `llms.txt` indexes it and
+  status.md carries the review pointer.
+- Agent-governance port from `.refinfo/OpenDIADS` @3143a58 (Apache-2.0), 2026-12-11:
+  7 skills adopted (mechanism-porting, decision-lenses, reuse-first,
+  parallel-subagent-delivery, plan-brief, writing-plans, executing-plans; the
+  superpowers-derived trio keeps its MIT upstream note), each with
+  origin/source/license frontmatter + a TRIGGERS row. Rules adopted: the five
+  always-on constraints (`constraints.md`, which is mounted - its old "not
+  mounted" header was wrong) and the role-admission rule (`agents.md`).
+  Discarded with reasons: `.agents/agents` + `.agents/teams` (no role/team
+  substrate; repo-audit's deliberate-absence rule), `common/platform.md`
+  (OpenDIADS product matrix, not ModuKit), brainstorming (adjudicated B:
+  trimmed port landed - discovery + approach choice + design-approval gate
+  kept; long dialogue scripts, UI mockup rounds and a separate DESIGN.md
+  dropped). NOTICE carries the OpenDIADS + superpowers attribution. Gates
+  green: skill-lint 51/0, agents check, gate-skills/rules/i18n, numbering,
+  doc-refs, promises.
 
 ## 2026-11-25 - status offload III (onboarding volume + example sweep + unification rulings)
 
