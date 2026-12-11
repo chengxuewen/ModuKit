@@ -70,8 +70,14 @@ if [ "${1:-}" = "--self-test" ]; then
     echo "self-test FAIL (check-doc-refs.sh): clean copies went RED"
     exit 1
   fi
+  rm -rf "$s"; mkdir -p "$s"; seed_scratch "$s"
+  printf 'Self-test generated-territory pointer: `build/self-test-territory/probe`.\n' >> "$s/docs/env.md"
+  if ! MODUKIT_GATE_INPUT_DIR="$s" bash "$SELF" > /dev/null 2>&1; then
+    echo "self-test FAIL (check-doc-refs.sh): generated-territory path was not skipped"
+    exit 1
+  fi
   rm -rf "$s"
-  echo "self-test OK (check-doc-refs.sh): backtick red, link red, docs-scope red, tutorials red, clean green"
+  echo "self-test OK (check-doc-refs.sh): backtick red, link red, docs-scope red, tutorials red, clean green, territory skipped"
   exit 0
 fi
 
@@ -127,6 +133,15 @@ cands=$(awk '
 if [ -n "$cands" ]; then
   while IFS=$'\t' read -r kind file cand; do
     rel=${file#"$IN"}; dir=${rel%/*}; [ "$dir" = "$rel" ] && dir=.
+    # Generated/runtime/upstream territories: absent on a clean checkout by
+    # design (docs/env.md build table; AGENTS.md NOTES on .opencode/node_modules
+    # and the PolyOrch submodule; modukit_embed.py is codegen output). A
+    # reference to these is not a liveness defect. Keep the list narrow and
+    # named - every entry needs a stated reason; the self-test proves one
+    # skipped-territory path stays green.
+    case "$cand" in
+      build/*|.opencode/*|.serena/cache/*|PolyOrch/*|bindings/py/modukit_embed.py) continue ;;
+    esac
     case "$kind" in
       GLOB)
         compgen -G "$cand" > /dev/null 2>&1 && checked=$((checked + 1))

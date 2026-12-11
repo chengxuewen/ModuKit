@@ -1,5 +1,112 @@
 # ModuKit — History Archive
 
+## 2026-12-11 - repo-audit Full scan (10 domains, 43 gate legs, external 2B/2C)
+
+- Gate baseline: `bash scripts/check.sh` on the warm tree = RED (ok=13 skip=2
+  fail=6). Attribution: environment (audit sandbox) - `test` and `ctest-stage4`
+  both die on the same three fdpass cases (`ftruncate: Permission denied`), all
+  5 pass unsandboxed; `demo-wave2-py-sup` same sandbox attribution (passes
+  unsandboxed). Auditor-induced - `demo-stage4-m2` and `demo-wave2-js-sup`
+  passed on direct rerun (m2 x3, js-sup x1); concurrent audit commands shared
+  `build/tmp-scratch` and `build/presets/demo`. Real - `selftests`:
+  check-doc-refs self-test "clean copies went RED".
+- HIGH 1 - check-doc-refs is cold-clone RED. Warm tree: 3 dead refs, all
+  docs/env.md (`build/presets/demo`, `build/cargo-target`,
+  `build/presets/demo/`). Detached worktree at HEAD: 10 dead refs (adds
+  `.opencode/`, `.serena/cache/`, `PolyOrch/...`, `bindings/py/modukit_embed.py`).
+  In the same check.sh run selftests went RED early and GATE-DOCS green later,
+  because demo legs had created the runtime dirs in between. Fresh-clone
+  `pixi run ci` and pre-commit therefore fail. Candidate: documented skip list
+  for generated/runtime/upstream territories in `scripts/check-doc-refs.sh`;
+  gate = its self-test + one cold-worktree run.
+- HIGH 2 - rule-ref-lint is inert. `ROOT = Path(__file__).resolve().parent.parent`
+  lands on `scripts/` (file lives in `scripts/agents/`), so RULES_ROOT becomes
+  `scripts/.agents/rules` (absent) and the gate prints "RULE-REF SKIP (no
+  .agents/rules)"; ALLOWLIST also points at `scripts/rule-ref-allowlist.txt`
+  instead of `scripts/agents/`. The self-test still passes (probe under
+  `scripts/out/`). `gate-rules` has been a paper gate. Candidate: fix ROOT to
+  repo root, add a real-root red probe; gate = `pixi run gate-rules` prints
+  "citations resolve (N local, M allowlisted)".
+- 2D inventory: skills 43, mechanical green; 8 non-active (ecosystem-scan +
+  review-hardcode deprecated aliases, openspec x5 inoperative, browser-testing
+  inoperative) - retirement-review candidate, no duplicate triggers. Rules 20
+  mounted; gate-rules inert = coverage hole; repeated template headings
+  (Error Handling / Input Validation / References / Runnable Check) are by
+  design. Constraints 41 gates match. Config single-source green (gate-agents;
+  gate-mcp 3x3; pins codegraph 1.6.0 / playwright 0.82 / serena 2.1.0, all
+  installed-and-ok). Scripts clean (`bash -n`, 45 py ast, no orphans, no case
+  collisions, CRLF only .bat). MCP browser ladder green (D112).
+- Memory sizes (report-only): status 7312/8000 (~92%), decisions 236KB,
+  pitfalls 66KB, history 114KB, backlog 13KB. Duplicate normalized title
+  "constraintsmustbeexecutable" (memory-ownership report-only; duplication
+  ownership is doc-audit, handed off).
+- Dismissal log: 1) fdpass/ctest failures - sandbox EPERM, 5/5 green
+  unsandboxed; 2) m2/js-sup demo fails - direct rerun PASS, auditor
+  concurrency; 3) STRUCTURE tree omits build/ out/ node_modules/ PolyOrch/
+  .refinfo/ - generated/upstream territories, documented in docs/env.md;
+  4) repeated rule headings - template sections; 5) book toc `web/graph.md`
+  "missing" - resolves under book/, 12/12 sources exist; 6) codegraph "1.6.2
+  advisory" - local pin=installed=1.6.0, no drift; 7) book-check/cargo-deny
+  skips - offline/absent-build conventions.
+- External 2B/2C: WebSearch reachable (the "no outbound network" note is
+  curl/webfetch-specific). No P1 install. P2: rustacean-skills (npm,
+  Apache-2.0, v0.2.0, young/low trust) and wshobson rust-async-patterns -
+  both must clear the six-check security gate before any vendoring. Pattern
+  cards: three-layer AGENTS.md (have), progressive disclosure (have), narrow
+  skill set (partial - retirement review), third-party skill review checklist
+  (lack - 3D candidate), cross-agent skill convention (have; single-source
+  sync already).
+- Gap closure vs Full 2026-11-04: gate-mcp O5 WARN not reproduced (3/3 green);
+  codegraph advisory open (pin 1.6.0); CodeBuddy restart visibility open (needs
+  an IDE restart); MediaServo gitlink drift open (refinfo-sync needs network).
+- 3D candidates: 1) check-doc-refs generated-territory skip list (Landing
+  scripts/check-doc-refs.sh; Gate self-test + cold worktree); 2) rule-ref-lint
+  ROOT fix (Landing scripts/agents/rule-ref-lint.py; Gate gate-rules red-proof
+  on the real root); 3) third-party skill provenance+review row (Landing
+  .agents/skills/skill-authoring/SKILL.md; Gate skill-lint); 4) non-active
+  skill retirement review (Landing .agents/skills/<name>/ + TRIGGERS.md; Gate
+  skill-lint); 5) codegraph pin bump 1.6.0->1.6.2 after probe (Landing
+  scripts/agents/mcp-servers.json; Gate mcp status + gate-mcp).
+
+### Adjudication closure - user-adjudicated one by one (2026-12-11)
+
+| # | Decision point | Ruling | Note |
+|---|---|---|---|
+| 1 | check-doc-refs cold-clone RED | A | documented skip list for generated/runtime/upstream territories + cold-worktree self-test |
+| 2 | rule-ref-lint inert | A | fix ROOT/allowlist paths + real-root red self-test; first real run triages historic citations |
+| 3 | third-party skill intake | B | machine-enforced origin/source/license frontmatter; 43 skills backfilled once; skill-lint reds when missing |
+| 4 | 8 non-active skills | A | P4 stands (mount, never delete); no retirement |
+| 5 | codegraph pin | A | bump 1.6.0 -> 1.6.7 after probe (install/status/start/reindex/gate-mcp); rollback on probe failure |
+
+- Status: ARMED, not executed. Execution belongs to the normal PLAN/review flow;
+  none of the five rulings has been implemented in this session.
+- Verified for #5: npm latest = 1.6.7 on 2026-12-11 (the status "1.6.2
+  advisory" was itself stale).
+
+### Adjudication execution (2026-12-11, same day)
+
+- 1 landed. check-doc-refs gained a named generated/runtime/upstream skip list
+  (`build/`, `.opencode/`, `.serena/cache/`, `PolyOrch/`,
+  `bindings/py/modukit_embed.py`) plus a self-test round that plants a
+  skipped-territory path. Red observed first (territory not skipped), then
+  green on the warm tree and in a detached HEAD worktree (266 candidates,
+  0 dead).
+- 2 landed. rule-ref-lint ROOT -> `parents[2]`, allowlist default ->
+  `scripts/agents/rule-ref-allowlist.txt`, a missing rules root is now a FAIL
+  instead of a silent SKIP, and the self-test asserts the default root
+  resolves. Red observed first (`scripts/.agents/rules`); the first real run
+  was green (168 local, 12 allowlisted, 0 unresolved).
+- 5 landed. codegraph pin 1.6.0 -> 1.6.7; `mcp setup` / `mcp status` /
+  `mcp index` / `gate-mcp` all green (codegraph probe ok), rollback not
+  needed. The O5 WARN was reproduced (pixi not on the GUI-inherited PATH) and
+  stays non-strict.
+- 3 landed. skill-lint now requires `origin: local|vendored`, and vendored
+  skills must carry `source:` + `license:`; the self-test gained a
+  vendored-without-source probe. 43 skills backfilled once: 5 local, 38
+  vendored (2 ECC, 5 openspec, 31 VisiaEngine). skill-authoring documents the
+  intake step and the six-check security gate. agents sync/check plus
+  gate-skills, gate-rules, gate-i18n, numbering all green.
+
 ## 2026-11-25 - status offload III (onboarding volume + example sweep + unification rulings)
 
 - Moved verbatim from status.md (budget pressure: 7732 bytes): the Repo Audit

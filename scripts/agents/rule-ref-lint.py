@@ -14,11 +14,11 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[2]  # scripts/agents/<file> -> repo root
 RULES_ROOT = pathlib.Path(os.environ.get("RULES_ROOT", ROOT / ".agents" / "rules"))
 if not RULES_ROOT.is_absolute():
     RULES_ROOT = ROOT / RULES_ROOT
-ALLOWLIST = pathlib.Path(os.environ.get("RULE_REF_ALLOWLIST", ROOT / "scripts" / "rule-ref-allowlist.txt"))
+ALLOWLIST = pathlib.Path(os.environ.get("RULE_REF_ALLOWLIST", ROOT / "scripts" / "agents" / "rule-ref-allowlist.txt"))
 if not ALLOWLIST.is_absolute():
     ALLOWLIST = ROOT / ALLOWLIST
 
@@ -73,6 +73,10 @@ def main():
     local = local_ids()
     allow = allow_ids()
     if "--self-test" in sys.argv:
+        expected_root = ROOT / ".agents" / "rules"
+        if RULES_ROOT != expected_root or not RULES_ROOT.is_dir():
+            print("RULE-REF ✗ self-test: default rules root does not resolve (%s)" % RULES_ROOT)
+            return 1
         probe = ROOT / "out" / "scratch" / "rule-ref-probe"
         probe.mkdir(parents=True, exist_ok=True)
         (probe / "probe.md").write_text("- planted PIT-999\n")
@@ -84,8 +88,8 @@ def main():
         print("RULE-REF ✗ self-test did not red")
         return 1
     if not RULES_ROOT.is_dir():
-        print("RULE-REF SKIP (no .agents/rules)")
-        return 0
+        print("RULE-REF ✗ rules root not found: %s (never skip a scan silently)" % RULES_ROOT)
+        return 1
     findings = scan(RULES_ROOT, local, allow)
     if findings:
         print("\n".join(findings))
