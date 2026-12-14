@@ -97,9 +97,9 @@ are frozen (D87).
 |---|---|---|---|---|
 | Language face | C ABI + C++/Py/JS bindings | C++ only | C / C++14 | C++/Qt |
 | Bundle unit | `.so` (dl) or child process (exe), TOML manifest | shared library with embedded metadata | zip bundle (manifest + so) | plugin with MANIFEST.MF-style metadata |
-| Lifecycle | 8 states + Failed edge | 6 states | 7 bundle states + DM component states | plugin state machine |
+| Lifecycle | 8 states + Failed edge | 6 states | 7 bundle states + DM component states | plugin state machine <!-- vocab:plugin:allow snapshot: donor column --> |
 | Service registry | yes; filters/version/tracker | yes; LDAP + three service-hook families | yes; DM is the mature surface | yes (OSGi-style) |
-| Declarative dependencies | DM-lite (`on_down`); waiting semantics queued | Declarative Services (compendium) | Dependency Manager (most mature) | Require-Plugin |
+| Declarative dependencies | DM-lite (`on_down`); waiting semantics queued | Declarative Services (compendium) | Dependency Manager (most mature) | Require-Plugin <!-- vocab:plugin:allow snapshot: CTK term --> |
 | Config admin | yes (S3-2, unverified) | ConfigurationAdmin | not found in this clone's `bundles/` | no |
 | Event / log | bus + logger ring | EventAdmin + LogService | event_admin + logging | Qt logging |
 | Remote services | none (Stage 5 WebRTC not started) | explicitly none (architecture appendix) | yes: RSA + DFI/SHM v2 + etcd/zeroconf discovery | none |
@@ -114,7 +114,7 @@ Donor evidence: `.refinfo/CppMicroServices/README.rst`,
 `framework/include/cppmicroservices/{LDAPFilter,ServiceFindHook,ServiceTracker}.h`;
 `.refinfo/celix/README.md`, `bundles/{shell,remote_services,event_admin,logging,http_admin}`,
 `CMakeLists.txt` version block; `.refinfo/CTK/README.md`,
-`Libs/PluginFramework`, `CMake/ctkFunctionGeneratePluginManifest.cmake`.
+`Libs/PluginFramework`, `CMake/ctkFunctionGeneratePluginManifest.cmake`. <!-- vocab:plugin:allow snapshot: donor paths -->
 
 Read: ModuKit leads on isolation, polyglot reach, deterministic clock and
 observability; it trails on dependency-management maturity, remote services,
@@ -167,7 +167,7 @@ Walls to state honestly: no scaffold, no one-command packaging, no
 
 1. Wrap, do not rewrite: build a thin `.so` bundle that links the existing
    library and registers one service; manifest `kind="dl"`.
-2. Cut one seam: expose one driver/plugin point as a service; keep the host as
+2. Cut one seam: expose one driver/plugin point as a service; keep the host as <!-- vocab:plugin:allow snapshot: generic seam wording -->
    the app, or move the new piece across the process wall (`exe`) for isolation.
 3. Python/JS first: leave existing packages intact; add a small entry file that
    imports them and speaks the wire.

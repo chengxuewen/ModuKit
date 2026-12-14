@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# D50 local check gate: fast legs + FOURTEEN demo legs (newest leg fourteen:
-# wave2-config, K4/K5 config landing; leg thirteen = wave2-bundle-js, D106
-# batch 3; leg twelve = wave2-bundle-py, D106 batch 2)
+# D50 local check gate: fast legs + FIFTEEN demo legs (newest leg fifteen:
+# demo-cli, WP4 scaffolding + doctor; leg fourteen = wave2-config, K4/K5
+# config landing; leg thirteen = wave2-bundle-js, D106 batch 3)
 # + ctest per-name census +
 # lane-table + wire-parity + loud cargo-deny + commit-shape + doc-liveness (D104/D106 named);
 # each leg skips cleanly when its target is absent. CI at the revival trigger runs
@@ -51,6 +51,7 @@ demo-wave2-js-sup
 demo-wave2-bundle-py
 demo-wave2-bundle-js
 demo-wave2-config
+demo-cli
 cargo-deny
 ctest-stage4
 cmake-smoke
@@ -309,6 +310,16 @@ if [ -f scripts/demo-wave2-config.sh ]; then
   elif echo "$w2c" | grep -q "demo-wave2-config: SKIP"; then note "skip demo-wave2-config (no build toolchain)";
   else note "FAIL demo-wave2-config (gate did not print PASS)"; status=1; fi
 else note "skip demo-wave2-config (no script)"; fi
+# leg: demo-cli (WP4, adoption-closeout §13.4): scaffold -> build/pack ->
+# install -> run for all four bands, doctor + version, and the service-id
+# sabotage lever replayed inline. Builds its own package prefix, so it is
+# order-independent; auto-SKIP only when an instrument is absent.
+if [ -f scripts/demo-cli.sh ]; then
+  dcli=$(bash scripts/demo-cli.sh 2>/dev/null)
+  if echo "$dcli" | grep -q "demo-cli: PASS"; then note "ok demo-cli";
+  elif echo "$dcli" | grep -q "demo-cli: SKIP"; then note "skip demo-cli (instrument absent)";
+  else note "FAIL demo-cli (gate did not print PASS)"; status=1; fi
+else note "skip demo-cli (no script)"; fi
 # leg: cargo-deny (wave-2 benchmark plan T3.4): license+bans audit against
 # deny.toml. Tool present -> run it; absent (this offline box cannot install
 # it) -> loud skip, never a silent one.
@@ -350,7 +361,7 @@ if [ -d build/presets/demo ] && command -v pixi >/dev/null 2>&1; then
     # census (benchmark batch 1 / D104): since the CTEST keyword mints the six
     # rust-side entries, a dropped keyword would SHRINK the list while plain
     # ctest stays green on the survivors - so assert the NAMES, not just runs.
-    # The fourteen twin names joined 2026-11-05 / 2026-12-11 (repo-audit HIGH,
+    # The twin names joined 2026-11-05 / 2026-12-11 / 2026-12-11 (repo-audit HIGH,
     # then K4's config leg): existence is
     # gated here, execution is acceptance-grade `ctest -L demo-twin` - the run
     # below EXCLUDES the twins to keep this leg fast.
@@ -363,7 +374,7 @@ if [ -d build/presets/demo ] && command -v pixi >/dev/null 2>&1; then
               twin-demo-wave2-clock twin-demo-wave2-py twin-demo-wave2-py-sup \
               twin-demo-wave2-js twin-demo-wave2-js-sup \
               twin-demo-wave2-bundle-py twin-demo-wave2-bundle-js \
-              twin-demo-wave2-config; do
+              twin-demo-wave2-config twin-demo-cli; do
       grep -Eq "Test +#[0-9]+: ${_t}( |$)" build/ctest-census.log \
         || census_missing="${census_missing} ${_t}"
     done

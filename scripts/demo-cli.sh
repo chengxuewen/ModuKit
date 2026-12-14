@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+# demo-cli (adoption-closeout plan WP4 §13.4, leg fifteen): the one-command
+# path from scaffold to a running composed application.
+#
+# Stages:
+#   [0] build the tool (`modukit`) and the packer (`modukit-bundle`), then
+#       install the public package into a scratch prefix (WP3 install rules,
+#       core static + the C++ wrapper header).
+#   [1] `modukit version` + `modukit doctor --prefix <scratch-prefix>`.
+#   [2] `modukit new c` -> configure/build (the pack adapter writes the
+#       manifest) -> verify -> install into a scratch host root -> run the
+#       generated host (install/resolve/start/service_call/stop/uninstall).
+#   [3] `modukit new cpp` -> the same walk through ModuKit::cpp.
+#   [4] `modukit new py` and `modukit new js` -> `modukit-host --ops=query`
+#       boots the exe placement and shows the registered service.
+#   [5] falsifiability: the ONE named lever is the generated service id in
+#       src/bundle.c; corrupting it must red the host (exit non-zero, no
+#       CLI-HOST PASS). Replayed inline every run; DEMO_CLI_SABOTAGE=1 applies
+#       the same corruption to the MAIN C project so the whole leg reddens.
+#
+# PASS token: `demo-cli: PASS`. Auto-SKIP only when an instrument is absent
+# (no cmake, no cargo, no python3/node, no PolyOrch submodule); a present
+# toolchain that fails is RED, never a silent skip (C0).
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+export PATH="$PWD/.pixi/envs/default/bin:$HOME/.pixi/bin:$PATH"
+
+if ! command -v cmake >/dev/null 2>&1; then
+  echo "demo-cli: SKIP (no cmake; the C/C++ bands cannot configure)"
+  exit 0
+fi
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "demo-cli: SKIP (no python3; the py band has no runner to resolve)"
+  exit 0
+fi
+if ! command -v node >/dev/null 2>&1; then
+  echo "demo-cli: SKIP (no node; the js band has no runner to resolve)"
+  exit 0
+fi
+if [ ! -f PolyOrch/CMakeLists.txt ]; then
+  echo "demo-cli: SKIP (PolyOrch submodule absent; the package cannot configure)"
+  exit 0
+fi
+if command -v pixi >/dev/null 2>&1; then
+  CARGO=(pixi run cargo)
+elif command -v cargo >/dev/null 2>&1; then
+  CARGO=(cargo)
+else
+  echo "demo-cli: SKIP (no pixi and no cargo: no build toolchain on this box)"
+  exit 0
+fi
+
+root="$PWD/out/cli-scratch"
+rm -rf "$root"
+mkdir -p "$root"
+log="$root/log.txt"
+
+red() {
+  echo "demo-cli: RED ($1)"
+  [ -f "$log" ] && tail -15 "$log"
+  exit 1
+}
+
+# [0] tool + packer + package prefix (the WP3 install rules, not a shortcut).
+"${CARGO[@]}" build -p modukit-cli -p modukit-bundle >"$log" 2>&1 ||
+  red "cargo build -p modukit-cli -p modukit-bundle"
+CLI=""
+BUNDLE_CLI=""
+for dir in "$PWD/target/debug" "$PWD/build/cargo-target/debug"; do
+  if [ -z "$CLI" ] && [ -x "$dir/modukit" ]; then CLI="$dir/modukit"; fi
+  if [ -z "$BUNDLE_CLI" ] && [ -x "$dir/modukit-bundle" ]; then BUNDLE_CLI="$dir/modukit-bundle"; fi
+done
+[ -n "$CLI" ] || red "no modukit binary after a green build"
+[ -n "$BUNDLE_CLI" ] || red "no modukit-bundle binary after a green build"
+
+prefix="$root/install"
+cmake -S . -B "$root/pkg" -G Ninja -DCMAKE_BUILD_TYPE=Debug >"$log" 2>&1 ||
+  red "package configure (cmake -S . -B out/cli-scratch/pkg)"
+cmake --build "$root/pkg" --target modukit-core-static-build modukit-cpp-gen >>"$log" 2>&1 ||
+  red "package build (modukit-core-static-build + modukit-cpp-gen)"
+cmake --install "$root/pkg" --prefix "$prefix" >>"$log" 2>&1 ||
+  red "package install (cmake --install)"
+for f in lib/libmodukit_core.a lib/cmake/ModuKit/ModuKitConfig.cmake \
+         include/modukit/modukit_embed.h include/modukit/cpp/modukit_embed.hpp; do
+  [ -e "$prefix/$f" ] || red "install tree missing $f"
+done
+echo "[0] package prefix ready ($prefix)"
+
+# [1] version + doctor. The doctor row must see the prefix it was handed.
+"$CLI" version >"$root/version.txt" 2>&1 || red "modukit version"
+grep -q "^modukit " "$root/version.txt" &&
+  grep -q "^package ModuKit " "$root/version.txt" &&
+  grep -q "^HostEmbedV1 ABI " "$root/version.txt" ||
+  red "modukit version did not print the three rows"
+"$CLI" doctor --prefix "$prefix" >"$root/doctor.txt" 2>&1 ||
+  red "modukit doctor --prefix (a row FAILed)"
+grep -q "^PASS package prefix: $prefix" "$root/doctor.txt" ||
+  red "doctor did not report the package prefix it was handed"
+echo "[1] version + doctor green"
+
+# [2] C band: scaffold -> build/pack -> verify -> install -> run.
+"$CLI" new c "$root/c-demo" >"$root/new-c.txt" 2>&1 || red "modukit new c"
+if [ "${DEMO_CLI_SABOTAGE:-}" = "1" ]; then
+  echo "[sabotage] DEMO_CLI_SABOTAGE=1 -> corrupting the generated service id"
+  sed -i 's/#define SERVICE_ID MODUKIT_BUNDLE_ID/#define SERVICE_ID "com.example.wrong"/' \
+    "$root/c-demo/src/bundle.c"
+fi
+cmake -S "$root/c-demo" -B "$root/c-build" -G Ninja \
+  -DCMAKE_PREFIX_PATH="$prefix" -DMODUKIT_BUNDLE_CLI="$BUNDLE_CLI" >"$log" 2>&1 ||
+  red "C project configure (find_package(ModuKit) + pack adapter)"
+cmake --build "$root/c-build" >>"$log" 2>&1 || red "C project build"
+[ -f "$root/c-build/bundles/c-demo/modukit.toml" ] ||
+  red "the C pack adapter wrote no modukit.toml"
+"$BUNDLE_CLI" verify "$root/c-build/bundles/c-demo" >>"$log" 2>&1 ||
+  red "modukit-bundle verify on the C bundle"
+"$BUNDLE_CLI" install --root "$root/host-root" "$root/c-build/bundles/c-demo" >>"$log" 2>&1 ||
+  red "modukit-bundle install on the C bundle"
+c_installed="$root/host-root/bundles/com.example.c-demo/0.1.0"
+[ -f "$c_installed/modukit.toml" ] || red "C bundle not installed at $c_installed"
+c_host="$("$root/c-build/c-demo-host" "$c_installed" 2>&1)"
+case "$c_host" in
+  *"CLI-HOST PASS"*) ;;
+  *) printf '%s\n' "$c_host"; red "C host did not print CLI-HOST PASS" ;;
+esac
+echo "[2] C band green (scaffold -> pack -> install -> run)"
+
+# [3] C++ band.
+"$CLI" new cpp "$root/cpp-demo" >"$root/new-cpp.txt" 2>&1 || red "modukit new cpp"
+cmake -S "$root/cpp-demo" -B "$root/cpp-build" -G Ninja \
+  -DCMAKE_PREFIX_PATH="$prefix" -DMODUKIT_BUNDLE_CLI="$BUNDLE_CLI" >"$log" 2>&1 ||
+  red "C++ project configure (ModuKit::cpp)"
+cmake --build "$root/cpp-build" >>"$log" 2>&1 || red "C++ project build"
+[ -f "$root/cpp-build/bundles/cpp-demo/modukit.toml" ] ||
+  red "the C++ pack adapter wrote no modukit.toml"
+"$BUNDLE_CLI" install --root "$root/host-root-cpp" "$root/cpp-build/bundles/cpp-demo" >>"$log" 2>&1 ||
+  red "modukit-bundle install on the C++ bundle"
+cpp_host="$("$root/cpp-build/cpp-demo-host" "$root/host-root-cpp/bundles/com.example.cpp-demo/0.1.0" 2>&1)"
+case "$cpp_host" in
+  *"CLI-HOST PASS"*) ;;
+  *) printf '%s\n' "$cpp_host"; red "C++ host did not print CLI-HOST PASS" ;;
+esac
+echo "[3] C++ band green"
+
+# [4] process bands: the manifest carries the absolute runner resolved at
+# scaffold time; modukit-host boots the exe placement and the query op shows
+# the registered service.
+host="$PWD/target/debug/modukit-host"
+[ -x "$host" ] || { "${CARGO[@]}" build -q -p modukit-runtime --bin modukit-host >>"$log" 2>&1 || red "modukit-host build"; }
+"$CLI" new py "$root/py-demo" >"$root/new-py.txt" 2>&1 || red "modukit new py"
+grep -q '^runner = "/' "$root/py-demo/modukit.toml" ||
+  red "the py manifest carries no absolute runner"
+py_out="$("$host" "$root/py-demo/modukit.toml" --ops="query:(service.id=com.example.py-demo)" 2>&1)"
+case "$py_out" in
+  *"ACTIVE bundle=com.example.py-demo"*"com.example.py-demo"*) ;;
+  *) printf '%s\n' "$py_out"; red "py bundle did not boot ACTIVE with its service registered" ;;
+esac
+"$CLI" new js "$root/js-demo" >"$root/new-js.txt" 2>&1 || red "modukit new js"
+grep -q '^runner = "/' "$root/js-demo/modukit.toml" ||
+  red "the js manifest carries no absolute runner"
+js_out="$("$host" "$root/js-demo/modukit.toml" --ops="query:(service.id=com.example.js-demo)" 2>&1)"
+case "$js_out" in
+  *"ACTIVE bundle=com.example.js-demo"*"com.example.js-demo"*) ;;
+  *) printf '%s\n' "$js_out"; red "js bundle did not boot ACTIVE with its service registered" ;;
+esac
+echo "[4] py + js bands green (absolute runner, exe boot, service registered)"
+
+# [5] falsifiability, replayed inline every run: the ONE lever is the
+# generated service id line in src/bundle.c. Tampering it keeps the descriptor
+# id (install/resolve/start stay green) and makes the host's service_call
+# answer NOT_FOUND - the host must exit non-zero with no PASS line.
+probe="$root/c-probe"
+cp -r "$root/c-demo" "$probe"
+sed -i 's/#define SERVICE_ID MODUKIT_BUNDLE_ID/#define SERVICE_ID "com.example.wrong"/' \
+  "$probe/src/bundle.c"
+grep -q 'SERVICE_ID "com.example.wrong"' "$probe/src/bundle.c" ||
+  red "the sabotage point moved (SERVICE_ID line not found in src/bundle.c)"
+cmake -S "$probe" -B "$root/c-probe-build" -G Ninja \
+  -DCMAKE_PREFIX_PATH="$prefix" -DMODUKIT_BUNDLE_CLI="$BUNDLE_CLI" >>"$log" 2>&1 ||
+  red "sabotage probe configure"
+cmake --build "$root/c-probe-build" >>"$log" 2>&1 || red "sabotage probe build"
+"$BUNDLE_CLI" install --root "$root/host-root-probe" "$root/c-probe-build/bundles/c-demo" >>"$log" 2>&1 ||
+  red "sabotage probe install"
+probe_out="$("$root/c-probe-build/c-demo-host" "$root/host-root-probe/bundles/com.example.c-demo/0.1.0" 2>&1)"
+probe_rc=$?
+if [ "$probe_rc" -eq 0 ] || printf '%s\n' "$probe_out" | grep -q "CLI-HOST PASS"; then
+  printf '%s\n' "$probe_out"
+  red "the sabotage run stayed GREEN - the lever is not load-bearing"
+fi
+case "$probe_out" in
+  *"FAIL: service_call hello echoes"*) ;;
+  *) printf '%s\n' "$probe_out"; red "the sabotage run died at the wrong door (want the service_call row)";;
+esac
+echo "[5] SABOTAGE PASS (wrong service id -> host red, exit $probe_rc)"
+
+echo "demo-cli: PASS"

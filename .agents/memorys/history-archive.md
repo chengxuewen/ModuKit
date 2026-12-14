@@ -1,5 +1,44 @@
 # ModuKit — History Archive
 
+## 2026-12-11 - adoption closeout WP4 EXECUTED (Q1 -> Q6, scaffolding + doctor)
+
+- CLI home settled as §13.1 wrote it: `crates/modukit-cli`, `[[bin]] name =
+  "modukit"`, workspace member, lane-table exception row (bin, no lane). Three
+  verbs only: `new <c|cpp|py|js> <dir>`, `doctor [--prefix <dir>]`, `version`
+  (exit 0 ok / 2 usage / 1 environment or template failure).
+- Templates live under `crates/modukit-cli/templates/<band>/` and are embedded
+  with `include_str!`, together with the two tracked runtime skins (py/js), so
+  the installed binary never reads `bindings/`. C/C++ identity lives ONCE in
+  the generated CMake property: `configure_file` renders `bundle_identity.h`
+  and a `find_program(modukit-bundle)` POST_BUILD writes the manifest, so the
+  descriptor and the packed identity cannot drift. py/js manifests carry the
+  absolute interpreter path resolved from PATH at scaffold time (missing one
+  fails clearly; `doctor` re-checks).
+- Doctor rows: pixi, cargo, rustc >= MSRV 1.88, protoc, cmake, python3 (py
+  band), node (js band), package prefix (`--prefix` or first
+  `CMAKE_PREFIX_PATH`; the row names which). Read-only, all rows printed,
+  exit 1 on any FAIL.
+- Leg fifteen `scripts/demo-cli.sh`: builds its own package prefix (configure
+  + `modukit-core-static-build` + `modukit-cpp-gen` + `cmake --install`), then
+  C and C++ walks (scaffold -> build/pack -> verify/install -> generated host
+  PASS) and py/js exe boots (`modukit-host --ops=query` shows the registered
+  service). The one lever is the generated service id in `src/bundle.c`:
+  corrupted inline every run the host must red at the service_call row;
+  `DEMO_CLI_SABOTAGE=1` applies the same corruption to the main C project and
+  the whole leg reds (both observed). Registered in `demo.sh` (glob),
+  check.sh `--list`/leg/census, the twins list, and `pixi.toml`
+  (`pixi run modukit <verb>`).
+- Docs: tutorial 01 "The other 60 seconds", tutorial 02 "The one-command
+  path", README Quickstart row. Also fixed the pre-existing enforced-vocab
+  red in `docs/state-gap-analysis-2026-12-11.md` with four per-line
+  `vocab:plugin:allow` markers (donor vocabulary in the snapshot).
+- Gates: workspace tests (all binaries green, the 8 new CLI tests included),
+  clippy -D warnings, fmt, lane-table (4 exceptions), i18n+vocab, doc-refs
+  (292), gate-docs, numbering, cmake-smoke configure, and the full check.sh
+  green unsandboxed (ok=20 skip=2); the four memfd/dlopen demo legs red only
+  under the audit sandbox (known class). Not claimed: the Windows
+  naming/scaffold run (no box).
+
 ## 2026-12-11 - adoption closeout WP3 EXECUTED (P1 -> P4, external consumption)
 
 - Package: `cmake/ModuKitPackage.cmake` installs the lane artifacts by their

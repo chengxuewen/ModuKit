@@ -1,0 +1,17 @@
+[package]
+name = "modukit-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The modukit tool (adoption-closeout WP4): scaffold (new), environment doctor, version"
+publish = false
+
+[[bin]]
+name = "modukit"
+path = "src/main.rs"
+
+[dependencies]
+modukit-core = { path = "../modukit-core" }
+
+[lints]
+workspace = true

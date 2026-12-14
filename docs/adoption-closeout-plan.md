@@ -1,12 +1,12 @@
 # Adoption closeout program - plan of record
 
-> STATUS: PLAN OF RECORD v10, 2026-12-11. Panel review, re-panel, the seven
+> STATUS: PLAN OF RECORD v11, 2026-12-11. Panel review, re-panel, the seven
 > one-by-one rulings, per-WP implementation detail and the final panel are
 > complete; findings H1/M1-M3/L1-L3 are folded. WP5 was executed on 2026-12-11;
 > **WP1 followed the same day (K2 -> K1 -> K3 -> K4 -> K5 -> K6), then WP2
-> (W1-W6), then WP3 (P1-P4)** - see §10.4 for WP1's ticked acceptance ledger,
-> the `bundle-pack-plan.md` header for WP2's execution note and §12.5 for
-> WP3's.
+> (W1-W6), then WP3 (P1-P4), then WP4 (Q1-Q6)** - see §10.4 for WP1's ticked
+> acceptance ledger, the `bundle-pack-plan.md` header for WP2's execution note,
+> §12.5 for WP3's and §13.7 for WP4's.
 > Companion snapshot: `docs/state-gap-analysis-2026-12-11.md`.
 
 ## 0. Why this program
@@ -463,11 +463,12 @@ build-side - protobuf is not a package dependency).
 - A consumer that inherits parent variables proves nothing; configure it from a
   separate directory with only `CMAKE_PREFIX_PATH`.
 
-## 13. WP4 implementation detail
+## 13. WP4 implementation detail (EXECUTED 2026-12-11)
 
 One CLI with `new <band>`, `doctor`, `version`; templates that build, pack,
 install and run without hand edits; one standing demo leg. The panel's OPEN
-"crate/bin location" is settled here.
+"crate/bin location" is settled here: `crates/modukit-cli`, `[[bin]] name =
+"modukit"`, workspace member, lane-table exception (bin, no lane).
 
 ### 13.1 CLI home and commands
 
@@ -538,16 +539,16 @@ which one was used). Doctor modifies nothing.
 New crate + templates + one demo leg; reverting removes all three. No runtime
 or package surface changes.
 
-### 13.7 Acceptance checklist
+### 13.7 Acceptance checklist (ticked 2026-12-11)
 
-- [ ] `modukit new c` / `cpp` / `py` / `js` each produce a project that builds, packs (dl bands), installs and runs without hand edits.
-- [ ] The C/C++ manifests are produced by the packer; no hand-written id/version in the template.
-- [ ] Python/JS manifests carry absolute runners resolved at scaffold time; a missing interpreter fails clearly.
-- [ ] `modukit doctor` reports every check and exits 1 on any FAIL.
-- [ ] `modukit version` prints CLI, package and ABI versions.
-- [ ] The demo leg runs in check.sh and its sabotage lever reddens.
-- [ ] A skip (package absent) is printed and never counted as green.
-- [ ] Tutorials 01/02 show the one-command path; README points at it.
+- [x] `modukit new c` / `cpp` / `py` / `js` each produce a project that builds, packs (dl bands), installs and runs without hand edits - `scripts/demo-cli.sh` walks all four bands.
+- [x] The C/C++ manifests are produced by the packer; no hand-written id/version in the template - the id lives once in the generated CMake property; the templates carry no `modukit.toml`.
+- [x] Python/JS manifests carry absolute runners resolved at scaffold time; a missing interpreter fails clearly - `require_runner` resolves from PATH; `doctor` re-checks both.
+- [x] `modukit doctor` reports every check and exits 1 on any FAIL - eight rows (pixi, cargo, rustc/MSRV, protoc, cmake, python3, node, package prefix), all printed.
+- [x] `modukit version` prints CLI, package and ABI versions - three lines, ABI from `modukit-core::embed_abi`.
+- [x] The demo leg runs in check.sh and its sabotage lever reddens - `demo-cli` registered in `--list`/twins/census; the service-id lever reds the host inline, and `DEMO_CLI_SABOTAGE=1` reds the whole leg.
+- [x] A skip (package absent) is printed and never counted as green - the leg builds its own package prefix, and prints a loud SKIP only when an instrument is absent (no cmake/cargo/python3/node/PolyOrch).
+- [x] Tutorials 01/02 show the one-command path; README points at it - chapter 01 "The other 60 seconds", chapter 02 "The one-command path", README Quickstart row; `pixi run modukit <verb>` is the task.
 
 ### 13.8 Risks
 

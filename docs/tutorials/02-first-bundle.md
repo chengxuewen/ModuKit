@@ -9,6 +9,23 @@ This chapter uses the two bands the repo compiles every night: **C++**
 (the generated-shelf shape) and **C** (the raw-ABI shape, one source file).
 Python and JS bundle authors jump to chapter 06.
 
+## The one-command path (a working project first)
+
+Everything below is what the generator already writes for you:
+
+```bash
+pixi run modukit new c my-bundle     # or cpp | py | js
+# the printed "next" block: cmake configure/build (packs), install, run
+```
+
+The C/C++ templates put the bundle id in ONE CMake property - the packed
+manifest and the compiled descriptor are both derived from it, so they
+cannot drift. The Python/JS templates write an exe manifest with the
+absolute interpreter path resolved at scaffold time. The standing proof
+(every gate run) is `bash scripts/demo-cli.sh`, with
+`DEMO_CLI_SABOTAGE=1` as its red lever. Read on for what each generated
+file carries and why the install door refuses a bad one.
+
 ## The manifest (three fields, one shape)
 
 Quoted verbatim from `examples/cpp/host_demo.cc:73-74` (`manifest_for`):

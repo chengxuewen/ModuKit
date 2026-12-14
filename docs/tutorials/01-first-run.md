@@ -69,6 +69,30 @@ the hood). A bare `pixi run demo` runs this chapter's leg; an unknown leg
 prints the full list. The same legs are standing members of the local gate
 (`bash scripts/check.sh`) - what you just ran is what CI replays.
 
+## The other 60 seconds: scaffold your own project
+
+The same toolchain carries `modukit`, the scaffold/doctor tool:
+
+```bash
+pixi run modukit new c my-bundle    # c | cpp | py | js
+pixi run modukit doctor             # read-only environment report (PASS/FAIL)
+pixi run modukit version            # CLI + package + HostEmbedV1 ABI versions
+```
+
+`new` writes a project that builds, packs and runs without hand edits. The
+C/C++ bands read the installed package (`find_package(ModuKit)`), so point
+CMake at it; the Python/JS bands carry the absolute interpreter path
+resolved at scaffold time. The full walk - scaffold, build/pack, install,
+run, then a deliberate red - is the standing `demo-cli` leg:
+
+```bash
+bash scripts/demo-cli.sh                              # demo-cli: PASS
+DEMO_CLI_SABOTAGE=1 bash scripts/demo-cli.sh          # expect RED, exit 1
+```
+
+The sabotage lever corrupts the generated service id at exactly one named
+point (`src/bundle.c`); the host then answers NOT_FOUND and the leg reddens.
+
 ## After the walk: look at the machine
 
 A bundle ran, served, and left - the natural next question is "how do I

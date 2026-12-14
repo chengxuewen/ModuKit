@@ -18,11 +18,14 @@ Adjudicated architecture baseline (2026-10-15, records specific post-v1.0 deltas
 ```bash
 ./bootstrap.sh          # one-time: pixi + pinned toolchain (Linux; WSL on Windows)
 pixi run demo stage1    # 60-second full bundle lifecycle - no cmake needed
+pixi run modukit new c my-bundle   # scaffold a project (c | cpp | py | js); build, pack, run
 ```
 
 - **Learn by doing**: the [tutorials](docs/tutorials/README.md) - first run,
   your first bundle (C/C++/Python/JS bands), the bus, the process wall,
-  embedding from your language, script bundles.
+  embedding from your language, script bundles. The one-command path
+  (`modukit new`, `doctor`, `version`) is chapter 01's quickstart; the
+  standing proof is `bash scripts/demo-cli.sh`.
 - **See everything it can do**: the [capability ledger](docs/capability-ledger.md)
   (verb/capability map; counts live there, never in prose).
 - **Deep dives**: the [module docs](docs/modules/00-overview.md) and the book

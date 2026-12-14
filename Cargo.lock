@@ -566,6 +566,13 @@ name = "modukit-bundle-identity"
 version = "0.1.0"
 
 [[package]]
+name = "modukit-cli"
+version = "0.1.0"
+dependencies = [
+ "modukit-core",
+]
+
+[[package]]
 name = "modukit-codegen"
 version = "0.1.0"
 dependencies = [
