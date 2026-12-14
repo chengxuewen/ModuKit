@@ -53,23 +53,21 @@ use modukit_core::testhost::schedule_replay_markers;
 /// (`proc_wire::parse_hello` reads `u8` counts — the cap is the format).
 const HELLO_STR_MAX: usize = u8::MAX as usize;
 
-/// The `NativeService` probe the runner round-trips inside its own process
-/// after `start` (D69: bytes only) — kept as an INTERNAL guard: a bundle
-/// whose template contract broke never acks START. The kernel-observable
-/// path is no longer gated on this: S2-M3a announces the verified service
-/// via REGISTER and dispatches CALL/RESULT across the boundary (F2
-/// closed; friction log item 5 dissolved — the CALL frame carries the
-/// caller's method name).
+/// The method the runner TRIES to round-trip inside its own process after
+/// `start` (D69: bytes only). It is a PROBE, never a requirement (D116):
+/// ABI v1 has no method introspection, so a bundle whose service answers a
+/// different method name (the `provider` fixture answers only `ping`) must
+/// still start. A successful probe is reported as the announced method
+/// list; a refused one advertises no methods instead of failing START.
+/// Byte fidelity where it matters is proven parent-side by the CALL/RESULT
+/// round-trip through the proxy (dual_placement + both stage demos).
 const PROBE_METHOD: &str = "echo";
-/// The guard input is the EMPTY request - the one message every protobuf
+/// The probe input is the EMPTY request - the one message every protobuf
 /// contract parses (all-defaults) and every raw-bytes template echoes
 /// verbatim. The previous literal ("shadow-runner-selfcheck") silently
 /// codified the rs twin's raw-byte echo as universal and rejected the
 /// protobuf-typed C++ skeleton at START (M2 finding: second-language
-/// family falsifies first-family shortcuts). Byte fidelity where it MATTERS
-/// is proven parent-side by the CALL/RESULT round-trip through the proxy
-/// (dual_placement + both stage demos); this door only proves the native
-/// plumbing opens and closes.
+/// family falsifies first-family shortcuts).
 const PROBE_BYTES: &[u8] = b"";
 
 fn die(code: i32, msg: &str) -> ! {
@@ -199,6 +197,10 @@ fn handle_start(kernel: &Kernel, id: &BundleId, control: &mut UnixStream) -> i32
     };
     let announced = svc.service_id().as_str().to_string();
     let echo = svc.invoke(PROBE_METHOD, PROBE_BYTES);
+    // Method-name-agnostic guard (D116): the author-code channel must
+    // answer an unknown method with a negative code. This proves the native
+    // plumbing opens and the two-code-space rule holds, for EVERY bundle
+    // shape - it names no method of the bundle's own contract.
     let unknown_rejected = svc
         .invoke("no-such-method", b"x")
         .err()
@@ -206,35 +208,27 @@ fn handle_start(kernel: &Kernel, id: &BundleId, control: &mut UnixStream) -> i32
     if kernel.registry().release(&svc).is_err() {
         eprintln!("modukit-run: release pair failed");
     }
-    // Pass = the door opened (Ok) AND junk methods are rejected. A
-    // byte-equality demand here would re-codify the raw-echo template
-    // again: a typed contract's all-defaults reply is legitimately
-    // non-empty (the C++ twin sets status=OK). Wire fidelity is proven
-    // parent-side by the proxy CALL/RESULT round-trip, not by this door.
-    match echo {
-        Ok(_bytes) if unknown_rejected => {
-            let reg = ServiceRegistration {
-                service_id: announced,
-                // shortcut: ABI v1 has no method introspection — advertise
-                // exactly what the self-check round-tripped (the template's
-                // echo); generated contracts own the list (04 §1).
-                methods: vec![PROBE_METHOD.to_string()],
-            };
-            if write_frame(control, MSG_REGISTER, &register_payload(&reg)).is_err() {
-                eprintln!("modukit-run: control closed before the register was read");
-                return -1;
-            }
-            0
-        }
-        Ok(_) => {
-            eprintln!("modukit-run: service self-check mismatch");
-            -1
-        }
-        Err(err) => {
-            eprintln!("modukit-run: service self-check: {err}");
-            -1
-        }
+    if !unknown_rejected {
+        eprintln!("modukit-run: an unknown method must answer the author code channel");
+        return -1;
     }
+    // The advertised list says only what the probe proved (D116). A bundle
+    // that answers a different method starts with an EMPTY list - ABI v1
+    // carries no introspection, and calls are answered by the child's own
+    // code (the parent never pre-rejects a method).
+    let methods = match echo {
+        Ok(_) => vec![PROBE_METHOD.to_string()],
+        Err(_) => Vec::new(),
+    };
+    let reg = ServiceRegistration {
+        service_id: announced,
+        methods,
+    };
+    if write_frame(control, MSG_REGISTER, &register_payload(&reg)).is_err() {
+        eprintln!("modukit-run: control closed before the register was read");
+        return -1;
+    }
+    0
 }
 
 /// A non-zero bundle status rides the same int channel the dl placement uses

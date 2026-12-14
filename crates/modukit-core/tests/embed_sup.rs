@@ -88,6 +88,25 @@ fn build_runner() -> PathBuf {
     bin
 }
 
+/// Build one workspace dlopen fixture crate (`test-bundles/rs/<name>`) and
+/// return its cdylib; a failed build skips like `build_example_so` does.
+fn build_fixture_so(crate_name: &str, file_name: &str) -> Option<PathBuf> {
+    if std::env::var_os("MODUKIT_SKIP_DLOPEN").is_some() {
+        eprintln!("SKIPPING: MODUKIT_SKIP_DLOPEN is set");
+        return None;
+    }
+    let so = target_dir().join("debug").join(file_name);
+    match cargo_build(&["build", "-p", crate_name]) {
+        Some(true) => {}
+        Some(false) => {
+            eprintln!("SKIPPING: {crate_name} fixture build failed");
+            return None;
+        }
+        None => return None,
+    }
+    so.is_file().then_some(so)
+}
+
 fn c(s: &str) -> std::ffi::CString {
     std::ffi::CString::new(s).unwrap()
 }
@@ -213,4 +232,59 @@ fn exe_rung_walks_the_full_lifecycle_over_the_c_face() {
         -14,
         "gone proxy answers NOT_FOUND after stop"
     );
+}
+
+/// D116 (closes the open bullets of D114/D115): the runner's post-start
+/// probe is a probe, not a requirement. The `provider` fixture answers only
+/// `ping` (never the runner's `echo` probe), so before D116 this install
+/// failed at START with a runner-side -1; now it reaches ACTIVE and its own
+/// method round-trips over the wire.
+#[test]
+fn exe_bundle_answering_a_non_echo_method_starts_and_answers() {
+    let _serial = sup_lock();
+    let Some(so) = build_fixture_so("provider", "libprovider.so") else {
+        return;
+    };
+    let runner = build_runner();
+    let id = "com.example.modukit.provider";
+    let manifest = format!(
+        "id = \"{id}\"\nversion = \"0.1.0\"\n[entry]\nkind = \"exe\"\nartifact = \"{}\"\nrunner = \"{}\"\n",
+        so.display(),
+        runner.display()
+    );
+    let mc = c(&manifest);
+    let mut out: *const std::ffi::c_char = std::ptr::null();
+    assert_eq!(
+        modukit_sup_install(mc.as_c_str().as_ptr(), &raw mut out),
+        0,
+        "a service answering `ping` instead of `echo` must reach ACTIVE (D116)"
+    );
+    let idc = c(id);
+    let mut state = -1i32;
+    assert_eq!(
+        modukit_sup_state(idc.as_c_str().as_ptr(), &raw mut state),
+        0
+    );
+    assert_eq!(state, ACTIVE, "the non-echo bundle sits in ACTIVE");
+
+    let method = c("ping");
+    let probe = b"provider-bytes";
+    let mut resp = [0u8; 64];
+    let n = modukit_sup_service_call(
+        idc.as_c_str().as_ptr(),
+        method.as_c_str().as_ptr(),
+        probe.as_ptr(),
+        probe.len(),
+        resp.as_mut_ptr(),
+        resp.len(),
+    );
+    assert_eq!(
+        usize::try_from(n).expect("response byte count >= 0"),
+        probe.len(),
+        "the bundle's own method answers over the wire"
+    );
+    assert_eq!(&resp[..probe.len()], probe.as_slice());
+
+    assert_eq!(modukit_sup_stop(idc.as_c_str().as_ptr()), 0);
+    assert_eq!(modukit_sup_uninstall(idc.as_c_str().as_ptr()), 0);
 }

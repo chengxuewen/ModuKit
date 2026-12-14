@@ -1185,7 +1185,7 @@
 - **Open (not decided here)**: the shadow runner's START handler probes
   one hard-coded method (`"echo"`, `modukit-runtime` `PROBE_METHOD`) and
   advertises only that method; a bundle whose service does not answer
-  `echo` cannot start under `exe` placement.
+  `echo` cannot start under `exe` placement. *(Closed by D116, 2026-12-14.)*
 
 ## D115: The runtime-context volume - five API gap rulings (2026-12-14)
 
@@ -1233,3 +1233,29 @@
   section F (HOST4_ABI_FIELDS) + its gate block.
 - **Open**: the shadow runner's hard-coded `echo` self-check (D114 note)
   stays open; the v4 context gives a dl bundle no say over it.
+  *(Closed by D116, 2026-12-14.)*
+
+## D116: The exe start door verifies the wire, not a method name (2026-12-14)
+
+- **Decision**: the runner's post-start probe no longer gates START. Two
+  checks remain, in this order: 1) the author-code channel must answer an
+  unknown method with a negative code - a method-name-agnostic guard that
+  never names a method of the bundle's own contract; 2) the `echo` probe is
+  best-effort and only decides the advertised method list - a bundle that
+  answers a different method (for example the `provider` fixture's `ping`)
+  announces an EMPTY list and starts normally.
+- **Source**: the open bullets of D114 and D115, found while testing the
+  sup call door: installing the `provider` fixture (answers only `ping`)
+  over the exe rung failed with a runner-side -1, so a legitimate bundle
+  could never start under `exe` placement.
+- **Surface reading**: no C ABI change. The REGISTER frame keeps its
+  `methods` field (the parent stores it informationally and never
+  pre-rejects a call); a bundle that answers `echo` still advertises
+  `["echo"]`, so the dual-placement proof reads unchanged.
+- **Consequences**: regression guard
+  `exe_bundle_answering_a_non_echo_method_starts_and_answers` (sup face,
+  the `provider` fixture, `ping` round-trips verbatim). Module 01 §2 reads
+  true.
+- **Open (not decided here)**: the runner still probes exactly one name;
+  generated contracts advertising real method lists remain the codegen
+  lane's job (04 §1).

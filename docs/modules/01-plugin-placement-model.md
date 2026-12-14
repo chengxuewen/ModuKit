@@ -26,6 +26,13 @@ The runner `dlopen`s the same `.so` the `dl` executor would have loaded, and pum
 contract messages over the fd. One artifact, two placements: this is what makes switching a
 configuration change instead of a rebuild.
 
+After `start`, the runner verifies the service's author-code channel (an unknown method must
+answer a negative code) and announces the service over the control channel before the ack. It
+also *tries* one probe method (`echo`, empty request) and advertises that method only when the
+probe answers; a bundle whose service answers a different method name advertises an empty list
+and still starts (D116) - ABI v1 carries no method introspection, and calls are answered by the
+child's own code, never pre-rejected by the runner.
+
 Prior art: dora operator vs node under one topic contract (`docs/reference/dora.md:48-52`);
 ipc-channel inprocess vs cross-process backends of one API (`docs/reference/ipc-channel.md:14,96`);
 VST3 Gateway and ROS2 components (industry knowledge, not repo-verified).

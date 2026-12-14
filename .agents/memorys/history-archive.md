@@ -1,5 +1,17 @@
 # ModuKit — History Archive
 
+## 2026-12-14 - D116: the exe start door verifies the wire, not a method name
+
+- Source: the open bullets of D114/D115, hit while testing the sup call
+  door: the `provider` fixture (answers only `ping`) could not start under
+  `exe` placement because the runner's hard-coded `echo` probe gated START.
+- Landed: the probe is best-effort and only decides the advertised method
+  list; a method-name-agnostic guard (an unknown method must answer the
+  author-code channel) remains fatal. Guard test
+  `exe_bundle_answering_a_non_echo_method_starts_and_answers` installs the
+  `provider` fixture over the sup face and round-trips `ping`. Module 01
+  §2 updated; D114/D115 open bullets annotated closed.
+
 ## 2026-12-14 - D115: the runtime-context volume landed (five rulings)
 
 - Adjudicated one at a time (B/A/B/A/A) from the C/C++ SDK gap analysis.

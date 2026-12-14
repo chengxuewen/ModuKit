@@ -322,6 +322,7 @@ them. Re-review trigger recorded in D5.
 | D113 | call door addresses by id | 2026-12-14 (one point adjudicated one by one): `modukit_service_call` reaches the service the caller names through the additive `Registry::acquire_by_service_id`; several native services may be live at once and each is reachable; verb signature, return codes and header text unchanged |
 | D114 | call room follows the caller | 2026-12-14 (API gap analysis): `modukit_service_call` sizes the provider's output room as `max(response_cap, input, 64) + 64`; `modukit_sup_service_call` addresses proxies by id (D113 at the second door); signatures and return codes unchanged |
 | D115 | runtime-context volume | 2026-12-14 (five points adjudicated one by one, B/A/B/A/A): v4 host table `acquire_context` + tab-separated service properties; host event-notify descriptor; one-kernel-per-process as a standing rule with a trigger; the `modukit_host_embed_v1` bookkeeping struct deleted |
+| D116 | the exe start door verifies the wire, not a method name | 2026-12-14 (defect fix; closes the open bullets of D114/D115): the runner's `echo` probe no longer gates START - an unknown method must answer the author-code channel, and a bundle answering any other method starts with an empty advertised list |
 
 _(Index note: D53 carries no ruling - reserved during the 2026-10-12 doc-audit F1 discussion, tombstoned in the ledger; see `.agents/memorys/decisions.md`.)_
 
