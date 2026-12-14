@@ -17,13 +17,16 @@ call sites.**
 ```text
 Registry::register::<S>(Arc<S>, props) -> RegistrationId
 Registry::acquire::<S>() -> Option<ServiceRef<S>>
+Registry::acquire_by_service_id::<S>(&ServiceId) -> Option<ServiceRef<S>>
 Registry::release(&ServiceRef<S>)
 Registry::subscribe(Filter) -> Receiver<ServiceEvent>
 Registry::snapshot(Filter) -> Vec<RegisteredService>
 ```
 
 - **Handles, never raw instances** (invariant 1). `ServiceRef` derefs to the instance locally;
-  across a process boundary the same handle routes a proxy. Consumers write against `acquire`.
+  across a process boundary the same handle routes a proxy. Consumers write against `acquire`;
+  a consumer that names its target writes against `acquire_by_service_id` (D113), which picks
+  among the type-`S` entries carrying that id with the same tie-break.
 - `RegistrationId`: monotonic `i64` (invariant 2). Identity for events and properties.
 - Properties: flat `BTreeMap<String, Value>` with **case-insensitive keys** (invariant 3) —
   the string-keyed future host of LDAP vocabulary.

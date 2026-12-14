@@ -7,8 +7,8 @@
 #   [0] package prefix + the out-of-tree build (both bundles pack).
 #   [1] order proof: install the consumer FIRST -> resolve refused, parks
 #       RESOLVED -> manual start refused -> install/start the provider ->
-#       the consumer is ACTIVE on the provider's start RETURN -> the
-#       top-ranked provider service answers while both are ACTIVE.
+#       the consumer is ACTIVE on the provider's start RETURN -> BOTH
+#       services answer on the wire (the consumer by its own id, D113).
 #   [2] falsifiability: the ONE lever omits the provider - the consumer must
 #       stay RESOLVED and the host must print the sabotage marker and exit
 #       non-zero. Replayed inline every run; DEMO_TWO_BUNDLE_SABOTAGE=1 puts
@@ -83,8 +83,12 @@ case "$main_out" in
   *) printf '%s\n' "$main_out"; red "the composition host did not print TWO-BUNDLE PASS" ;;
 esac
 case "$main_out" in
-  *"consumer ACTIVE on the provider start return"*) ;;
+  *"ok:   consumer ACTIVE on the provider start return"*) ;;
   *) printf '%s\n' "$main_out"; red "the advancement assertion line is missing" ;;
+esac
+case "$main_out" in
+  *"ok:   consumer service answers by its own id"*) ;;
+  *) printf '%s\n' "$main_out"; red "the consumer's own service did not answer by id" ;;
 esac
 echo "[1] order proof green (consumer Resolved first, ACTIVE on the provider start return)"
 

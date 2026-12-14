@@ -186,6 +186,74 @@ fn service_call_answers_not_found_without_a_matching_provider() {
     );
 }
 
+/// D113: the call door addresses a service by its canonical id. Two native
+/// services are live at once and EACH id must reach its own service - before
+/// D113 the door acquired the top-ranked one and answered NOT_FOUND for
+/// every other id.
+#[test]
+fn service_call_addresses_each_live_service_by_id() {
+    unsafe extern "C" fn echo_method(
+        method: *const c_char,
+        _input: *const u8,
+        _input_len: usize,
+        output: *mut u8,
+        output_cap: usize,
+    ) -> i32 {
+        // SAFETY: the kernel passes a NUL-terminated method name.
+        let name = unsafe { CStr::from_ptr(method) }.to_bytes();
+        if name.len() > output_cap {
+            return -1;
+        }
+        // SAFETY: `output` is caller-owned with `output_cap` writable bytes.
+        unsafe { std::ptr::copy_nonoverlapping(name.as_ptr(), output, name.len()) };
+        name.len() as i32
+    }
+
+    let _serial = ambient_lock();
+    let ids = [test_id(), test_id()];
+    // The kernel guard is held only while registering / unregistering: the
+    // verb itself takes the kernel mutex.
+    let registered: Vec<_> = {
+        let kernel = ambient();
+        let registry = kernel.0.registry();
+        ids.iter()
+            .map(|sid| {
+                let mut props = crate::registry::Properties::new();
+                props.insert(
+                    "service.id",
+                    crate::registry::PropertyValue::Str(sid.clone()),
+                );
+                let service = std::sync::Arc::new(NativeService::new(
+                    crate::identity::ServiceId::new(sid.clone()),
+                    echo_method,
+                ));
+                registry.register(service, props).unwrap()
+            })
+            .collect()
+    };
+
+    let mut out = [0u8; 64];
+    for (sid, what) in [
+        (&ids[1], "the later-registered service"),
+        (&ids[0], "the earlier-registered service"),
+    ] {
+        let got = modukit_service_call(
+            c(sid).as_ptr(),
+            c("whoami").as_ptr(),
+            std::ptr::null(),
+            0,
+            out.as_mut_ptr(),
+            out.len(),
+        );
+        assert_eq!(got as usize, "whoami".len(), "{what} must answer by id");
+        assert_eq!(&out[..got as usize], b"whoami", "{what}");
+    }
+    let kernel = ambient();
+    for rid in registered {
+        kernel.0.registry().unregister(rid).unwrap();
+    }
+}
+
 #[test]
 fn bus_round_trip_probe_cap_discipline_and_release() {
     let _serial = ambient_lock();

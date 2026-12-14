@@ -15,7 +15,7 @@
 
 ## Phase
 
-Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2026-11-25: D1-D112 (D53 reserved; D112 = MCP browser resolution ladder). Stages 1-3 COMPLETE/ACCEPTED (Stage-3 UI tier stays demoted, D89-K2); Stage-4 INFRA volume ACCEPTED/CLOSED (D95); wave-2 volumes ACCEPTED through D107; wave-3 parent-push ACCEPTED/CLOSED (D108 batches 0-2 + D110 acceptance); VE-parity plan D109: B0-B7 landed, B8 COMPLETE (`ve-parity-plan` rev 17 / `agent-host-parity-plan` rev 9; counts not frozen here - live sources: skill count = `ls -d .agents/skills/*/`, rule count = `.agents/rules/{common,rust}/*.md`, chapter count = `gate-docs`'s own `book:` note; the old 43/20/75 prose drifted and was removed 2026-11-25). Full narrative: `history-archive.md` (2026-11-05 entry). Kernel v0 parked.
+Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2026-12-14: D1-D113 (D53 reserved; D113 = the embed call door addresses a service by its canonical id). Stages 1-3 COMPLETE/ACCEPTED (Stage-3 UI tier stays demoted, D89-K2); Stage-4 INFRA volume ACCEPTED/CLOSED (D95); wave-2 volumes ACCEPTED through D107; wave-3 parent-push ACCEPTED/CLOSED (D108 batches 0-2 + D110 acceptance); VE-parity plan D109: B0-B7 landed, B8 COMPLETE (`ve-parity-plan` rev 17 / `agent-host-parity-plan` rev 9; counts not frozen here - live sources: skill count = `ls -d .agents/skills/*/`, rule count = `.agents/rules/{common,rust}/*.md`, chapter count = `gate-docs`'s own `book:` note; the old 43/20/75 prose drifted and was removed 2026-11-25). Full narrative: `history-archive.md` (2026-11-05 entry). Kernel v0 parked.
 
 ## Modules
 

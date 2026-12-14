@@ -1131,3 +1131,32 @@
   proves a page actually opens. Residual risks recorded in
   `docs/mcp-browser-plan.md` §5 (trust boundary of the record, single-dev
   tree). Plan of record: `docs/mcp-browser-plan.md`.
+
+## D113: The embed call door addresses a service by its canonical id (2026-12-14)
+
+- **Decision**: `modukit_service_call` reaches the service whose canonical
+  id the caller named, through a new by-id typed acquire
+  (`Registry::acquire_by_service_id`). Several native services may be live
+  at once and each is reachable. Among same-id entries the
+  ranking-then-registration-order tie-break is unchanged.
+- **Adjudicated**: ONE point walked one by one (2026-12-14), ruling B over
+  A (document the limit, kernel untouched) and C (log as debt). The point
+  came out of the code review of the WP6 commit `d30d146`:
+  `examples/two-bundle-app/host.c` said a direct consumer call "would
+  answer NOT_FOUND by design". A probe measured -14 while both bundles were
+  ACTIVE and a 39-byte answer once the provider stopped.
+- **Superseded**: the `embed.rs` module comment's design decision 7
+  ("service-lookup limit, honest gap, reported not hacked") is closed by
+  this ruling; the comment now records D113.
+- **Surface reading**: the verb's signature, return codes and header text
+  are unchanged. The header already promised id addressing
+  (`contracts/modukit_embed.h`, `modukit_service_call`), so this is a
+  behavior correction inside the frozen contract, not an ABI amendment:
+  no header edit, no parity regen.
+- **Consequences**: `Registry` gains one additive public method; `acquire`
+  and it share one hold path. Regression guard:
+  `embed::tests::service_call_addresses_each_live_service_by_id` (red
+  observed at -14 before the fix). `demo-two-bundle` asserts the consumer
+  answers by its own id while the provider is live; tutorial 08 reads true.
+  Callers that only ever reached the first-registered service are
+  unaffected.

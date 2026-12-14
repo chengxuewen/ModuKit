@@ -212,8 +212,34 @@ impl Registry {
             .filter(|e| e.type_id == want)
             .max_by_key(|e| (e.ranking, -e.id.value()))
             .map(|e| e.id.value())?;
+        self.hold(&mut store, best)
+    }
+
+    /// Typed handle acquisition by canonical service id (D113): the door for
+    /// callers that name their target. Among the type-`S` entries carrying
+    /// `service_id`, the pick is the same ranking-then-registration-order
+    /// tie-break as `acquire`. `lookup` answers metadata only; this answers a
+    /// counted handle.
+    #[must_use]
+    pub fn acquire_by_service_id<S: Any + Send + Sync>(
+        &self,
+        service_id: &ServiceId,
+    ) -> Option<ServiceRef<S>> {
+        let want = TypeId::of::<S>();
+        let mut store = lock(&self.storage);
+        let best = store
+            .entries
+            .values()
+            .filter(|e| e.type_id == want && e.service_id == *service_id)
+            .max_by_key(|e| (e.ranking, -e.id.value()))
+            .map(|e| e.id.value())?;
+        self.hold(&mut store, best)
+    }
+
+    /// Take one counted hold on entry `key` (invariants 1 and 6).
+    fn hold<S: Any + Send + Sync>(&self, store: &mut Storage, key: i64) -> Option<ServiceRef<S>> {
         let obs = store.observability.clone(); // D21 gate handle (before the entry borrow).
-        let entry = store.entries.get_mut(&best)?;
+        let entry = store.entries.get_mut(&key)?;
         let instance = Arc::clone(&entry.instance);
         entry.holds += 1;
         let Ok(instance) = instance.downcast::<S>() else {
@@ -225,7 +251,7 @@ impl Registry {
         }
         Some(ServiceRef {
             storage: Arc::clone(&self.storage),
-            id: RegistrationId::at(best),
+            id: RegistrationId::at(key),
             service_id: entry.service_id.clone(),
             instance,
             live: Cell::new(true),

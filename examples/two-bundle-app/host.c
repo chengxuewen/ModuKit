@@ -37,23 +37,44 @@ static void check(int ok, const char *what) {
   }
 }
 
+/* A path goes into a TOML basic string: backslash and quote are escaped. */
+static int toml_escape(const char *in, char *out, size_t cap) {
+  size_t n = 0;
+  for (const char *p = in; *p != '\0'; ++p) {
+    const int escaped = *p == '\\' || *p == '"';
+    if (n + 1 + (size_t)escaped + 1 > cap) {
+      return 0;
+    }
+    if (escaped) {
+      out[n++] = '\\';
+    }
+    out[n++] = *p;
+  }
+  out[n] = '\0';
+  return 1;
+}
+
 /* One in-memory manifest: the consumer carries the dependency declaration,
  * the provider does not. `artifact` is bundle-relative (the packer's shape)
  * and this host prefixes the bundle directory. */
 static int manifest_for(char *out, size_t cap, const char *id, const char *dir,
                         const char *artifact, int require_provider) {
+  static char safe_dir[8192];
+  if (!toml_escape(dir, safe_dir, sizeof(safe_dir))) {
+    return 0;
+  }
   int n;
   if (require_provider) {
     n = snprintf(out, cap,
                  "id = \"%s\"\nversion = \"%s\"\n\n[entry]\nkind = \"dl\"\n"
                  "artifact = \"%s/%s\"\n\n[[requires]]\nservice = \"%s\"\n"
                  "required = true\n",
-                 id, BUNDLE_VERSION, dir, artifact, PROVIDER_SERVICE);
+                 id, BUNDLE_VERSION, safe_dir, artifact, PROVIDER_SERVICE);
   } else {
     n = snprintf(out, cap,
                  "id = \"%s\"\nversion = \"%s\"\n\n[entry]\nkind = \"dl\"\n"
                  "artifact = \"%s/%s\"\n",
-                 id, BUNDLE_VERSION, dir, artifact);
+                 id, BUNDLE_VERSION, safe_dir, artifact);
   }
   return n > 0 && (size_t)n < cap;
 }
@@ -123,10 +144,7 @@ int main(int argc, char **argv) {
         "consumer ACTIVE on the provider start return");
   printf("consumer state after provider start: %d\n", (int)state);
 
-  /* 5a. the consumer's registration is visible in the registry (the embed
-   * `modukit_service_call` door addresses the TOP-RANKED proxy only - the
-   * provider registered first, so a direct consumer call would answer
-   * NOT_FOUND by design; the property-filter query is the honest read). */
+  /* 5a. the consumer's registration is visible in the registry. */
   size_t find_len = 0;
   const char *filter = "(service.id=" CONSUMER_ID ")";
   const int32_t need = modukit_embed_find_services(filter, NULL, 0, &find_len);
@@ -142,8 +160,21 @@ int main(int argc, char **argv) {
   free(found);
   check(consumer_found, "consumer service registered (find_services row)");
 
-  /* 5b. the top-ranked service (the provider) answers on the wire - both
-   * bundles are still ACTIVE, so the composed application serves. */
+  /* 5b. the consumer's own service answers on the wire. Two native services
+   * are live at once; the call door addresses the id the caller names (D113). */
+  const char consumer_expected[] = CONSUMER_ID;
+  uint8_t consumer_reply[256];
+  const int32_t consumer_call =
+      modukit_service_call(CONSUMER_ID, "whoami", NULL, 0, consumer_reply,
+                           sizeof(consumer_reply));
+  check(consumer_call == (int32_t)(sizeof(consumer_expected) - 1) &&
+            memcmp(consumer_reply, consumer_expected,
+                   sizeof(consumer_expected) - 1) == 0,
+        "consumer service answers by its own id while the provider is live");
+  printf("consumer whoami rc=%d\n", (int)consumer_call);
+
+  /* 5c. the provider's service answers too - the composed application
+   * serves both. */
   const uint8_t request[] = "{\"alpha\":1,\"beta\":2,\"gamma\":3}";
   const char expected[] = "{\"keys\":3,\"sum\":6}";
   uint8_t response[256];
@@ -152,7 +183,7 @@ int main(int argc, char **argv) {
                                             sizeof(response));
   check(call == (int32_t)(sizeof(expected) - 1) &&
             memcmp(response, expected, sizeof(expected) - 1) == 0,
-        "top-ranked provider service answers while both are ACTIVE");
+        "provider service answers while both are ACTIVE");
   printf("provider summarize rc=%d\n", (int)call);
 
   /* Teardown: consumer first, then the provider. */

@@ -53,13 +53,12 @@
 //!    struct as bookkeeping but ships no table-accessor verb, and the
 //!    wrapper golden calls the free functions only. Inventing an accessor
 //!    would break the parity gate (the law), so no table symbol ships.
-//! 7. SERVICE-LOOKUP LIMIT (honest gap, reported not hacked): the
-//!    registry's public door is the type-keyed `acquire::<S>()` (top-
-//!    ranked of its type); there is no by-id acquire. `service_call`
-//!    composes `acquire::<NativeService>()` and matches the canonical id,
-//!    so with more than one native provider a non-top-ranked id answers
-//!    NOT_FOUND. A by-id accessor is an additive registry change for its
-//!    own ruling.
+//! 7. SERVICE LOOKUP (D113, 2026-12-14): `service_call` addresses the
+//!    canonical id the caller named through the registry's by-id acquire
+//!    (`acquire_by_service_id`), so several native providers may be live at
+//!    once and each is reachable. Until D113 the door composed the
+//!    type-keyed `acquire::<NativeService>()` (top-ranked of its type) with
+//!    an id match, and answered NOT_FOUND for every non-top-ranked id.
 
 use std::collections::HashMap;
 use std::ffi::{CStr, CString, c_char};
@@ -73,7 +72,7 @@ use crate::clock::ClockDomain;
 use crate::embed_abi::EMBED_ABI_VERSION;
 use crate::embed_codec::{self as codec, bytes_arg, copy_out, cstr_arg, queue_out_len};
 use crate::error::KernelError;
-use crate::identity::{BundleId, TopicId};
+use crate::identity::{BundleId, ServiceId, TopicId};
 use crate::introspect::Snapshot;
 use crate::kernel::Kernel;
 use crate::manifest::Manifest;
@@ -261,14 +260,13 @@ pub extern "C" fn modukit_service_call(
         }
         let k = ambient();
         let registry = k.0.registry();
-        // Design decision 7: type-keyed acquire + canonical-id match.
-        let Some(svc) = registry.acquire::<NativeService>() else {
+        // D113: address by the canonical id the caller named. Several native
+        // services may be live at once; each id reaches its own service.
+        let Some(svc) =
+            registry.acquire_by_service_id::<NativeService>(&ServiceId::new(sid.to_string()))
+        else {
             return codec::NEG_NOT_FOUND;
         };
-        if svc.service_id().as_str() != sid {
-            let _ = registry.release(&svc);
-            return codec::NEG_NOT_FOUND;
-        }
         let answer = match svc.invoke(method, bytes) {
             // This door has no out_len channel: copy_out with a NULL size
             // slot answers the byte count / QUOTA_EXCEEDED (decision 4).
