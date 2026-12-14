@@ -139,6 +139,9 @@ The named gates:
 - `agent-lint`: role cards keep frontmatter, a `My acceptance:` line and
   `## Forbidden`; team members resolve to roles; `routing.md` routes every role;
   the shell triad exists.
+- `provenance`: the port ledger `docs/reference/visiaengine.md` and the tree
+  agree (adopted destinations exist, donor sides resolve, VisiaEngine-sourced
+  skills are registered).
 - `msrv`: `Cargo.toml` `rust-version` equals the pixi msrv pin, then
   `cargo check --workspace` in the 1.88 env (SKIP when the env is absent).
 - `cmake-smoke`: cold configure plus two negative paths in `ci`; the full cold

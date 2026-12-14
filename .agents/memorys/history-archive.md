@@ -1,5 +1,24 @@
 # ModuKit — History Archive
 
+## 2026-12-14 - D119: the port ledger gets a gate; deny becomes a dependency
+
+- Source: repo-audit Full #2 findings F2 (deny leg skipping on a stale offline
+  rationale) and F3 (a 58-row port ledger with no gate).
+- Landed: `scripts/check-provenance.py` (three checks, `--self-test`, donor
+  precedent `gate-provenance.sh`); `cargo-deny 0.22.3` added to
+  `[feature.tools.dependencies]`, so the deny leg now reports `bans ok,
+  licenses ok` instead of skipping.
+- Drift the new gate caught and that was repaired in the same batch: five
+  missing ledger rows (adjudication-walkthrough, ecosystem-scan as the alias
+  stub, lesson-review, skill-router, think-before-act) and two destinations
+  still pointing at `scripts/` instead of `scripts/agents/`.
+- Incident recorded as PIT-52: three failed rewrite passes were a matcher bug
+  (wrong table cell + a heredoc backtick), fixed by dumping `repr()` of a row.
+
+## 2026-12-14 - repo-audit Full #1 and doc-audit Full (offloaded from status.md)
+
+- **Full 2026-12-14** (external lanes skipped, `.refinfo/` as evidence; gate-mcp 3/3 green): 3 findings - (a) AGENTS claims `PIT-48` while `pitfalls.md` ends at PIT-49 and `check-numbering.sh` guards only D; (b) AGENTS froze a spelled-out demo-leg count while 19 scripts run in `check.sh` (F2); (c) `templates/` is missing from the STRUCTURE tree. 2 LOW: the repo-audit skill says 81 rule files (actual 82); the "Verify: no unwrap() misuse" block is duplicated in `common/performance.md` + `rust/coding-style.md`. Gates all green (`check.sh` ok=22 skip=2 fail=0); leg census = `bash scripts/check.sh --list`. doc-audit Full 2026-12-14: 4 findings fixed the same day - README now lists all 8 shipped crates, README's frozen verb counts are gone (the ledger is the source), AGENTS Working-code/STRUCTURE gained `-cli` and `-bundle-identity`, module 03 reads eight-state; dismissals: skill-router's partial skill list (intent router by design), whitepaper §2.3 (frozen v1.0 snapshot), module 04 (carries no host-table claim).
+
 ## 2026-12-14 - D118: docs/ restructured - rounds of record move into docs/plans
 
 - Source: maintainer directive to consolidate a docs/ root holding 27 `*-plan.md`,

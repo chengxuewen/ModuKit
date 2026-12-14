@@ -44,6 +44,7 @@ run bash scripts/check-ruling-evidence.sh --self-test
 run bash scripts/check-entry.sh --self-test
 run bash scripts/check-license.sh --self-test
 run python3 scripts/agents/agent-lint.py --self-test
+run python3 scripts/check-provenance.py --self-test
 run bash scripts/check-doc-refs.sh --self-test
 run bash scripts/check-embed-parity.sh --self-test
 run bash scripts/check-lane-table.sh --self-test

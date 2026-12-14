@@ -190,6 +190,7 @@ the clause text is ModuKit-authored, not copied.
 
 | Source (VE) | Destination (ModuKit) | Mode | Batch |
 |---|---|---|---|
+| `.agents/skills/adjudication-walkthrough/` | same | adapt (ModuKit option labels, C4) | B5a |
 | `.agents/skills/ai-slop-cleanup/` | same | adapt (frontmatter metadata) | B5 |
 | `.agents/skills/api-interface-design/` | same | adapt (frontmatter metadata) | B5 |
 | `.agents/skills/ast-grep-rewrites/` | same | adapt (frontmatter metadata) | B5 |
@@ -202,7 +203,9 @@ the clause text is ModuKit-authored, not copied.
 | `.agents/skills/debugging-and-error-recovery/` | same | adapt (frontmatter metadata) | B5 |
 | `.agents/skills/deprecation-and-migration/` | same | adapt (frontmatter metadata) | B5 |
 | `.agents/skills/documentation-and-adrs/` | same | adapt (frontmatter metadata) | B5 |
+| `.agents/skills/ecosystem-scan/` | .agents/skills/repo-audit/ | local alias stub (renamed to repo-audit) | #23-26 |
 | `.agents/skills/incremental-implementation/` | same | adapt (frontmatter metadata) | B5 |
+| `.agents/skills/lesson-review/` | same | adapt (ModuKit memory paths) | B5a |
 | `.agents/skills/observability-and-instrumentation/` | same | adapt (ModuKit kernel seams) | B5 |
 | `.agents/skills/openspec-explore/` | same | adapt (inoperative metadata) | B5 |
 | `.agents/skills/openspec-propose/` | same | adapt (inoperative metadata) | B5 |
@@ -213,6 +216,7 @@ the clause text is ModuKit-authored, not copied.
 | `.agents/skills/rust-engineering/` | same | adapt (ModuKit gates/MSRV) | B5 |
 | `.agents/skills/security-hardening/` | same | adapt (frontmatter metadata) | B5 |
 | `.agents/skills/shipping-and-launch/` | same | adapt (frontmatter metadata) | B5 |
+| `.agents/skills/skill-router/` | same | adapt (ModuKit skill registry) | B5a |
 | `.agents/skills/source-driven-development/` | same | adapt (frontmatter metadata) | B5 |
 | `.agents/skills/subagent-orchestration/` | same | adapt (frontmatter metadata) | B5 |
 | `.agents/skills/test-driven-development/` | same | adapt (frontmatter metadata) | B5 |
@@ -230,10 +234,11 @@ the clause text is ModuKit-authored, not copied.
 | `.markdownlint.json` | same | verbatim | B7-gap |
 | `.markdownlintignore` | same | adapt (comment de-VE-ified) | B7-gap |
 | `scripts/gen-llms-txt.sh` | same | adapt (rustdoc + ModuKit sources) | B7-gap |
-| `scripts/rules-links.py` | `scripts/rules-links.py` | adapt (mdc + optional skip + backup + single target file) | B8/H1 |
-| `scripts/skills-links.py` | `scripts/skills-links.py` | adapt (single target file + per-target map + copied-tree hash) | B8/H1 |
+| `scripts/agents/rules-links.py` | `scripts/rules-links.py` | adapt (mdc + optional skip + backup + single target file) | B8/H1 |
+| `scripts/agents/skills-links.py` | `scripts/skills-links.py` | adapt (single target file + per-target map + copied-tree hash) | B8/H1 |
 | `.agents/skills/repo-audit/SKILL.md` | same | adapt (10 domains, 36 gates, build/book) | #23-26 |
 | `.agents/skills/doc-audit/SKILL.md` | same | adapt (two-reviewer revision, ModuKit targets) | #23-26 |
+| `.agents/skills/think-before-act/` | same | adapt (ModuKit gates-first) | B5a |
 | `book/po/*` + `scripts/book-i18n.py` | not adopted | removed by VE D46 | B6 |
 | `scripts/gate-prose.py` + `docs/prose-banned.toml` | not adopted | deferred (prose policy batch) | B6 |
 

@@ -393,3 +393,11 @@
 - **Solution**: one pass over the original string with an alternation (`re.sub` with a callback over longest-first keys), so a match position is consumed before its replacement is considered. Alternatively replace with placeholder tokens, then expand the placeholders once.
 - **Verification**: after any batch rename, grep for the doubled shape (`docs/X/docs/X`, `plans/plans`, `_archive/_archive`). A second run of the rewriter must report zero changes.
 - **Forbidden**: chained global substring replacements where one replacement value contains another search key; trusting a rewrite because the gate over the scanned subset went green (it left two broken files).
+
+## PIT-52: when a text rewrite keeps missing, dump repr() - do not guess the line shape (2026-12-14)
+
+- **Symptom**: a ledger-row insertion script failed three times in a row with "no anchor" - first because a heredoc-quoted `"\`"` string carried a literal backslash, then because the anchor was read from the wrong table cell. The data was fine each time; the matcher was not.
+- **Root cause**: the table's column order is `| destination | donor side | mode | batch |`, while the header sentence says "Source (VE) | Destination (ModuKit)"; a row cell holds `same` in the second column, so a "source-first" reading picks the literal string `same` and matches nothing. Guessing from the header instead of the data cost three iterations.
+- **Solution**: before writing a rewrite, print `repr()` of one real line and `[repr(c) for c in line.split('|')]`; write the matcher against that output. Keep the rewrite in a file (`/tmp/x.py`) rather than a heredoc when the pattern contains backticks or backslashes - heredoc quoting still lets a stray escape through.
+- **Verification**: the insertion reported the intended anchor line, and `check-provenance.py` then read the same rows and found 49 adopted rows - a second independent parser agreeing is the proof the shape was understood.
+- **Forbidden**: "the file must be wrong" as a first hypothesis; re-running the same failing matcher with cosmetic changes; anchoring on a table header sentence when row data disagrees with it.

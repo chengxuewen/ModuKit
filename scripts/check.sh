@@ -73,6 +73,7 @@ ruling-evidence
 entry
 license
 agent-lint
+provenance
 lane-table
 wire-parity
 gate-mcp
@@ -357,13 +358,13 @@ if [ -f scripts/demo-two-bundle.sh ]; then
   else note "FAIL demo-two-bundle (gate did not print PASS)"; status=1; fi
 else note "skip demo-two-bundle (no script)"; fi
 # leg: cargo-deny (wave-2 benchmark plan T3.4): license+bans audit against
-# deny.toml. Tool present -> run it; absent (this offline box cannot install
-# it) -> loud skip, never a silent one.
+# deny.toml. The tool is a declared pixi dependency since F2 (2026-12-14), so a
+# missing binary means a stale env, not an offline box - skip loudly with the fix.
 if [ "$HAS_WS" -eq 1 ] && [ -f deny.toml ]; then
   if "${CARGO[@]}" deny --version >/dev/null 2>&1; then
     "${CARGO[@]}" deny check licenses bans || { note "FAIL cargo-deny"; status=1; }
   else
-    note "skip cargo-deny (tool not installable offline)"
+    note "skip cargo-deny (cargo-deny absent from the env; run: pixi install)"
   fi
 else note "skip cargo-deny (no deny.toml or no workspace)"; fi
 
@@ -526,6 +527,14 @@ else note "skip license (no script)"; fi
 if [ -f scripts/agents/agent-lint.py ]; then
   python3 scripts/agents/agent-lint.py || { note "FAIL agent-lint"; status=1; }
 else note "skip agent-lint (no script)"; fi
+
+# leg: provenance (F3): the port ledger `docs/reference/visiaengine.md` and the
+# tree must agree - every adopted destination exists, every donor side resolves
+# under the clone (loud skip without it), and every VisiaEngine-sourced skill is
+# registered. Donor precedent: OpenDIADS gate-provenance.sh.
+if [ -f scripts/check-provenance.py ]; then
+  python3 scripts/check-provenance.py || { note "FAIL provenance"; status=1; }
+else note "skip provenance (no script)"; fi
 
 # leg: lane-table reconciliation (benchmark plan T2.3): the cmake lane rows and the
 # cargo workspace members must agree - ghost lanes and unregistered crates/*
