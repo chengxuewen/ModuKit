@@ -138,9 +138,12 @@ if [ -n "$cands" ]; then
     # and the PolyOrch submodule; modukit_embed.py is codegen output). A
     # reference to these is not a liveness defect. Keep the list narrow and
     # named - every entry needs a stated reason; the self-test proves one
-    # skipped-territory path stays green.
+    # skipped-territory path stays green. `.codebuddy/` joined 2026-12-14: it is
+    # gitignored host state (docs/env.md names `.codebuddy/teams/` as host-owned
+    # session state), so its presence is an accident of the local host, not a
+    # repo fact.
     case "$cand" in
-      build/*|.opencode/*|.serena/cache/*|PolyOrch/*|bindings/py/modukit_embed.py) continue ;;
+      build/*|.opencode/*|.codebuddy/*|.serena/cache/*|PolyOrch/*|bindings/py/modukit_embed.py) continue ;;
     esac
     case "$kind" in
       GLOB)

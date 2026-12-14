@@ -81,7 +81,7 @@ env = { LLVM_PROFILE_FILE = "target/llvm-cov-target/cov-%p-%m.profraw" }
 
 # Serena MCP: isolated Python 3.13 + serena-agent; own environment (no base group).
 # clang-tools is deliberately absent until its availability is proven; the C++ backend
-# gap is recorded in docs/ve-parity-plan.md.
+# gap is recorded in docs/plans/_archive/ve-parity/PLAN.md.
 [feature.serena.dependencies]
 python = "3.13.*"
 rust = ">=1.99,<2"

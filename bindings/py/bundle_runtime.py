@@ -46,7 +46,7 @@
 # frame type" -> kill). Callers therefore use publish()/unsubscribe() from
 # on_bus inside the window only.
 #   shortcut: window-law confinement; upgrade when the steady-state crossing
-#   lands (docs/stage-5-plan.md section 3, named agenda).
+#   lands (docs/plans/_archive/stage-5/PLAN.md section 3, named agenda).
 
 import os
 import socket

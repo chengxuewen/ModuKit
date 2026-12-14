@@ -1298,3 +1298,29 @@
 - **Open**: a role card is documentation until a host supports mounting one;
   `.agents/teams/*` carries routing intent only and is not a gate. Neither
   claims work on its own.
+
+## D118: docs/ keeps living documents; rounds of record live in docs/plans (2026-12-14)
+
+- **Decision**: `docs/` root carries only living documents (whitepaper, architecture,
+  modules, env, features, capability ledger, codegraph note, `reference/`, `sdd/`,
+  `tutorials/`). Every round of record moves to `docs/plans/<slug>/PLAN.md`, a hearing
+  that ruled the round sits beside it as `HEARING.md`, and a delivered round is
+  `git mv`-ed to `docs/plans/_archive/<slug>/` - nothing is deleted. `docs/plans/README.md`
+  is the single status table, and it also carries the old-flat-path map for memory records
+  written before the move. A dated analysis is not a plan: it lands in `docs/reference/`
+  with an `audit`-type roster row.
+- **Source**: maintainer directive (2026-12-14) to consolidate a docs/ root that had grown
+  27 `*-plan.md`, 6 `*-hearing.md` and one dated snapshot beside six living documents, with
+  `.refinfo/ms_rtc/docs` named as the shape to follow (`plans/<slug>/PLAN.md`, `_archive/`,
+  a status index).
+- **Surface reading**: documentation only. The arrangement follows the donor; the local
+  constraints it must respect are append-only plans, gate-liveness and the D111 vocabulary
+  guard - all three keep working with one prefix (`docs/plans/`) in the vocab allowlist.
+- **Consequences**: `.agents/shell/docs-convention.md` section 1/2 carries the new
+  placement and move rule; `book/toc.toml` sources and `scripts/gen-llms-txt.sh` point at
+  the new paths; `docs/state-gap-analysis-2026-12-11.md` became
+  `docs/reference/state-gap-analysis-2026-12-11.md` and gained a roster row. Landing
+  census: `bash scripts/check-doc-refs.sh` 0 dead, `scripts/check-bundle-vocab.sh` clean
+  under `MODUKIT_VOCAB_ENFORCED=1`, `bash scripts/gate-docs.sh` green.
+- **Open**: which of the three remaining active rounds closes next is unchanged by this
+  ruling; the index names them.

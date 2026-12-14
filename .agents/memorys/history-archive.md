@@ -1,5 +1,21 @@
 # ModuKit — History Archive
 
+## 2026-12-14 - D118: docs/ restructured - rounds of record move into docs/plans
+
+- Source: maintainer directive to consolidate a docs/ root holding 27 `*-plan.md`,
+  6 `*-hearing.md` and one dated snapshot beside six living documents; the shape
+  to follow is `.refinfo/ms_rtc/docs` (`plans/<slug>/PLAN.md`, `_archive/`, index).
+- Landed: `git mv` of 27 rounds and 6 hearings into `docs/plans/<slug>/PLAN.md`
+  and `HEARING.md` (33 files); the state-gap snapshot became
+  `docs/reference/state-gap-analysis-2026-12-11.md` with an audit row; new
+  `docs/plans/README.md` carries the status table (3 active, 24 archived) and the
+  old-flat-path map that keeps pre-move memory citations resolvable.
+- Reference rewrite: 164 path replacements across 48 tracked files, including
+  `book/toc.toml`, `scripts/gen-llms-txt.sh`, `llms.txt`, `scripts/check-bundle-vocab.sh`
+  (whose 20-entry plan allowlist collapsed to one `docs/plans/` prefix).
+- Incident recorded as PIT-51: sequential substring passes doubled a path in
+  four files; the rewrite must be one alternation pass.
+
 ## 2026-12-14 - D117: the agent-governance port, round two (roles, teams, shell, five gates)
 
 - Source: maintainer word to benchmark-port `.refinfo/OpenDIADS` agent

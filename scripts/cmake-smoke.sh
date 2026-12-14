@@ -6,7 +6,7 @@
 # Negative paths: (1) missing PolyOrch submodule; (2) stale PolyOrch version
 # floor. The `MODUKIT_USE_PIXI=OFF`/no-cargo probe is not falsifiable here because
 # PolyOrch resolves the pixi cargo by absolute path, so the version-floor probe
-# takes its place (recorded in docs/ve-parity-plan.md B4b-2).
+# takes its place (recorded in docs/plans/_archive/ve-parity/PLAN.md B4b-2).
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.."
 

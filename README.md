@@ -105,10 +105,10 @@ modukit-platform-linux / win / macos
 
 Five stages per the whitepaper implementation path:
 
-- [x] **Stage 1** — in-process bundle kernel: OSGi-style lifecycle & service registry — closed 2026-10-16 ([plan of record](docs/stage-1-plan.md))
-- [x] **Stage 2** — multi-process bundles & zero-copy IPC: iceoryx2 local zero-copy + SCM_RIGHTS fd-passing — closed 2026-10-18 (Zenoh remote carrier and the I420 media plane stay trigger-gated per D89-K3) ([plan of record](docs/stage-2-plan.md))
-- [x] **Stage 3** — re-scoped to stability & docs hardening (UI composition demoted to research tier per D89-K2) — accepted and closed 2026-10-19 ([plan of record](docs/stage-3-plan.md))
-- [x] **Stage 4** — INFRA volume: bindings / communication / debugging — C/C++ line shipped M1+M2+M3 (embed face, sup rung, service-call door); accepted and closed 2026-10-21 ([plan of record](docs/stage-4-plan.md))
+- [x] **Stage 1** — in-process bundle kernel: OSGi-style lifecycle & service registry — closed 2026-10-16 ([plan of record](docs/plans/_archive/stage-1/PLAN.md))
+- [x] **Stage 2** — multi-process bundles & zero-copy IPC: iceoryx2 local zero-copy + SCM_RIGHTS fd-passing — closed 2026-10-18 (Zenoh remote carrier and the I420 media plane stay trigger-gated per D89-K3) ([plan of record](docs/plans/_archive/stage-2/PLAN.md))
+- [x] **Stage 3** — re-scoped to stability & docs hardening (UI composition demoted to research tier per D89-K2) — accepted and closed 2026-10-19 ([plan of record](docs/plans/_archive/stage-3/PLAN.md))
+- [x] **Stage 4** — INFRA volume: bindings / communication / debugging — C/C++ line shipped M1+M2+M3 (embed face, sup rung, service-call door); accepted and closed 2026-10-21 ([plan of record](docs/plans/_archive/stage-4/PLAN.md))
 - [ ] **Stage 5** — remote WebRTC: encode, stream, route input back (renumbered by the §12 amendment; the polyglot & script ecosystem line dissolved into stage-4 wave-2 candidates)
 
 ## Platform support

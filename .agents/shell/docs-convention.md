@@ -9,8 +9,8 @@
 |---|---|---|
 | Living architecture narrative | `docs/architecture.md`, `docs/modules/NN-*.md` | numbered kebab; edited in place |
 | Decision ledger / conventions / pitfalls / status | `.agents/memorys/` | fixed six-file set; append-only |
-| Plan of record for a volume | `docs/*-plan.md` | kebab; superseded by a new revision in place, never renamed |
-| Dated analysis snapshot | `docs/state-gap-analysis-YYYY-MM-DD.md` | never promoted to plan |
+| Plan of record for a round | `docs/plans/<slug>/PLAN.md` (+ `HEARING.md`) | one round = one directory; status table is `docs/plans/README.md` |
+| Dated analysis snapshot | `docs/reference/<topic>-YYYY-MM-DD.md` | type `audit` in the reference roster; never promoted to a plan |
 | External reference profiles | `docs/reference/` | kebab; register in its `README.md` |
 | Contract layer | `contracts/` | headers are originals; fdsets are generated |
 | Tutorials | `docs/tutorials/NN-*.md` | every command must be a standing gate leg |
@@ -21,6 +21,9 @@
 
 - Plans are records: a revision is a new section plus a change-log line, never a rename or
   a silent rewrite of what was ruled.
+- A round moves, it does not vanish: on delivery `git mv docs/plans/<slug> docs/plans/_archive/<slug>`
+  and move its row in `docs/plans/README.md` with the closing D-number and date. Nothing is
+  deleted; `_archive/` is the only home for a finished round.
 - A superseded doc names its successor and stays on disk.
 - Snapshots keep their date in the name and are never edited into current claims.
 

@@ -3,7 +3,7 @@
 Hands-on learning paths. Every command below runs a standing gate leg - the
 repo replays them nightly, so what you copy is what CI proves. Code blocks
 are quoted verbatim from compiled fixtures, with `file:line` provenance (the
-A5 discipline of `docs/onboarding-plan.md`).
+A5 discipline of `docs/plans/_archive/onboarding/PLAN.md`).
 
 ## Who this is for
 

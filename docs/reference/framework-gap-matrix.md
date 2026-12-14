@@ -7,7 +7,7 @@
 > CppMS 11 / ~1524 and celix 15 / ~2148), with a qualification - our
 > covenant (compiled AND executed with PASS lines) is stronger than both
 > donors (CppMS compiles its doc code, celix only compiles). The rulings
-> that closed the actionable gaps live in `docs/plugin-management-plan.md`
+> that closed the actionable gaps live in `docs/plans/_archive/plugin-management/PLAN.md`
 > rev8 (B1-B6, all A).
 
 ## Quantified baseline (panel-measured)

@@ -7,7 +7,7 @@ resolves (the MCP npm packages are launched with the pixi-provided node):
     pixi run mcp -h
     pixi run mcp status
 
-Design notes (see docs/ve-parity-plan.md, B1):
+Design notes (see docs/plans/_archive/ve-parity/PLAN.md, B1):
 - Subcommands: `setup` (install at pin), `index` (init on first run, full rebuild
   after), `sync` (incremental), `status` (read-only).
 - `status` is read-only and always exits 0; missing `node` exits 127 with a hint.

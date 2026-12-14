@@ -1,5 +1,5 @@
 # Assembly layer (D66 - five-part order modeled on the VisiaEngine consumer shape).
-# Binding lanes + examples + install ride this graph later per docs/stage-1-plan.md.
+# Binding lanes + examples + install ride this graph later per docs/plans/_archive/stage-1/PLAN.md.
 
 cmake_minimum_required(VERSION 3.25)   # PolyOrch embed floor (D66; VisiaEngine D39 equivalent)
 

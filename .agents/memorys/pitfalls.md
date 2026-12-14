@@ -385,3 +385,11 @@
 - **Solution**: keep fixture text inside a quoted `USAGE='...'` block (the continuation lines still start with two spaces, so the scraper still matches) and make every stub branch exit or refuse - never `exec "$(command -v pixi)" run "$@"` in a fixture. A stub that cannot reach a real task cannot run one.
 - **Verification**: `bash scripts/check-entry.sh --self-test` completes in under a second; a self-test leg that takes minutes, or any `ps` view showing `scripts/check.sh` under a `--self-test`, means a fixture leaked into execution.
 - **Forbidden**: writing fixture commands at line start; running a stub with the repo root as cwd without a hermetic refuse branch; leaving a long-running child of a self-test unattended.
+
+## PIT-51: a rename batch needs one alternation pass - sequential substring passes cascade (2026-12-14)
+
+- **Symptom**: the 2026-12-14 docs restructure ran a two-rule rewriter (full old path, then bare filename). Four files ended with `docs/reference/docs/reference/state-gap-analysis-2026-12-11.md`: the bare-name pass matched the tail of the path the first pass had just written. `check-doc-refs` caught two of them; the other two sat in files the gate does not scan.
+- **Root cause**: two sequential `str.replace` passes over the same buffer. The output of pass 1 is input to pass 2, so any replacement that CONTAINS another key is rewritten again. Sorting keys by length does not help - the inserted text is new, not a key match.
+- **Solution**: one pass over the original string with an alternation (`re.sub` with a callback over longest-first keys), so a match position is consumed before its replacement is considered. Alternatively replace with placeholder tokens, then expand the placeholders once.
+- **Verification**: after any batch rename, grep for the doubled shape (`docs/X/docs/X`, `plans/plans`, `_archive/_archive`). A second run of the rewriter must report zero changes.
+- **Forbidden**: chained global substring replacements where one replacement value contains another search key; trusting a rewrite because the gate over the scanned subset went green (it left two broken files).

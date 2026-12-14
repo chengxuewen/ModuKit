@@ -14,7 +14,7 @@
 #   MODUKIT_DEBUG_READER_SABOTAGE=1 bash scripts/demo-wave2-reader.sh   # expect RED, exit 1
 #   Observed 2026-10-21: script RED (exit 1, no PASS line) and the check.sh
 #   leg takes its FAIL branch; restored green. Three-row evidence in
-#   docs/wave-2-closeout-plan.md §5.
+#   docs/plans/_archive/wave-2-closeout/PLAN.md §5.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 

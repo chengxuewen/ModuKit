@@ -47,31 +47,31 @@ type = "reference"
 
 [[chapter]]
 title = "VE-Parity Plan"
-source = "docs/ve-parity-plan.md"
+source = "docs/plans/_archive/ve-parity/PLAN.md"
 type = "explanation"
 visibility = "internal"
 
 [[chapter]]
 title = "Agent Host Plan"
-source = "docs/agent-host-parity-plan.md"
+source = "docs/plans/_archive/agent-host-parity/PLAN.md"
 type = "explanation"
 visibility = "internal"
 
 [[chapter]]
 title = "Agent Governance Borrow Plan"
-source = "docs/agent-governance-borrow-plan.md"
+source = "docs/plans/agent-governance-borrow/PLAN.md"
 type = "explanation"
 visibility = "internal"
 
 [[chapter]]
 title = "Onboarding Plan"
-source = "docs/onboarding-plan.md"
+source = "docs/plans/_archive/onboarding/PLAN.md"
 type = "explanation"
 visibility = "internal"
 
 [[chapter]]
 title = "Bundle Unification Plan"
-source = "docs/bundle-unification-plan.md"
+source = "docs/plans/_archive/bundle-unification/PLAN.md"
 type = "explanation"
 visibility = "internal"
 

@@ -250,7 +250,7 @@ def main():
             print("        %s" % tail[-1])
         red += 1
 
-    # Browser-resolution leg (plan of record: docs/mcp-browser-plan.md, W1).
+    # Browser-resolution leg (plan of record: docs/plans/_archive/mcp-browser/PLAN.md, W1).
     # Read-only: a missing/unresolved record is a SKIP-yellow with the setup hint,
     # exactly like a missing npm package above. Never downloads or launches a browser.
     for name, spec in registry.items():

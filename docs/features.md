@@ -36,7 +36,7 @@ the [tutorials](tutorials/README.md).
 | Topic bus v1 (LatestValue, late-join) | `demo stage1` | [module 06](modules/06-topics-and-bus.md) | embed verbs `bus_publish/subscribe/recv/unsubscribe` |
 | Bus v2 mailbox doors (D96) | `demo stage5-n2` | [module 06](modules/06-topics-and-bus.md); ledger section C | v2 host table slots (bundle-side) |
 | Clock v3 + timer bell (D99; no cancel - the kernel releases tokens) | `demo wave2-clock` | [module 03](modules/03-lifecycle-state-machine.md) clock section | v3 host table `timer_schedule/clock_now` |
-| Parent-to-child push (D108/D110, bounded outbox) | wave-3 legs in the gate | [../wave-3-parent-push-plan.md](wave-3-parent-push-plan.md); ledger section D | parent fanout pump |
+| Parent-to-child push (D108/D110, bounded outbox) | wave-3 legs in the gate | [plans/wave-3-parent-push](plans/_archive/wave-3-parent-push/PLAN.md); ledger section D | parent fanout pump |
 
 ## Process wall and transport
 

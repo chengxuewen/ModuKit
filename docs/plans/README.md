@@ -1,0 +1,97 @@
+# docs/plans - rounds of record
+
+> Convention: `.agents/shell/docs-convention.md` (section 1, plans row). One round =
+> one directory = one `PLAN.md`; a hearing that authorized the round lives beside it as
+> `HEARING.md`. Delivered rounds `git mv` into `_archive/` - **never delete**; the plan
+> body is append-only (a revision is a new section plus a change-log line).
+> **This table is the single status source** for the plans tree. Register a round here in
+> the same commit that adds or moves it.
+
+## Active rounds
+
+| Round | Status | Doc | Notes |
+|---|---|---|---|
+| adoption-closeout | active | [PLAN.md](adoption-closeout/PLAN.md) | v12 (2026-12-14): WP1-WP6 executed; open: the Windows naming/scaffold run and the maintainer review of `docs/architecture.md` + the reference state-gap analysis |
+| agent-governance-borrow | active | [PLAN.md](agent-governance-borrow/PLAN.md) | v5: GB-1..GB-13 landed (GB-13 = D117, the OpenDIADS round two); open: GB-2 phase B (needs a maintainer D-word), GB-4/5/6/11/12 trigger-gated |
+| pixi-dualtrack | active (closeout unrecorded) | [PLAN.md](pixi-dualtrack/PLAN.md) | T1 (toolchain escape hatch, `docs/env.md`) and T2 (failure hints in `modukit.sh`/`pixi.sh`) are on disk; T3's reference-profile lesson is not found; the plan carries no closeout line |
+
+## Archived rounds (delivered; kept verbatim)
+
+| Round | Status | Doc | Notes |
+|---|---|---|---|
+| agent-host-parity | complete | [PLAN.md](_archive/agent-host-parity/PLAN.md) | rev 9: H0a-H4 landed, B8 closed 2026-11-04 |
+| agents-engineering | executed | [PLAN.md](_archive/agents-engineering/PLAN.md) | rev 2: all six batches landed 2026-11-10 (hearing #38-43) |
+| bundle-pack | executed | [PLAN.md](_archive/bundle-pack/PLAN.md) | rev 2: executed as WP2 of adoption-closeout on 2026-12-11 (W1-W6) |
+| bundle-unification | executed | [PLAN.md](_archive/bundle-unification/PLAN.md) | rev 5: S0-S5 landed; the one-word guard is armed |
+| kernel-gaps | executed | [PLAN.md](_archive/kernel-gaps/PLAN.md) | rev 2: executed as WP1 on 2026-12-11 (K1-K6) |
+| mcp-browser | as-built | [PLAN.md](_archive/mcp-browser/PLAN.md) | rev 4: W1-W5 landed 2026-11-25 (D112) |
+| onboarding | executed | [PLAN.md](_archive/onboarding/PLAN.md) | rev 6: E1-E7 landed 2026-11-24 |
+| out-layout | executed | [PLAN.md](_archive/out-layout/PLAN.md) | rev 1: all four steps landed 2026-11-11 (P17) |
+| plugin-management | complete | [PLAN.md](_archive/plugin-management/PLAN.md) | rev 8: S1-S4 landed; the B1-B6 example sweep rode rev 8 |
+| stage-1 | record | [PLAN.md](_archive/stage-1/PLAN.md) | resumption outline; Stage-1 closed before the wave-2 volumes |
+| stage-2 | closed | [PLAN.md](_archive/stage-2/PLAN.md) | accepted and closed 2026-10-18 (D82-D88) |
+| stage-3 | complete | [PLAN.md](_archive/stage-3/PLAN.md) | D91, 2026-10-19; the UI tier stays demoted (D89-K2) |
+| stage-4 | closed | [PLAN.md](_archive/stage-4/PLAN.md) | accepted and closed 2026-10-21 (D95) |
+| stage-5 | closed (retired file number) | [PLAN.md](_archive/stage-5/PLAN.md) | the wave-2 ledger under a retired Stage-5 name; volumes closed through D110 |
+| ve-parity | complete | [PLAN.md](_archive/ve-parity/PLAN.md) | rev 19: B0-B8 complete (D109) |
+| wave-2-benchmark | accepted | [PLAN.md](_archive/wave-2-benchmark/PLAN.md) + [HEARING.md](_archive/wave-2-benchmark/HEARING.md) | D104/D105 |
+| wave-2-closeout | adjudicated | [PLAN.md](_archive/wave-2-closeout/PLAN.md) | P1-P5 walked one by one (D98 closeout) |
+| wave-2-debug-reader | landed | [PLAN.md](_archive/wave-2-debug-reader/PLAN.md) | D97 minimal face |
+| wave-2-js | accepted | [PLAN.md](_archive/wave-2-js/PLAN.md) + [HEARING.md](_archive/wave-2-js/HEARING.md) | D102/D103 |
+| wave-2-plugin-door | accepted | [PLAN.md](_archive/wave-2-plugin-door/PLAN.md) + [HEARING.md](_archive/wave-2-plugin-door/HEARING.md) | D106/D107 |
+| wave-2-python | accepted | [PLAN.md](_archive/wave-2-python/PLAN.md) + [HEARING.md](_archive/wave-2-python/HEARING.md) | D100/D101 |
+| wave-2-t1-clock-door | landed | [PLAN.md](_archive/wave-2-t1-clock-door/PLAN.md) + [HEARING.md](_archive/wave-2-t1-clock-door/HEARING.md) | D99: the six-ruling clock hearing sits here; T2's plan links to it |
+| wave-2-t2-clock-crossing | landed | [PLAN.md](_archive/wave-2-t2-clock-crossing/PLAN.md) | D99 T2; hearing in `../wave-2-t1-clock-door/HEARING.md` |
+| wave-3-parent-push | closed | [PLAN.md](_archive/wave-3-parent-push/PLAN.md) + [HEARING.md](_archive/wave-3-parent-push/HEARING.md) | D108 batches + D110 acceptance |
+
+## Adding a round
+
+1. Create `docs/plans/<slug>/PLAN.md` (a slug is short, kebab, and names the round).
+2. Register it in the Active table above **in the same commit**.
+3. A hearing that rules the round is `docs/plans/<slug>/HEARING.md`, never a sibling file.
+4. On delivery, `git mv docs/plans/<slug> docs/plans/_archive/<slug>` and move its row to
+   the Archived table with the closing evidence (the D-number and the date).
+5. Dated analyses are NOT plans: they live under `docs/reference/` (type `audit` in its
+   roster) and never enter this tree.
+
+## Former flat paths (moved 2026-12-14)
+
+Memory records written before 2026-12-14 cite the old flat names on purpose - a D or PIT
+entry is append-only and not rewritten. Resolve them here:
+
+| Old path | New path |
+|---|---|
+| `docs/adoption-closeout-plan.md` | `docs/plans/adoption-closeout/PLAN.md` |
+| `docs/agent-governance-borrow-plan.md` | `docs/plans/agent-governance-borrow/PLAN.md` |
+| `docs/pixi-dualtrack-plan.md` | `docs/plans/pixi-dualtrack/PLAN.md` |
+| `docs/agent-host-parity-plan.md` | `docs/plans/_archive/agent-host-parity/PLAN.md` |
+| `docs/agents-engineering-plan.md` | `docs/plans/_archive/agents-engineering/PLAN.md` |
+| `docs/bundle-pack-plan.md` | `docs/plans/_archive/bundle-pack/PLAN.md` |
+| `docs/bundle-unification-plan.md` | `docs/plans/_archive/bundle-unification/PLAN.md` |
+| `docs/kernel-gaps-plan.md` | `docs/plans/_archive/kernel-gaps/PLAN.md` |
+| `docs/mcp-browser-plan.md` | `docs/plans/_archive/mcp-browser/PLAN.md` |
+| `docs/onboarding-plan.md` | `docs/plans/_archive/onboarding/PLAN.md` |
+| `docs/out-layout-plan.md` | `docs/plans/_archive/out-layout/PLAN.md` |
+| `docs/plugin-management-plan.md` | `docs/plans/_archive/plugin-management/PLAN.md` |
+| `docs/stage-1-plan.md` | `docs/plans/_archive/stage-1/PLAN.md` |
+| `docs/stage-2-plan.md` | `docs/plans/_archive/stage-2/PLAN.md` |
+| `docs/stage-3-plan.md` | `docs/plans/_archive/stage-3/PLAN.md` |
+| `docs/stage-4-plan.md` | `docs/plans/_archive/stage-4/PLAN.md` |
+| `docs/stage-5-plan.md` | `docs/plans/_archive/stage-5/PLAN.md` |
+| `docs/ve-parity-plan.md` | `docs/plans/_archive/ve-parity/PLAN.md` |
+| `docs/wave-2-benchmark-plan.md` | `docs/plans/_archive/wave-2-benchmark/PLAN.md` |
+| `docs/wave-2-benchmark-hearing.md` | `docs/plans/_archive/wave-2-benchmark/HEARING.md` |
+| `docs/wave-2-closeout-plan.md` | `docs/plans/_archive/wave-2-closeout/PLAN.md` |
+| `docs/wave-2-debug-reader-plan.md` | `docs/plans/_archive/wave-2-debug-reader/PLAN.md` |
+| `docs/wave-2-js-volume-plan.md` | `docs/plans/_archive/wave-2-js/PLAN.md` |
+| `docs/wave-2-js-hearing.md` | `docs/plans/_archive/wave-2-js/HEARING.md` |
+| `docs/wave-2-plugin-door-plan.md` | `docs/plans/_archive/wave-2-plugin-door/PLAN.md` |
+| `docs/wave-2-plugin-door-hearing.md` | `docs/plans/_archive/wave-2-plugin-door/HEARING.md` |
+| `docs/wave-2-python-volume-plan.md` | `docs/plans/_archive/wave-2-python/PLAN.md` |
+| `docs/wave-2-python-hearing.md` | `docs/plans/_archive/wave-2-python/HEARING.md` |
+| `docs/wave-2-t1-clock-door-plan.md` | `docs/plans/_archive/wave-2-t1-clock-door/PLAN.md` |
+| `docs/wave-2-clock-hearing.md` | `docs/plans/_archive/wave-2-t1-clock-door/HEARING.md` |
+| `docs/wave-2-t2-clock-crossing-plan.md` | `docs/plans/_archive/wave-2-t2-clock-crossing/PLAN.md` |
+| `docs/wave-3-parent-push-plan.md` | `docs/plans/_archive/wave-3-parent-push/PLAN.md` |
+| `docs/wave-3-parent-push-hearing.md` | `docs/plans/_archive/wave-3-parent-push/HEARING.md` |
+| `docs/state-gap-analysis-2026-12-11.md` | `docs/reference/state-gap-analysis-2026-12-11.md` |

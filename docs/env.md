@@ -312,7 +312,7 @@ and the `.gitignore` treat these as the only writer classes.
   `mcp index` rebuilds `.codegraph` and the serena Rust cache; `mcp sync` is
   incremental for codegraph and a full serena re-index.
 - Browser resolution is a three-rung ladder (D112; plan of record:
-  `docs/mcp-browser-plan.md`): rung 1 runs Playwright's OWN installer for the
+  `docs/plans/_archive/mcp-browser/PLAN.md`): rung 1 runs Playwright's OWN installer for the
   pin's `chromium`, plus `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE` (default
   `ubuntu22.04-x64`, override with `MODUKIT_MCP_PLATFORM_OVERRIDE`) so a host
   the pin dropped still gets the same build (measured on Ubuntu 20.04);
@@ -334,7 +334,7 @@ and the `.gitignore` treat these as the only writer classes.
   it drives the real launcher through a JSON-RPC handshake and one
   `browser_navigate`, asserting a page snapshot.
 - Serena currently enables only the `rust` language server. Python/JS/C++ language
-  servers are a recorded gap in `docs/ve-parity-plan.md` (B1).
+  servers are a recorded gap in `docs/plans/_archive/ve-parity/PLAN.md` (B1).
 - O5: a GUI host inherits the login PATH, where `~/.pixi/bin` may be absent.
   `gate-mcp` warns by default; set `MODUKIT_GATE_MCP_STRICT=1` to red. The fix is a
   user-level symlink (for example `~/.local/bin/pixi`), not a repo change.

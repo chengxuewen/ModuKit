@@ -19,7 +19,7 @@ Write implementation plans for an engineer who has not seen this codebase or thi
 **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
 
 **Save plans to:** `docs/<track>-plan.md` (this repo's convention: one file per
-volume under `docs/`, e.g. `docs/kernel-gaps-plan.md`). User preferences for plan
+volume under `docs/`, e.g. `docs/plans/_archive/kernel-gaps/PLAN.md`). User preferences for plan
 location override this default.
 
 ## Scope Check

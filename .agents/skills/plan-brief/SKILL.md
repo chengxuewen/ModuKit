@@ -44,7 +44,7 @@ description: "Compress one plan document into a browsable brief -- a status card
 ## Input resolution (do this before reading anything)
 
 1. Given a slug, look for `docs/<slug>.md` or `docs/<slug>-plan.md` (this repo
-   keeps plans at `docs/<volume>-plan.md`, e.g. `docs/kernel-gaps-plan.md`).
+   keeps plans at `docs/<volume>-plan.md`, e.g. `docs/plans/_archive/kernel-gaps/PLAN.md`).
 2. Otherwise accept an explicit path from the caller, or the plan named in
    `status.md`.
 3. **Conversation context resolves the target** when there is no usable slug: a

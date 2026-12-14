@@ -25,4 +25,4 @@ pixi run cargo --version   # toolchain smoke
 - `AGENTS.md` — project facts and the command surface.
 - `CONSTRAINTS.md` — anti-gaming rules plus the generated gate list.
 - `docs/architecture.md` + `docs/modules/` — the adjudicated baseline.
-- `docs/ve-parity-plan.md` — the non-functional VE-parity port (B0-B8).
+- `docs/plans/_archive/ve-parity/PLAN.md` — the non-functional VE-parity port (B0-B8).

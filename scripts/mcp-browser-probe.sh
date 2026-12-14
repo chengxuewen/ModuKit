@@ -5,7 +5,7 @@
 # is the one C0-closable evidence that the resolved browser WORKS end to end:
 # it drives the pinned server through the real launcher with a JSON-RPC handshake
 # and one `browser_navigate` call, then asserts the response carries a page
-# snapshot. Plan of record: docs/mcp-browser-plan.md (W5).
+# snapshot. Plan of record: docs/plans/_archive/mcp-browser/PLAN.md (W5).
 #
 # Usage: bash scripts/mcp-browser-probe.sh [url]     (default: about:blank)
 # Exit:  0 = the browser opened the page; 1 = no usable browser / no snapshot.

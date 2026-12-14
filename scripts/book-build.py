@@ -41,7 +41,7 @@ def first_heading(path: str) -> str:
     return os.path.splitext(os.path.basename(path))[0]
 
 
-INTERNAL_PREFIXES = ("docs/stage-", "docs/wave-", "docs/ve-parity-plan.md")
+INTERNAL_PREFIXES = ("docs/stage-", "docs/wave-", "docs/plans/_archive/ve-parity/PLAN.md")
 
 
 def doc_files() -> list[str]:

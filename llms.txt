@@ -11,10 +11,10 @@
 - [capability ledger](docs/capability-ledger.md) — embed/bundle verb map
 - [tutorials](docs/tutorials/README.md) — hands-on paths: first run, first bundle per band, embedding
 - [feature gallery](docs/features.md) — every capability: where it runs and how to use it per band
-- [state & gap analysis](docs/state-gap-analysis-2026-12-11.md) — snapshot: as-built, gaps, donor comparison, onboarding and refactor playbook
-- [VE-parity plan](docs/ve-parity-plan.md) — non-functional port, B0-B8
-- [agent host plan](docs/agent-host-parity-plan.md) — host links, skill surface
-- [agent governance plan](docs/agent-governance-borrow-plan.md) — borrowed governance practices
+- [state & gap analysis](docs/reference/state-gap-analysis-2026-12-11.md) — snapshot: as-built, gaps, donor comparison, onboarding and refactor playbook
+- [VE-parity plan](docs/plans/_archive/ve-parity/PLAN.md) — non-functional port, B0-B8
+- [agent host plan](docs/plans/_archive/agent-host-parity/PLAN.md) — host links, skill surface
+- [agent governance plan](docs/plans/agent-governance-borrow/PLAN.md) — borrowed governance practices
 - [reference roster](docs/reference/README.md) — external project profiles
 - [environment guide](docs/env.md) — pixi, tasks, MCP lifecycle
 - [rustdoc reference](target/doc/modukit_core/index.html) — generated API documentation (pixi run docs-gen)

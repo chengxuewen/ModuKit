@@ -154,7 +154,7 @@ code).
 ## Adoption ledger (VE-parity, D109, 2026-10-29)
 
 > Skeleton created in B0; rows are filled by the batch that copies the file.
-> The plan of record is `docs/ve-parity-plan.md`.
+> The plan of record is `docs/plans/_archive/ve-parity/PLAN.md`.
 
 ### Adopted surface
 
