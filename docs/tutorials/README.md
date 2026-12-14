@@ -43,6 +43,10 @@ today - `pixi.toml` declares linux-64/win-64 only.
    Python, JS hosts on the same verb walk.
 6. [Script bundles](06-script-bundles.md) - the Python/JS bundle door and
    the four hidden contracts.
+7. [Wrap your library](07-wrap-your-library.md) - an existing C library
+   (cJSON) and a stdlib Python module as bundles, with pinned notices.
+8. [Compose and rehearse](08-compose-and-rehearse.md) - the two-bundle
+   dependency order and the clean-clone rehearsal checklist.
 
 ## Where to go next
 

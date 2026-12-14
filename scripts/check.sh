@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# D50 local check gate: fast legs + FIFTEEN demo legs (newest leg fifteen:
-# demo-cli, WP4 scaffolding + doctor; leg fourteen = wave2-config, K4/K5
-# config landing; leg thirteen = wave2-bundle-js, D106 batch 3)
+# D50 local check gate: fast legs + EIGHTEEN demo legs (newest leg eighteen:
+# demo-two-bundle, WP6 composition; leg seventeen = demo-wrap-py, WP6 Slice B;
+# leg sixteen = demo-wrap-c, WP6 Slice A; leg fifteen = demo-cli, WP4)
 # + ctest per-name census +
 # lane-table + wire-parity + loud cargo-deny + commit-shape + doc-liveness (D104/D106 named);
 # each leg skips cleanly when its target is absent. CI at the revival trigger runs
@@ -52,6 +52,9 @@ demo-wave2-bundle-py
 demo-wave2-bundle-js
 demo-wave2-config
 demo-cli
+demo-wrap-c
+demo-wrap-py
+demo-two-bundle
 cargo-deny
 ctest-stage4
 cmake-smoke
@@ -320,6 +323,34 @@ if [ -f scripts/demo-cli.sh ]; then
   elif echo "$dcli" | grep -q "demo-cli: SKIP"; then note "skip demo-cli (instrument absent)";
   else note "FAIL demo-cli (gate did not print PASS)"; status=1; fi
 else note "skip demo-cli (no script)"; fi
+# leg: demo-wrap-c (WP6 Slice A, §14.1): an existing C library (cJSON, MIT,
+# pinned) wrapped as a bundle - out-of-tree build, pack, verify, install, and
+# the library's real output through service_call; the byte-tamper lever is
+# replayed inline. Builds its own package prefix (order-independent).
+if [ -f scripts/demo-wrap-c.sh ]; then
+  dwc=$(bash scripts/demo-wrap-c.sh 2>/dev/null)
+  if echo "$dwc" | grep -q "demo-wrap-c: PASS"; then note "ok demo-wrap-c";
+  elif echo "$dwc" | grep -q "demo-wrap-c: SKIP"; then note "skip demo-wrap-c (instrument absent)";
+  else note "FAIL demo-wrap-c (gate did not print PASS)"; status=1; fi
+else note "skip demo-wrap-c (no script)"; fi
+# leg: demo-wrap-py (WP6 Slice B, §14.2): a pure-stdlib Python module wrapped
+# as a script bundle - the embed-sup driver proves the module's real output
+# over the wire, and the bogus-runner lever is replayed inline.
+if [ -f scripts/demo-wrap-py.sh ]; then
+  dwp=$(bash scripts/demo-wrap-py.sh 2>/dev/null)
+  if echo "$dwp" | grep -q "demo-wrap-py: PASS"; then note "ok demo-wrap-py";
+  elif echo "$dwp" | grep -q "demo-wrap-py: SKIP"; then note "skip demo-wrap-py (instrument absent)";
+  else note "FAIL demo-wrap-py (gate did not print PASS)"; status=1; fi
+else note "skip demo-wrap-py (no script)"; fi
+# leg: demo-two-bundle (WP6 Slice C, §14.3): the Slice A provider + a C
+# consumer that requires it - install-consumer-first order proof, the waiting
+# refusal, and the provider-omitted lever replayed inline.
+if [ -f scripts/demo-two-bundle.sh ]; then
+  dtb=$(bash scripts/demo-two-bundle.sh 2>/dev/null)
+  if echo "$dtb" | grep -q "demo-two-bundle: PASS"; then note "ok demo-two-bundle";
+  elif echo "$dtb" | grep -q "demo-two-bundle: SKIP"; then note "skip demo-two-bundle (instrument absent)";
+  else note "FAIL demo-two-bundle (gate did not print PASS)"; status=1; fi
+else note "skip demo-two-bundle (no script)"; fi
 # leg: cargo-deny (wave-2 benchmark plan T3.4): license+bans audit against
 # deny.toml. Tool present -> run it; absent (this offline box cannot install
 # it) -> loud skip, never a silent one.
@@ -374,7 +405,8 @@ if [ -d build/presets/demo ] && command -v pixi >/dev/null 2>&1; then
               twin-demo-wave2-clock twin-demo-wave2-py twin-demo-wave2-py-sup \
               twin-demo-wave2-js twin-demo-wave2-js-sup \
               twin-demo-wave2-bundle-py twin-demo-wave2-bundle-js \
-              twin-demo-wave2-config twin-demo-cli; do
+              twin-demo-wave2-config twin-demo-cli twin-demo-wrap-c \
+              twin-demo-wrap-py twin-demo-two-bundle; do
       grep -Eq "Test +#[0-9]+: ${_t}( |$)" build/ctest-census.log \
         || census_missing="${census_missing} ${_t}"
     done

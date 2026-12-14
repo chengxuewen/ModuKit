@@ -11,6 +11,12 @@ plan-brief, writing-plans and executing-plans additionally carry a mechanism
 from obra/superpowers (MIT, Jesse Vincent). Per-file provenance (source pin and
 license) is recorded in each SKILL.md frontmatter.
 
+This product also includes cJSON 1.7.18 (https://github.com/DaveGamble/cJSON),
+Copyright (c) 2009-2017 Dave Gamble and cJSON contributors, licensed under
+MIT. The vendored sources (cJSON.c / cJSON.h / LICENSE, tag v1.7.18) live in
+examples/wrap-c-library/third_party/cjson/; the pin, tarball checksum and
+file hashes are recorded in examples/wrap-c-library/NOTICE.
+
 The per-file ledger (source, destination, mode, batch) lives in
 docs/reference/visiaengine.md. Files marked "verbatim" retain their
 original structure; files marked "adapt" were modified for ModuKit.

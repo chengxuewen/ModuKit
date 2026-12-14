@@ -1,5 +1,44 @@
 # ModuKit — History Archive
 
+## 2026-12-14 - adoption closeout WP6 EXECUTED (Slices A -> D, adoption proof)
+
+- Slice A: `examples/wrap-c-library/` vendors cJSON 1.7.18 (MIT; tag, tarball
+  sha256 `3aa8068...` and file hashes in its `NOTICE`, root `NOTICE` updated;
+  the library's own CMakeLists is NOT vendored). `src/bundle.c` is a thin
+  adapter: one service "summarize" that really parses and walks the JSON;
+  out-of-tree `find_package(ModuKit)` build + pack adapter; `wrap-c-host`
+  asserts the exact library output `{"keys":3,"sum":6}`.
+- Slice B: `examples/wrap-py-app/` wraps a pure-stdlib module (`app.py`,
+  json normalize/key-count) behind `bundle.py` and a copied runtime skin;
+  the manifest ships as `.in` and the leg renders the absolute runner. The
+  embed-sup driver (generated ctypes floor) proves both methods over the
+  wire.
+- Slice C: `examples/two-bundle-app/` reuses the Slice A sources as the
+  provider and adds a C consumer whose manifest carries
+  `[[requires]] service = wrap-cjson` (wait policy). Order proof: install
+  consumer first -> resolve refused, parks RESOLVED -> manual start refused
+  -> provider install/start -> consumer ACTIVE on the provider start RETURN
+  (WP1 verb-tail). Recorded deviation: the embed `modukit_service_call` door
+  addresses the TOP-RANKED proxy only (documented decision), so the consumer's
+  registration is proven through `find_services` and the wire call targets the
+  top-ranked provider.
+- Three legs `demo-wrap-c`, `demo-wrap-py`, `demo-two-bundle`: each builds its
+  own package prefix, replayed inline red lever (tampered artifact byte /
+  bogus runner / omitted provider), registered in `--list` (43 -> 46 gates),
+  check.sh blocks, ctest twins and the per-name census. External levers
+  (`DEMO_*_SABOTAGE=1`) observed red.
+- Slice D: tutorials 07 (wrap your library) and 08 (compose and rehearse),
+  tutorials README rows; `book/toc.toml`'s Tutorials group is
+  `glob = "docs/tutorials/*.md"` so no row edit was needed (recorded in
+  §14.7). `scripts/rehearsal-adoption.sh` is the non-fast-gate checklist;
+  its run on this tree (rev b8a4ab0 + working tree):
+  `REHEARSAL PASS (ok=8 skip=0)` - stage1, stage4-m1/m2, wave2-py, demo-cli,
+  demo-wrap-c, demo-wrap-py, demo-two-bundle.
+- Gates: full check.sh green unsandboxed (`all green ok=22 skip=2 fail=0`),
+  workspace clippy/fmt, lane-table (4 exceptions), i18n+vocab, doc-refs (299),
+  gate-docs, numbering, promises, agents sync/check. Not claimed: Windows
+  runs (naming/scaffold) - no box.
+
 ## 2026-12-11 - adoption closeout WP4 EXECUTED (Q1 -> Q6, scaffolding + doctor)
 
 - CLI home settled as §13.1 wrote it: `crates/modukit-cli`, `[[bin]] name =

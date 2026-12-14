@@ -1,12 +1,13 @@
 # Adoption closeout program - plan of record
 
-> STATUS: PLAN OF RECORD v11, 2026-12-11. Panel review, re-panel, the seven
+> STATUS: PLAN OF RECORD v12, 2026-12-14. Panel review, re-panel, the seven
 > one-by-one rulings, per-WP implementation detail and the final panel are
 > complete; findings H1/M1-M3/L1-L3 are folded. WP5 was executed on 2026-12-11;
 > **WP1 followed the same day (K2 -> K1 -> K3 -> K4 -> K5 -> K6), then WP2
-> (W1-W6), then WP3 (P1-P4), then WP4 (Q1-Q6)** - see §10.4 for WP1's ticked
-> acceptance ledger, the `bundle-pack-plan.md` header for WP2's execution note,
-> §12.5 for WP3's and §13.7 for WP4's.
+> (W1-W6), then WP3 (P1-P4), then WP4 (Q1-Q6), then WP6 (Slices A-D) on
+> 2026-12-14** - see §10.4 for WP1's ticked acceptance ledger, the
+> `bundle-pack-plan.md` header for WP2's execution note, §12.5 for WP3's,
+> §13.7 for WP4's and §14.7 for WP6's.
 > Companion snapshot: `docs/state-gap-analysis-2026-12-11.md`.
 
 ## 0. Why this program
@@ -566,11 +567,13 @@ or package surface changes.
 - The installed CLI has no repository access: both runtime skins are embedded
   at build time, so `new py/js` writes them without reading `bindings/`.
 
-## 14. WP6 implementation detail
+## 14. WP6 implementation detail (EXECUTED 2026-12-14)
 
 The adoption proof: wrap an existing C library, prove the Python script path,
 compose a two-bundle application, write the tutorials, and rehearse from a clean
 clone. Depends on WP1 (wait semantics), WP2 (pack), WP3 (package), WP4 (CLI).
+The library picked for Slice A is cJSON 1.7.18 (MIT); the Python proof wraps a
+pure-stdlib module (`json` normalization).
 
 ### 14.1 Slice A - wrap an existing C library
 
@@ -639,16 +642,16 @@ Examples, tutorials and one rehearsal script are additive; revert removes them.
 No runtime, package or kernel surface changes. The vendored library's `NOTICE`
 line goes with the same commit.
 
-### 14.7 Acceptance checklist
+### 14.7 Acceptance checklist (ticked 2026-12-14)
 
-- [ ] The wrapped C library builds, packs, installs, and its service returns the library's real output.
-- [ ] The Python script bundle runs through the wire and answers a service call.
-- [ ] Two-bundle order proof: consumer `Resolved` first, `ACTIVE` on the provider start return, manual start refused while waiting.
-- [ ] The sabotage levers for wrap-c, wrap-py and two-bundle all redden.
-- [ ] The three new legs are registered in `--list` and CONSTRAINTS.
-- [ ] Tutorial 07/08 commands match the legs; the book builds; the tutorials README and toc list both chapters.
-- [ ] The rehearsal script runs the legs in order on a clean clone and its log is recorded.
-- [ ] `NOTICE` carries the vendored library's license and pin.
+- [x] The wrapped C library builds, packs, installs, and its service returns the library's real output - cJSON 1.7.18 in `examples/wrap-c-library/`; `demo-wrap-c` asserts `{"keys":3,"sum":6}`.
+- [x] The Python script bundle runs through the wire and answers a service call - `examples/wrap-py-app/` on the embed-sup rung; `demo-wrap-py` asserts the stdlib-normalized JSON.
+- [x] Two-bundle order proof: consumer `Resolved` first, `ACTIVE` on the provider start return, manual start refused while waiting - `examples/two-bundle-app/`; `demo-two-bundle`.
+- [x] The sabotage levers for wrap-c, wrap-py and two-bundle all redden - tampered artifact byte, bogus runner, omitted provider; each replayed inline every run and observed externally.
+- [x] The three new legs are registered in `--list` and CONSTRAINTS - plus check.sh leg blocks, ctest twins and the per-name census.
+- [x] Tutorial 07/08 commands match the legs; the book builds; the tutorials README and toc list both chapters - the toc's Tutorials group is `glob = "docs/tutorials/*.md"`, so the new files enter automatically (no row edit needed).
+- [x] The rehearsal script runs the legs in order on a clean clone and its log is recorded - `scripts/rehearsal-adoption.sh` (not a fast-gate leg); its run is recorded in `history-archive.md`.
+- [x] `NOTICE` carries the vendored library's license and pin - root NOTICE paragraph + `examples/wrap-c-library/NOTICE` (tag, tarball sha256, file hashes).
 
 ### 14.8 Risks
 
