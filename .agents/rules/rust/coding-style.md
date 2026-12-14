@@ -153,8 +153,8 @@ See skill: `rust-patterns` for comprehensive Rust idioms and patterns.
 ## Runnable Check
 
 ```bash
-# Verify: no unwrap() misuse
-grep -rn "unwrap()" --include="*.rs" crates/ | grep -v "test" | grep -v "// OK" | head -5
+# Verify: no unwrap() misuse - the canonical check block lives in
+# `.agents/rules/common/performance.md` (one copy, mounted by both packs).
 # Verify: clippy passes
 pixi run cargo clippy --workspace --all-targets -- -D warnings
 ```

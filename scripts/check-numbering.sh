@@ -78,6 +78,30 @@ if [ "${hw:-}" != "$max" ]; then
   fail=1
 fi
 
+# PIT/C high-water (repo-audit 2026-12-14, F1): the same "re-sync at every
+# mint" rule covers PIT and C, and prose drifted (PIT-48 claimed, PIT-49
+# minted) because only D was guarded. Compare the triple against the two
+# ledgers; a missing ledger file skips loudly (self-test temp trees).
+pit_file="$ROOT/.agents/memorys/pitfalls.md"
+conv_file="$ROOT/.agents/memorys/conventions.md"
+if [ -f "$pit_file" ] && [ -f "$conv_file" ]; then
+  hw_line=$(grep -oE 'high-water today D[0-9]+/C[0-9]+/PIT-[0-9]+' "$ROOT/AGENTS.md" | head -1)
+  hw_c=$(printf '%s' "$hw_line" | sed -nE 's#.*/C([0-9]+)/PIT-[0-9]+#\1#p')
+  hw_pit=$(printf '%s' "$hw_line" | sed -nE 's#.*/PIT-([0-9]+)#\1#p')
+  pit_max=$(grep -oE '^## PIT-[0-9]+' "$pit_file" | grep -oE '[0-9]+' | sort -n | tail -1)
+  c_max=$(grep -oE '^## C[0-9]+' "$conv_file" | grep -oE '[0-9]+' | sort -n | tail -1)
+  if [ "${hw_pit:-}" != "${pit_max:-}" ]; then
+    echo "NUMBERING ✗ AGENTS.md: high-water PIT-${hw_pit:-?} != PIT-${pit_max:-?} (pitfalls.md)"
+    fail=1
+  fi
+  if [ "${hw_c:-}" != "${c_max:-}" ]; then
+    echo "NUMBERING ✗ AGENTS.md: high-water C${hw_c:-?} != C${c_max:-?} (conventions.md)"
+    fail=1
+  fi
+else
+  echo "NUMBERING - skip PIT/C high-water (ledger files absent under $ROOT)"
+fi
+
 if ! grep -qE "^\| D$max \|" "$ROOT/docs/architecture.md"; then
   echo "NUMBERING ✗ docs/architecture.md: section 11 has no D$max row"
   fail=1
@@ -89,7 +113,9 @@ fi
 # that nothing checked. Guard the exact classes that drifted.
 check_no_frozen_counts() {
   local f="$1" hits
-  hits=$(grep -nE '[0-9]+ book chapters|[0-9]+ demo legs|[0-9]+ skills / [0-9]+ rules' "$f" 2>/dev/null || true)
+  # Spelled-out counts count too (2026-12-14 audit F2: "EIGHTEEN demo legs"
+  # slipped past a digit-only pattern while 19 legs ran).
+  hits=$(grep -niE '[0-9]+ (book chapters|demo legs|skills / [0-9]+ rules)|(thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty) (book chapters|demo legs)' "$f" 2>/dev/null || true)
   if [ -n "$hits" ]; then
     printf 'NUMBERING \u2717 %s: frozen volatile count (link the live source instead):\n%s\n' "$f" "$hits"
     fail=1
