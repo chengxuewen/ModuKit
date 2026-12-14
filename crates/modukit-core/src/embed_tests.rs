@@ -254,6 +254,110 @@ fn service_call_addresses_each_live_service_by_id() {
     }
 }
 
+/// D114: the response room follows the CALLER's buffer, not a kernel-side
+/// 128-byte ceiling. Before D114 the kernel sized the bundle's output buffer
+/// as `max(input, 64) + 64`, so a provider answering more than 128 bytes to
+/// a small request failed with SERVICE_CALL_FAILED even when the host had
+/// offered a large enough buffer.
+#[test]
+fn service_call_answer_fits_the_callers_response_buffer() {
+    unsafe extern "C" fn fill(
+        _method: *const c_char,
+        _input: *const u8,
+        _input_len: usize,
+        output: *mut u8,
+        output_cap: usize,
+    ) -> i32 {
+        const WANTED: usize = 300;
+        if output_cap < WANTED {
+            return -101; /* needing more is a negative, never a truncation */
+        }
+        // SAFETY: `output` is kernel-owned with `output_cap` writable bytes.
+        unsafe { std::ptr::write_bytes(output, b'x', WANTED) };
+        WANTED as i32
+    }
+
+    let _serial = ambient_lock();
+    let sid = test_id();
+    let rid = {
+        let kernel = ambient();
+        let registry = kernel.0.registry();
+        let mut props = crate::registry::Properties::new();
+        props.insert(
+            "service.id",
+            crate::registry::PropertyValue::Str(sid.clone()),
+        );
+        registry
+            .register(
+                std::sync::Arc::new(NativeService::new(
+                    crate::identity::ServiceId::new(sid.clone()),
+                    fill,
+                )),
+                props,
+            )
+            .unwrap()
+    };
+
+    let mut out = [0u8; 512];
+    let got = modukit_service_call(
+        c(&sid).as_ptr(),
+        c("fill").as_ptr(),
+        std::ptr::null(),
+        0,
+        out.as_mut_ptr(),
+        out.len(),
+    );
+    assert_eq!(got, 300, "a 300-byte answer fits a 512-byte buffer");
+    assert!(out[..300].iter().all(|&b| b == b'x'));
+
+    // The cap discipline is unchanged: too small a buffer fails, never truncates.
+    let mut small = [0u8; 64];
+    assert_eq!(
+        modukit_service_call(
+            c(&sid).as_ptr(),
+            c("fill").as_ptr(),
+            std::ptr::null(),
+            0,
+            small.as_mut_ptr(),
+            small.len(),
+        ),
+        -25,
+        "a provider needing more than the cap fails the call"
+    );
+
+    ambient().0.registry().unregister(rid).unwrap();
+}
+
+#[test]
+fn event_fd_turns_readable_when_the_ring_gains_an_event() {
+    #[cfg(unix)]
+    {
+        use std::io::Read as _;
+        let _serial = ambient_lock();
+        let fd = modukit_event_fd();
+        assert!(fd >= 0, "the notify descriptor is available");
+        assert_eq!(modukit_event_fd(), fd, "repeated calls answer the same fd");
+        // The descriptor is kernel-owned: wrap it without taking ownership so
+        // the test never closes it.
+        let mut stream = std::mem::ManuallyDrop::new(unsafe {
+            <std::os::unix::net::UnixStream as std::os::fd::FromRawFd>::from_raw_fd(fd)
+        });
+        stream
+            .set_nonblocking(true)
+            .expect("set the test-side non-blocking flag");
+        let mut buf = [0u8; 64];
+        while stream.read(&mut buf).is_ok() {}
+        let before = stream.read(&mut buf);
+        assert!(before.is_err(), "idle ring must not signal readiness");
+        ambient()
+            .0
+            .obs
+            .emit(ObsEvent::Marker("event-fd test".to_string()));
+        let n = stream.read(&mut buf).expect("emit poked the descriptor");
+        assert_eq!(n, 1, "one byte per emit");
+    }
+}
+
 #[test]
 fn bus_round_trip_probe_cap_discipline_and_release() {
     let _serial = ambient_lock();

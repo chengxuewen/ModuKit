@@ -16,6 +16,11 @@ Read-only, side-effect-free; events are trust-tier filtered (D2 table) — a ven
 sees the cockpit's full wiring. **Constitutional rule: if a tool wants data that these three
 services and ordinary bus APIs cannot give, the tool is wrong, not the kernel.**
 
+**Wake-up without polling (D115 ruling 3):** the embed face's `modukit_event_fd` returns a
+readable descriptor that the kernel pokes once per emit; the host waits on it, then drains
+`EventStream.tail` with the resumable cursor. The descriptor carries no payload and is
+kernel-owned (never close it); a full descriptor simply means "events pending".
+
 ## 2. `ModuleLoaded` event (year 1, one enum variant)
 
 `{bundle id, artifact path, load base, symbol hint}` — the cheap trigger that lets native

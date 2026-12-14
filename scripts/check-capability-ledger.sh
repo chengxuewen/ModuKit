@@ -113,6 +113,20 @@ done < "$tmp/host3.txt"
 if [ "$missing" -eq 0 ]; then
   echo "check-capability-ledger: ok ($(wc -l < "$tmp/host3.txt") rows cover HOST3_ABI_FIELDS)"
 fi
+# Section F (D115 ruling 1): every HOST4_ABI_FIELDS entry needs a ledger row.
+sed -n '/^pub const HOST4_ABI_FIELDS:/,/^\];/p' "$MIRROR" \
+  | grep -oE '"[a-z_][a-z0-9_]+"' | tr -d '"' | sort > "$tmp/host4.txt"
+if [ ! -s "$tmp/host4.txt" ]; then
+  echo "check-capability-ledger: RED (HOST4_ABI_FIELDS extraction empty - anchor drift?)"
+  exit 1
+fi
+while IFS= read -r field; do
+  grep -qxF "$field" "$tmp/rows.txt" || { echo "check-capability-ledger: RED (HostAbiV4 row missing: $field)"; missing=1; }
+done < "$tmp/host4.txt"
+
+if [ "$missing" -eq 0 ]; then
+  echo "check-capability-ledger: ok ($(wc -l < "$tmp/host4.txt") rows cover HOST4_ABI_FIELDS)"
+fi
 # Section E (wave-2 bundle door batch 1, D106 plan T1.4): every E-table row
 # mirrors a "NAME = value" constant line in contracts/modukit_wire.h - row
 # name AND decimal value pinned, checked BOTH directions (a row without its

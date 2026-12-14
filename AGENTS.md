@@ -4,14 +4,14 @@
 
 ## OVERVIEW
 
-ModuKit — modular plugin host framework & polyglot extension toolkit (Rust core, C ABI as the only cross-language exit). **Stages 1-3 are CLOSED** (D88/D91; the UI-composition tier stays demoted until a real beachhead demand, D89-K2); **STAGE-4 INFRA volume: C/C++ bindings line shipped M1+M2** 2026-10-20, ruled in as D93/D94 (M3 service-call door landed 2026-10-21), volume ACCEPTED AND CLOSED 2026-10-21 (D95); wave-2: v2 bus LANDED (D96) + debug-reader minimal face LANDED (D97) + closeout LANDED (D98: reader gate leg, cold-census coverage - core debt cleared) + CLOCK HEARING DRAWN (D99, T1+T2 LANDED 2026-10-22) + PYTHON VOLUME ACCEPTED (D100/D101, 2026-10-23; pinned coverage boundary) + JS VOLUME ACCEPTED (D102/D103; napi bridge, tri-language fidelity; eleven-leg gate) + BENCHMARK VOLUME ACCEPTED (D104/D105; debts plan §7) + PLUGIN-DOOR HEARING DRAWN (D106 2026-10-23: wire-native C,A,A,A; plan armed) + PLUGIN-DOOR VOLUME ACCEPTED (D107 2026-10-27) + PARENT-PUSH ACCEPTED (D108/D110 2026-11-03: general wall hook, bounded outbox, HOST PUSH proven) + VE-PARITY B0-B8 COMPLETE (D109; host plan rev 9, ve-parity plan rev 17; counts not frozen here - live sources: `ls -d .agents/skills/*/`, `.agents/rules/{common,rust}/*.md`). Working code: `crates/modukit-core / -runtime / -transport / -codegen / -js` + `bindings/cpp` + `bindings/py` + `bindings/js` + contracts C originals (test totals volatile — live in the plans of record; v1 surfaces frozen STABLE per D87). Design baseline whitepaper v1.0 + adjudicated architecture (`docs/architecture.md` + `docs/modules/00-11`); decision ledger `.agents/memorys/decisions.md` at D1-D113 (D53 reserved), index architecture.md §11. **Terminology (D111, 2026-11-25): the managed unit is ONE word - `bundle`** (`plugin` retires from user-facing vocabulary; <!-- vocab:plugin:allow D111 names the ruling --> `service` unchanged; `module` quarantined to docs/language units); unification waves in docs/bundle-unification-plan.md. Kernel v0 parked outside repo.
+ModuKit — modular plugin host framework & polyglot extension toolkit (Rust core, C ABI as the only cross-language exit). **Stages 1-3 are CLOSED** (D88/D91; the UI-composition tier stays demoted until a real beachhead demand, D89-K2); **STAGE-4 INFRA volume: C/C++ bindings line shipped M1+M2** 2026-10-20, ruled in as D93/D94 (M3 service-call door landed 2026-10-21), volume ACCEPTED AND CLOSED 2026-10-21 (D95); wave-2: v2 bus LANDED (D96) + debug-reader minimal face LANDED (D97) + closeout LANDED (D98: reader gate leg, cold-census coverage - core debt cleared) + CLOCK HEARING DRAWN (D99, T1+T2 LANDED 2026-10-22) + PYTHON VOLUME ACCEPTED (D100/D101, 2026-10-23; pinned coverage boundary) + JS VOLUME ACCEPTED (D102/D103; napi bridge, tri-language fidelity; eleven-leg gate) + BENCHMARK VOLUME ACCEPTED (D104/D105; debts plan §7) + PLUGIN-DOOR HEARING DRAWN (D106 2026-10-23: wire-native C,A,A,A; plan armed) + PLUGIN-DOOR VOLUME ACCEPTED (D107 2026-10-27) + PARENT-PUSH ACCEPTED (D108/D110 2026-11-03: general wall hook, bounded outbox, HOST PUSH proven) + VE-PARITY B0-B8 COMPLETE (D109; host plan rev 9, ve-parity plan rev 17; counts not frozen here - live sources: `ls -d .agents/skills/*/`, `.agents/rules/{common,rust}/*.md`). Working code: `crates/modukit-core / -runtime / -transport / -codegen / -js` + `bindings/cpp` + `bindings/py` + `bindings/js` + contracts C originals (test totals volatile — live in the plans of record; v1 surfaces frozen STABLE per D87). Design baseline whitepaper v1.0 + adjudicated architecture (`docs/architecture.md` + `docs/modules/00-11`); decision ledger `.agents/memorys/decisions.md` at D1-D115 (D53 reserved), index architecture.md §11. **Terminology (D111, 2026-11-25): the managed unit is ONE word - `bundle`** (`plugin` retires from user-facing vocabulary; <!-- vocab:plugin:allow D111 names the ruling --> `service` unchanged; `module` quarantined to docs/language units); unification waves in docs/bundle-unification-plan.md. Kernel v0 parked outside repo.
 
 ## STRUCTURE
 
 ```text
 ├── README.md / SKILL.md      # front door / skills registry
 ├── docs/whitepaper.md        # v1.0 canon - crate names §2.3, roadmap §8 (superseded by §9/§10/§12)
-├── docs/architecture.md      # adjudicated baseline (§9 deltas, §11 decision index D1-D113, §12 roadmap (amended at D95 2026-10-21))
+├── docs/architecture.md      # adjudicated baseline (§9 deltas, §11 decision index D1-D115, §12 roadmap (amended at D95 2026-10-21))
 ├── docs/modules/             # 00-11 deep dives (placement, service model, lifecycle, codegen,
 │                             #   manifest, bus, transport, walkthrough, record, observability, media base)
 ├── docs/stage-{1,2,3,4}-plan.md # PLANS OF RECORD: S1-S3 closed, S4 = INFRA volume (D93/D95: M1-M3 landed, ACCEPTED)
@@ -31,7 +31,7 @@ ModuKit — modular plugin host framework & polyglot extension toolkit (Rust cor
 ├── crates/modukit-js/        # napi bridge crate (D102/D103; node-side proofs)
 ├── crates/modukit-bundle/    # pack/install/uninstall/verify CLI (WP2); -bundle-identity = build.rs helper
 ├── contracts/                # .proto ledger + checked-in fdsets (regen-diff gated) + embed.h/plugin.h C
-│                             #   originals, HostEmbedV1 24 verbs (sup service-call door, M3), three-way parity-gated (D93/D94)
+│                             #   originals, 26 embed verbs (v4 runtime-context door, D115), three-way parity-gated (D93/D94)
 ├── examples/ test-bundles/   # demo shelf / fixture crates, language bands on disk
 │                             #   (examples rs/cpp/py/js; test-bundles rs+cpp bands, rs 2026-10-23);
 │                             #   plugins/ = reserved, NOT created
@@ -54,9 +54,9 @@ ModuKit — modular plugin host framework & polyglot extension toolkit (Rust cor
 | Task | Location | Notes |
 |---|---|---|
 | What ModuKit is / naming authority | `docs/whitepaper.md` | §2.3 canonical; §8 roadmap superseded by architecture §12 |
-| Current architecture + deltas | `docs/architecture.md` + `docs/modules/` | §11 = decision index D1-D113; §9 = whitepaper deltas; §12 = roadmap |
+| Current architecture + deltas | `docs/architecture.md` + `docs/modules/` | §11 = decision index D1-D115; §9 = whitepaper deltas; §12 = roadmap |
 | What stage are we in, what's next | `.agents/memorys/status.md` | loaded every turn; plans of record in docs/stage-*.md |
-| Which embed/plugin verbs exist (capability map) | `docs/capability-ledger.md` + `contracts/modukit_embed.h` | 24 verbs = EMBED_VERBS; parity + ledger legs in check.sh (D93/D94) |
+| Which embed/plugin verbs exist (capability map) | `docs/capability-ledger.md` + `contracts/modukit_embed.h` | 26 verbs = EMBED_VERBS; parity + ledger legs in check.sh (D93/D94) |
 | Which skills exist / when they fire | `SKILL.md` | registry incl. inoperative flags |
 | Conventions & gates | `.agents/memorys/conventions.md` | C0 executable-checks, C1 English, C2 branch/pin, C3 commit-shape |
 | v1 frozen surface (what may NOT break) | architecture §11 D87 row + `docs/stage-2-plan.md` §9 | amendment policy = D83 (tail-add by record, break by hearing) |
@@ -73,7 +73,7 @@ ModuKit — modular plugin host framework & polyglot extension toolkit (Rust cor
 
 - **C1**: all artifacts English; chat follows user. (CJK scan is the canonical block below — keep it synced with conventions.md verbatim.)
 - **C0**: every constraint carries a runnable check, observed red once before trusted.
-- Memory: `C{n}` / `D{n}` / five-part `PIT-{n}`; high-water today D113/C6/PIT-48; the prose re-sync at every mint covers high-water AND index ranges (doc-audit 2026-10-23 fixed three missed sites); numbering gate in status.md guards bounds.
+- Memory: `C{n}` / `D{n}` / five-part `PIT-{n}`; high-water today D115/C6/PIT-48; the prose re-sync at every mint covers high-water AND index ranges (doc-audit 2026-10-23 fixed three missed sites); numbering gate in status.md guards bounds.
 - **C2**: ModuKit lands on master; PolyOrch edits on dev-modukit, tests blessed on main; pin = fresh dev-modukit tip via standalone bumps.
 - **C3**: commit subject ≤60 (`type(scope): doing`), body = wrapped ` - ` bullets ≤100, ONE physical line per bullet (machine leg in check.sh; continuation lines are the recurring self-violation this leg caught x5).
 - `Cargo.lock` commits with `Cargo.toml`.
@@ -238,9 +238,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### decisions
 - full text: `.agents/memorys/decisions.md`
-- ... 88 older entries omitted (read the full file)
-- D89: Stage-3 kickoff adjudicated one by one - K1-K7 (2026-10-18)
-- D90: the D84 hook is LIFTED - both debt crates cleared at re-measurement (2026-10-18)
+- ... 90 older entries omitted (read the full file)
 - D91: Stage-3 ACCEPTED and closed (2026-10-19)
 - D92: Static-placement blueprint adjudicated one by one - armed as roadmap candidate, trigger-gated (2026-10-19)
 - D93: Stage-4 INFRA volume adjudicated and shipped through M2 - in-ledger at audit time, not at minting time (2026-10-21)
@@ -264,10 +262,12 @@ file. Read the source file before acting on a rule you are unsure about.
 - D111: One-word terminology - the managed unit is a bundle (2026-11-25)
 - D112: MCP browser resolution ladder - out-of-the-box local-playwright (2026-11-25)
 - D113: The embed call door addresses a service by its canonical id (2026-12-14)
+- D114: Call answers sized by the caller's buffer; both call doors address by id (2026-12-14)
+- D115: The runtime-context volume - five API gap rulings (2026-12-14)
 
 ### history-archive
 - full text: `.agents/memorys/history-archive.md`
-- ... 40 entries omitted (read the full file)
+- ... 42 entries omitted (read the full file)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

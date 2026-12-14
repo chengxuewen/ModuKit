@@ -65,8 +65,9 @@ struct modukit_bundle_abi_v1;
  * bundle-side error code (D27). `method`/`input` are borrowed for the
  * call only; `output` is host-allocated and written only during the
  * call. Needing more than `output_cap` is a negative return, never a
- * truncation (v0 cap is max(input,64)+64; real sizing is the codegen
- * lane's job). */
+ * truncation (v0 floor is max(input,64)+64; a host that offers a larger
+ * response buffer to `modukit_service_call` gives the call that room, D114;
+ * real sizing is the codegen lane's job). */
 typedef int32_t (*modukit_service_call_fn_t)(const char *method,
                                              const uint8_t *input,
                                              size_t input_len,
@@ -264,6 +265,99 @@ typedef struct modukit_host_abi_v3 {
     /* abi::HostAbiV3.clock_now - the bundle's read of the kernel clock. */
     modukit_clock_now_fn_t clock_now;
 } modukit_host_abi_v3;
+
+/* ------------------------------------------------------------------ */
+/* D115 ruling 1+2 v4 runtime-context door - append-only below the v3
+ * door. A bundle that declares abi_version = MODUKIT_ABI_VERSION_V4 is
+ * handed a `modukit_host_abi_v4` table at start: the byte-identical v3
+ * prefix plus one `acquire_context` slot. The acquired context is
+ * KERNEL-OWNED and stays valid from `start` until `stop` returns - the
+ * one sanctioned exception to the "no authority past the call" law
+ * (01 section 3 rule 2), because the bundle explicitly asks for it by
+ * name. Using it after `stop` returned is undefined behaviour. */
+
+/* Host-side ABI major v4; mirrors `abi::ABI_VERSION_V4`. The door accepts
+ * declared majors 1..4; anything else stays ABI_MISMATCH at RESOLVING. */
+#define MODUKIT_ABI_VERSION_V4 4u
+
+/* Runtime-context layout version (the context has its own handshake so it
+ * can grow without a host-table bump). */
+#define MODUKIT_RUNTIME_CONTEXT_VERSION 1u
+
+struct modukit_runtime_context_v1;
+typedef struct modukit_runtime_context_v1 modukit_runtime_context_v1;
+
+/* `acquire_context` slot: answers the kernel-owned context or NULL when the
+ * kernel cannot build one. `user` is the HostAbiV4 user context. */
+typedef const modukit_runtime_context_v1 *(*modukit_acquire_context_fn_t)(
+    void *user);
+
+/* HostAbiV4 - the v4 table (mirrors `abi::HostAbiV4`). The nine v3 fields
+ * keep their exact order and types, so the table doubles as a valid v3 (and
+ * through it v2/v1) prefix; a bundle reads the context slot only after
+ * checking `size >= sizeof(modukit_host_abi_v4)`. */
+typedef struct modukit_host_abi_v4 {
+    uint32_t size;
+    void *user;
+    modukit_register_service_fn_t register_service;
+    modukit_bus_publish_fn_t bus_publish;
+    modukit_bus_subscribe_fn_t bus_subscribe;
+    modukit_bus_recv_fn_t bus_recv;
+    modukit_bus_unsubscribe_fn_t bus_unsubscribe;
+    modukit_timer_schedule_fn_t timer_schedule;
+    modukit_clock_now_fn_t clock_now;
+    /* abi::HostAbiV4.acquire_context */
+    modukit_acquire_context_fn_t acquire_context;
+} modukit_host_abi_v4;
+
+/* Log levels for the context's `log` slot (0..4; anything else refuses). */
+#define MODUKIT_LOG_TRACE 0
+#define MODUKIT_LOG_DEBUG 1
+#define MODUKIT_LOG_INFO 2
+#define MODUKIT_LOG_WARN 3
+#define MODUKIT_LOG_ERROR 4
+
+/* Runtime context v1 - the bundle's post-start host access. Every slot is
+ * synchronous and answers the same negated-D51 int channel as the embed
+ * verbs; `user` is the kernel-owned token, passed back verbatim. */
+struct modukit_runtime_context_v1 {
+    /* handshake guards first (04 section 3 discipline) */
+    uint32_t abi_version; /* MODUKIT_RUNTIME_CONTEXT_VERSION as compiled */
+    uint32_t size;        /* sizeof(struct modukit_runtime_context_v1) */
+    void *user;           /* kernel-owned token; pass back verbatim */
+
+    /* Append one log record (level 0..4) to the kernel's ring. */
+    int32_t (*log)(void *user, int32_t level, const char *component,
+                   const char *message);
+
+    /* Register one service with properties: `properties` is one
+     * tab-separated `key=value` text (NULL or empty = none). Values that
+     * parse as decimal integers ride as integers, so `>=`/`<=` filters and
+     * the reserved `ranking` key work; everything else is a string. The
+     * registration is released by the kernel at stop/uninstall, like a
+     * start-time registration. Returns the registration id (>= 0) or a
+     * negative code. */
+    int32_t (*register_service)(void *user, const char *service_id,
+                                const char *properties,
+                                modukit_service_call_fn_t call);
+
+    /* Property-filter query: same grammar and line codec as
+     * `modukit_embed_find_services`. NULL out_buf = size query. */
+    int32_t (*find_services)(void *user, const char *filter, uint8_t *out_buf,
+                             size_t buf_cap, size_t *out_len);
+
+    /* Synchronous call to another service by canonical id (D113/D114
+     * semantics: id-addressed, response room follows `response_cap`). */
+    int32_t (*call)(void *user, const char *service_id, const char *method,
+                    const uint8_t *input, size_t input_len, uint8_t *response,
+                    size_t response_cap);
+
+    /* Read one hot-lane config value this bundle declared (K4/K5): bytes
+     * written, or NOT_FOUND(14) when the key is unset. NULL out_buf = size
+     * query. */
+    int32_t (*get_config)(void *user, const char *key, uint8_t *out_buf,
+                          size_t buf_cap, size_t *out_len);
+};
 
 #ifdef __cplusplus
 } /* extern "C" */

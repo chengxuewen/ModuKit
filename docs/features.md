@@ -27,6 +27,7 @@ the [tutorials](tutorials/README.md).
 | requires version ranges | manifest grammar; resolve RED on miss | [module 05](modules/05-manifest-and-deployment.md) §3 | manifest `version = ">=1.2,<2"` |
 | DM-lite: on_down drives lifecycle (block/restart-self/fail-self) | (resolve + presence grammar; monitor in `dm.rs`) | [module 02](modules/02-service-model.md) §5 | manifest `on_down`; Rust `dm.rs` |
 | ConfigAdmin hot lane (D29; S3-2 + K4/K5 landing) | rides `demo wave2-config` (install -> default -> set -> event -> uninstall) | [module 05](modules/05-manifest-and-deployment.md) §6 | Rust `set_config/get_config`; manifest `config_live` + `[config]` defaults |
+| v4 runtime context for C/C++ bundles (D115) | ring test `host_v4::tests::v4_context_survives_start_and_releases_at_stop` | [module 01](modules/01-plugin-placement-model.md) §3 | bundle-side `acquire_context` -> log / register with properties / find / call / get_config | <!-- vocab:plugin:allow file name -->
 
 ## Communication and time
 

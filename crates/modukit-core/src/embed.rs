@@ -49,10 +49,11 @@
 //!    self-delimiting records mirroring the `modukit_event` struct
 //!    field-for-field. NULL buffer = size query through `*out_len` on
 //!    every byte-out verb.
-//! 6. NO VTABLE EXPORT: the header declares the `modukit_host_embed_v1`
-//!    struct as bookkeeping but ships no table-accessor verb, and the
-//!    wrapper golden calls the free functions only. Inventing an accessor
-//!    would break the parity gate (the law), so no table symbol ships.
+//! 6. NO VTABLE, NO ACCESSOR: the header declares only the free verbs.
+//!    The old `modukit_host_embed_v1` bookkeeping struct was deleted by
+//!    D115 - a declared surface with no access verb teaches a capability
+//!    that does not exist. Embedding consumers call the free symbols; a
+//!    host owns the one ambient kernel per process (D115 ruling 4).
 //! 7. SERVICE LOOKUP (D113, 2026-12-14): `service_call` addresses the
 //!    canonical id the caller named through the registry's by-id acquire
 //!    (`acquire_by_service_id`), so several native providers may be live at
@@ -267,7 +268,7 @@ pub extern "C" fn modukit_service_call(
         else {
             return codec::NEG_NOT_FOUND;
         };
-        let answer = match svc.invoke(method, bytes) {
+        let answer = match svc.invoke_with_room(method, bytes, response_cap) {
             // This door has no out_len channel: copy_out with a NULL size
             // slot answers the byte count / QUOTA_EXCEEDED (decision 4).
             Ok(reply) => copy_out(&reply, response, response_cap, std::ptr::null_mut()),
@@ -498,6 +499,48 @@ pub extern "C" fn modukit_introspect_events(
         // SAFETY: both out pointers checked non-null above.
         unsafe { *out_seq = last_seq };
         copy_out(&bytes, out_buf, buf_cap, out_len)
+    })
+}
+
+#[unsafe(no_mangle)]
+/// The event-notify descriptor (D115 ruling 3): a socket pair the kernel
+/// writes one byte to per emit; the host polls the returned fd and drains
+/// events through `modukit_introspect_events`. The host side is leaked on
+/// purpose (kernel-owned for the process lifetime, the same posture as the
+/// bundle-id string table); repeated calls answer the same descriptor.
+pub extern "C" fn modukit_event_fd() -> i32 {
+    codec::guard(|| {
+        #[cfg(unix)]
+        {
+            static HOST_FD: Mutex<Option<i32>> = Mutex::new(None);
+            let mut slot = HOST_FD.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(fd) = *slot {
+                return fd;
+            }
+            let k = ambient();
+            let (kernel_side, host_side) = match std::os::unix::net::UnixStream::pair() {
+                Ok(pair) => pair,
+                Err(_) => return -10, // CONTRACT_VIOLATION: no descriptor on this box
+            };
+            if kernel_side.set_nonblocking(true).is_err() {
+                return -10;
+            }
+            let poke_side = std::sync::Arc::new(kernel_side);
+            k.0.obs.attach_notify(std::sync::Arc::new(move || {
+                use std::io::Write as _;
+                // Non-blocking: a full socket means the host has not drained
+                // yet, and one pending byte is as good as many.
+                let _ = (&*poke_side).write(&[1u8]);
+            }));
+            use std::os::fd::IntoRawFd as _;
+            let fd = host_side.into_raw_fd();
+            *slot = Some(fd);
+            fd
+        }
+        #[cfg(not(unix))]
+        {
+            -10 // CONTRACT_VIOLATION: the notify descriptor is Unix-only (D115)
+        }
     })
 }
 

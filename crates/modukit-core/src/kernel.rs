@@ -37,6 +37,10 @@ pub(crate) struct BundleRecord {
     pub(crate) registrations: Vec<RegistrationId>,
     /// Last load-handshake outcome for the `LedgerDump` service (D17).
     pub(crate) last_load: Option<LoadStamp>,
+    /// D115 ruling 1: the kernel-owned runtime context handed to a v4
+    /// bundle. Dropped at stop/uninstall; its registrations drain with the
+    /// record's own list.
+    pub(crate) context: Option<Box<crate::host_v4::RuntimeContext>>,
 }
 
 /// Per-`start` bookkeeping shared with the C ABI trampoline through the
@@ -514,6 +518,35 @@ impl Kernel {
             return self.mv(record, id, BundleState::Active);
         }
 
+        // D115 ruling 1+2: a bundle that declared major 4 is handed the
+        // HostAbiV4 table plus the kernel-owned runtime context it may keep
+        // from start until stop. Purely additive - the branches above stay
+        // byte-identical.
+        if handle.abi_major() == crate::abi::ABI_VERSION_V4 {
+            let context = crate::host_v4::RuntimeContext::new(
+                self.registry.shared(),
+                std::sync::Arc::clone(&self.logger),
+                self.config.clone(),
+                id.clone(),
+            );
+            let (started, registered) = crate::host_v4::start_v4(
+                &mut **handle,
+                &context,
+                &self.registry,
+                &self.bus,
+                self.clock.clone(),
+                id.clone(),
+                &self.bundle_timers,
+            );
+            record.registrations.extend(registered);
+            record.context = Some(context);
+            if let Err(err) = started {
+                self.mv(record, id, BundleState::Failed)?;
+                return Err(err);
+            }
+            return self.mv(record, id, BundleState::Active);
+        }
+
         let mut sink = ActivationSink {
             registry: &self.registry,
             registered: Vec::new(),
@@ -590,6 +623,18 @@ impl Kernel {
                 last_err = Some(e);
             }
         }
+        // D115: drain the runtime context's registrations and drop the box
+        // (its pointer dies with the box - the bundle's post-stop use is UB
+        // by contract, and the kernel stops handing it out here).
+        if let Some(ctx) = record.context.take() {
+            for rid in ctx.take_registrations() {
+                if let Err(e) = self.registry.unregister(rid)
+                    && !matches!(e, RegistryError::UnknownRegistration { .. })
+                {
+                    last_err = Some(e);
+                }
+            }
+        }
         // Wave-2 T1 (D99 R4-A): the authority-law release - this bundle's
         // registered tokens leave the clock and the register at stop, so a
         // stopped bundle's timer can never re-fire (the door-suite census).
@@ -632,6 +677,15 @@ impl Kernel {
                 && !matches!(e, RegistryError::UnknownRegistration { .. })
             {
                 return Err(e.into());
+            }
+        }
+        if let Some(ctx) = record.context.take() {
+            for rid in ctx.take_registrations() {
+                if let Err(e) = self.registry.unregister(rid)
+                    && !matches!(e, RegistryError::UnknownRegistration { .. })
+                {
+                    return Err(e.into());
+                }
             }
         }
         // Wave-2 T1 (D99 R4-A): same release at the uninstall door (a stop
@@ -747,6 +801,7 @@ fn new_record(manifest: Manifest) -> BundleRecord {
         handle: None,
         registrations: Vec::new(),
         last_load: None,
+        context: None,
     }
 }
 

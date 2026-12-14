@@ -15,10 +15,7 @@
 //! - `PROTOTYPES`: one `(restype, argtypes)` ctypes prototype per verb (both
 //!   rungs), parsed from the declarations; `bind(lib)` applies them mechanically,
 //! - the i32 return-channel mirror `EMBED_ERRORS` naming the D51 kernel codes
-//!   (the same dictionary the C++ `Status::code()` maps onto),
-//! - a `ctypes.Structure` mirror of `struct modukit_host_embed_v1` - SIGNAGE
-//!   documenting the handshake-guard layout, not the calling path: python
-//!   calls the free functions the way the C++ wrapper does.
+//!   (the same dictionary the C++ `Status::code()` maps onto).
 //!
 //! Floor discipline (D63 boundary): generated code only - no semantics, no
 //! sugar beyond names. Determinism: no timestamps, no iteration-order
@@ -62,7 +59,6 @@ pub fn emit_embed_py(header_text: &str) -> Result<String, CodegenError> {
         .iter()
         .find(|e| e.tag == "modukit_kernel_code")
         .ok_or_else(|| CodegenError::EmbedHeader("no `modukit_kernel_code` enum".to_string()))?;
-    let (guards, slots) = parse_vtable(header_text)?;
 
     let mut out = String::new();
     let _ = write!(
@@ -76,14 +72,13 @@ Regen: cargo run -q -p modukit-codegen --bin protoc-gen-modukit --
   @contracts/org.modukit.runtime.proto.fdset @contracts/com.modukit.demo.proto.fdset
   --embed_header contracts/modukit_embed.h --py_out <dir> --output_dir <dir>
 
-Python EMBED FLOOR ({count} verbs = {rung0} rung-0 (the free ABI probe +
-the {slots_count} vtable slots) + {sup} modukit_sup_* exe-rung verbs,
-D100 R1): enum mirrors with values verbatim, one ctypes prototype per verb,
-the i32 return-channel error
-mirror, and a layout-pin mirror of struct modukit_host_embed_v1 (SIGNAGE for
-the handshake guards only - the calling path is the free functions bound via
-PROTOTYPES/bind, the way the C++ wrapper calls them). Floor discipline: no
-semantics, no sugar beyond names; stdlib ctypes only; python 3.8+.
+Python EMBED FLOOR ({count} verbs = {rung0} rung-0 (the free ABI probe plus
+the rung-0 call slots) + {sup} modukit_sup_* exe-rung verbs, D100 R1): enum
+mirrors with values verbatim, one ctypes prototype per verb, and the i32
+return-channel error mirror. There is no host-table struct (D115): python
+calls the free functions bound via PROTOTYPES/bind, the way the C++ wrapper
+calls them. Floor discipline: no semantics, no sugar beyond names; stdlib
+ctypes only; python 3.8+.
 """
 import ctypes
 from ctypes import (
@@ -92,7 +87,6 @@ from ctypes import (
     c_int32,
     c_int64,
     c_size_t,
-    c_uint32,
     c_uint64,
     c_void_p,
 )
@@ -100,7 +94,6 @@ from ctypes import (
         count = verbs.len(),
         rung0 = rung0,
         sup = sup,
-        slots_count = slots.len(),
     );
 
     for e in &enums {
@@ -168,119 +161,7 @@ from ctypes import (
          return lib\n",
     );
 
-    let _ = write!(
-        out,
-        "\n\n\
-         class HostEmbedV1(ctypes.Structure):\n    \
-         \"\"\"Layout pin of `struct modukit_host_embed_v1` - {member_count} members\n        \
-         (2 handshake guards + {slots_count} verb slots). SIGNAGE for the guards\n        \
-         only, NOT the calling path: python calls the free functions via\n        \
-         PROTOTYPES/bind, the way the C++ wrapper calls the implementations.\n    \
-         \"\"\"\n\n    \
-         _fields_ = [\n",
-        member_count = guards.len() + slots.len(),
-        slots_count = slots.len(),
-    );
-    for (name, ty) in &guards {
-        let _ = writeln!(out, "        (\"{name}\", {ty}),");
-    }
-    for (name, params) in &slots {
-        let mapped = map_params(params)?;
-        let args = if mapped.is_empty() {
-            String::new()
-        } else {
-            format!(
-                ", {}",
-                mapped
-                    .iter()
-                    .map(|(ct, _)| ct.as_str())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )
-        };
-        let _ = writeln!(
-            out,
-            "        (\"{name}\", ctypes.CFUNCTYPE(c_int32{args})),"
-        );
-    }
-    out.push_str("    ]\n");
-
     Ok(out)
-}
-
-/// One member declaration of the vtable struct: `(abi_version, c_uint32)`-style
-/// guards and `int32_t (*name)(params...)` slots, read from the
-/// `modukit_host_embed_v1` block. Block comments are stripped first (the
-/// guards carry trailing `/* ... */` decoration), then the remainder splits
-/// on `;` - one statement per member, wrapped slot declarations joined by
-/// construction.
-/// vtable mirror shape: handshake guards as `(member, ctypes_expr)` plus
-/// verb slots as `(slot name, parameter declarations)` - factored out only
-/// because the tuple of nested vecs reads densier than the alias.
-type Vtable = (Vec<(String, String)>, Vec<(String, Vec<String>)>);
-
-fn parse_vtable(text: &str) -> Result<Vtable, CodegenError> {
-    let open = "typedef struct modukit_host_embed_v1 {";
-    let start = text.find(open).ok_or_else(|| {
-        CodegenError::EmbedHeader(
-            "no `typedef struct modukit_host_embed_v1` block found".to_string(),
-        )
-    })?;
-    let body = &text[start + open.len()..];
-    let end = body.find("modukit_host_embed_v1;").ok_or_else(|| {
-        CodegenError::EmbedHeader("unterminated `modukit_host_embed_v1` struct".to_string())
-    })?;
-    let struct_body = &body[..end];
-    let block = &struct_body[..struct_body.rfind('}').unwrap_or(struct_body.len())];
-    let block = strip_block_comments(block);
-    let mut guards: Vec<(String, String)> = Vec::new();
-    let mut slots: Vec<(String, Vec<String>)> = Vec::new();
-    for stmt in block.split(';') {
-        let member = stmt.split_whitespace().collect::<Vec<_>>().join(" ");
-        let member = member.trim();
-        if member.is_empty() {
-            continue;
-        }
-        if let Some(rest) = member.strip_prefix("int32_t (*")
-            && let Some((name, tail)) = rest.split_once(")(")
-        {
-            let inner = tail.trim().strip_suffix(')').unwrap_or("").trim();
-            let params: Vec<String> = if inner.is_empty() || inner == "void" {
-                Vec::new()
-            } else {
-                inner.split(',').map(|p| p.trim().to_string()).collect()
-            };
-            slots.push((name.to_string(), params));
-        } else if let Some(rest) = member.strip_prefix("uint32_t ") {
-            guards.push((rest.trim().to_string(), "c_uint32".to_string()));
-        } else {
-            return Err(CodegenError::EmbedHeader(format!(
-                "unrecognized vtable member `{member}`"
-            )));
-        }
-    }
-    if slots.is_empty() {
-        return Err(CodegenError::EmbedHeader(
-            "no `typedef struct modukit_host_embed_v1` verb slots found".to_string(),
-        ));
-    }
-    Ok((guards, slots))
-}
-
-/// Remove `/* ... */` runs. The contract header carries no verbatim `/*`
-/// outside comment openers, so the first-found scan is complete here.
-fn strip_block_comments(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(open) = rest.find("/*") {
-        out.push_str(&rest[..open]);
-        rest = match rest[open..].find("*/") {
-            Some(close) => &rest[open + close + 2..],
-            None => "",
-        };
-    }
-    out.push_str(rest);
-    out
 }
 
 /// Map one C parameter declaration onto its ctypes expression.

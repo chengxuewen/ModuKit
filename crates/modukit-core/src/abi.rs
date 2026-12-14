@@ -132,18 +132,36 @@ impl NativeService {
     }
 
     /// Synchronous message-shaped call (D6): bytes in, owned bytes out.
-    /// The output buffer is host-allocated; a bundle needing more than
-    /// `cap` returns a negative code, which surfaces as an error (the
-    /// cap is `max(input, 64) + 64` at v0 — real sizing is M4's job).
+    /// The output buffer is host-allocated with the default room
+    /// `max(input, 64) + 64`; a bundle needing more returns a negative code,
+    /// which surfaces as an error.
     ///
     /// # Errors
     ///
     /// `KernelError::ServiceCallFailed` for negative bundle codes and for
     /// a reported write larger than the buffer (the `-2` code).
     pub fn invoke(&self, method: &str, input: &[u8]) -> Result<Vec<u8>, KernelError> {
+        self.invoke_with_room(method, input, 0)
+    }
+
+    /// `invoke` with the room the CALLER offered: the output buffer is
+    /// `max(response_cap, input, 64) + 64` bytes (D114). A host that hands
+    /// the door a large response buffer gets an answer of that size; the
+    /// floor keeps the default `invoke` room for callers that offer none.
+    ///
+    /// # Errors
+    ///
+    /// `KernelError::ServiceCallFailed` for negative bundle codes and for
+    /// a reported write larger than the buffer (the `-2` code).
+    pub fn invoke_with_room(
+        &self,
+        method: &str,
+        input: &[u8],
+        response_cap: usize,
+    ) -> Result<Vec<u8>, KernelError> {
         let mut method_z = method.as_bytes().to_vec();
         method_z.push(0);
-        let cap = input.len().max(64) + 64;
+        let cap = response_cap.max(input.len()).max(64) + 64;
         let mut output = vec![0u8; cap];
         // SAFETY: method_z is NUL-terminated and outlives the call; input
         // pointer is only read for `input_len` bytes (valid even when the
@@ -362,5 +380,119 @@ impl HostAbiV3 {
         // SAFETY: as above; `now` is a live local for the out-param.
         let status = unsafe { (self.clock_now)(self.user, &raw mut now) };
         if status >= 0 { Ok(now) } else { Err(status) }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// D115 ruling 1+2: the v4 runtime-context door (append-only below v3).
+
+/// Host-side ABI major v4 (D115 ruling 1): a bundle declaring this major is
+/// handed the `HostAbiV4` table (the byte-identical v3 prefix plus the
+/// `acquire_context` slot). Every v1-v3 line above stays byte-identical.
+pub const ABI_VERSION_V4: u32 = 4;
+
+/// The runtime-context layout version (its own handshake: the context grows
+/// without a host-table bump).
+pub const RUNTIME_CONTEXT_VERSION: u32 = 1;
+
+/// `acquire_context` slot: answers the kernel-owned context or NULL.
+pub type AcquireContextFn = unsafe extern "C" fn(user: *mut c_void) -> *const RuntimeContextV1;
+
+/// Context `log` slot (level 0..4, component and message NUL strings).
+pub type ContextLogFn = unsafe extern "C" fn(
+    user: *mut c_void,
+    level: i32,
+    component: *const c_char,
+    message: *const c_char,
+) -> i32;
+
+/// Context `register_service` slot: `properties` is one tab-separated
+/// `key=value` text (NULL/empty = none); numeric values ride as integers.
+pub type ContextRegisterFn = unsafe extern "C" fn(
+    user: *mut c_void,
+    service_id: *const c_char,
+    properties: *const c_char,
+    call: ServiceCallFn,
+) -> i32;
+
+/// Context `find_services` slot (same grammar and line codec as the embed
+/// verb; NULL out_buf = size query).
+pub type ContextFindFn = unsafe extern "C" fn(
+    user: *mut c_void,
+    filter: *const c_char,
+    out_buf: *mut u8,
+    buf_cap: usize,
+    out_len: *mut usize,
+) -> i32;
+
+/// Context `call` slot (id-addressed; response room follows `response_cap`,
+/// D113/D114 semantics).
+pub type ContextCallFn = unsafe extern "C" fn(
+    user: *mut c_void,
+    service_id: *const c_char,
+    method: *const c_char,
+    input: *const u8,
+    input_len: usize,
+    response: *mut u8,
+    response_cap: usize,
+) -> i32;
+
+/// Context `get_config` slot: bytes written or NOT_FOUND; NULL out_buf =
+/// size query.
+pub type ContextGetConfigFn = unsafe extern "C" fn(
+    user: *mut c_void,
+    key: *const c_char,
+    out_buf: *mut u8,
+    buf_cap: usize,
+    out_len: *mut usize,
+) -> i32;
+
+/// The runtime-context v1 table a v4 bundle acquires at `start` (D115
+/// ruling 1). Kernel-owned; valid from `start` until `stop` returns - the
+/// one sanctioned exception to the no-ambient-authority law, because the
+/// bundle asks for it by name.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct RuntimeContextV1 {
+    pub abi_version: u32,
+    pub size: u32,
+    /// Kernel-owned token, passed back to every slot verbatim.
+    pub user: *mut c_void,
+    pub log: ContextLogFn,
+    pub register_service: ContextRegisterFn,
+    pub find_services: ContextFindFn,
+    pub call: ContextCallFn,
+    pub get_config: ContextGetConfigFn,
+}
+
+impl RuntimeContextV1 {
+    #[must_use]
+    pub const fn expected_size() -> u32 {
+        size_of::<RuntimeContextV1>() as u32
+    }
+}
+
+/// HostAbiV4 - the v4 table (D115 ruling 1). The nine v3 fields keep their
+/// exact order and types, so the table doubles as a valid v3 (and through
+/// it v2/v1) prefix.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct HostAbiV4 {
+    pub size: u32,
+    pub user: *mut c_void,
+    pub register_service: RegisterServiceFn,
+    pub bus_publish: BusPublishFn,
+    pub bus_subscribe: BusSubscribeFn,
+    pub bus_recv: BusRecvFn,
+    pub bus_unsubscribe: BusUnsubscribeFn,
+    pub timer_schedule: TimerScheduleFn,
+    pub clock_now: ClockNowFn,
+    pub acquire_context: AcquireContextFn,
+}
+
+impl HostAbiV4 {
+    #[must_use]
+    pub const fn expected_size() -> u32 {
+        size_of::<HostAbiV4>() as u32
     }
 }

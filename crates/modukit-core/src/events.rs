@@ -94,6 +94,21 @@ pub struct Observatory {
     /// D21 gate counters carried by the shared handle (floor 5): the
     /// registry and kernel doorways bump them through this one object.
     counters: crate::counters::GateCounters,
+    /// Event-notify hook (D115 ruling 3): the embed face attaches a poke
+    /// once per process; every emit calls it after the ring push. The ring
+    /// stays platform-neutral - the hook owns whatever descriptor it has.
+    notify: Mutex<Option<NotifyHook>>,
+}
+
+/// Debug-safe holder for the embed face's emit hook (a `dyn Fn` cannot be
+/// derived, and the ring's `Debug` is part of its test surface).
+#[derive(Clone)]
+struct NotifyHook(Arc<dyn Fn() + Send + Sync>);
+
+impl std::fmt::Debug for NotifyHook {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("NotifyHook(..)")
+    }
 }
 
 fn lock_ring(obs: &Observatory) -> MutexGuard<'_, Ring> {
@@ -109,7 +124,16 @@ impl Observatory {
             ring: Mutex::new(Ring::default()),
             edges: Mutex::new(None),
             counters: crate::counters::GateCounters::new(),
+            notify: Mutex::new(None),
         }
+    }
+
+    /// Attach the emit hook (kernel boot; one-shot). `attach_notify` may be
+    /// called once per process by the embed face; a second call replaces the
+    /// hook, which keeps repeated setup calls harmless.
+    pub fn attach_notify(&self, hook: Arc<dyn Fn() + Send + Sync>) {
+        let mut slot = self.notify.lock().unwrap_or_else(PoisonError::into_inner);
+        *slot = Some(NotifyHook(hook));
     }
 
     /// The gate counters that ride this shared handle (D21).
@@ -145,6 +169,18 @@ impl Observatory {
             if let Some(last) = ring.entries.back() {
                 ledger.record(seq, ts, &last.event);
             }
+        }
+        // D115 ruling 3: poke the host after the ring push, never before
+        // (a host woken early must find the event already retained). The
+        // hook's own write is non-blocking and its errors are its business:
+        // a full descriptor means "events pending", which coalesces safely.
+        let hook = self
+            .notify
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if let Some(NotifyHook(poke)) = hook {
+            poke();
         }
         seq
     }

@@ -47,6 +47,7 @@ mod executor_proc;
 pub mod filter;
 mod host_v2;
 mod host_v3;
+mod host_v4;
 pub mod identity;
 pub mod introspect;
 pub mod kernel;

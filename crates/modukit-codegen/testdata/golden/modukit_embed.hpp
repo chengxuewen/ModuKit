@@ -6,7 +6,7 @@
    --embed_header contracts/modukit_embed.h --output_dir <dir>
 
    C++ EMBED FACE (Stage-4 M1, ruling C++-3 face B): a header-only
-   RAII/status wrapper over the 25 HostEmbedV1 verbs.
+   RAII/status wrapper over the 26 HostEmbedV1 verbs.
    Error model: every verb's raw i32 channel rides `modukit::Status`
    (ok() is `raw >= 0`; code() maps a negative to the typed D51
    entry). A small status type is chosen OVER exceptions on purpose:
@@ -236,6 +236,10 @@ class Kernel {
 
   [[nodiscard]] Status embed_find_services(const char *filter, uint8_t *out_buf, size_t buf_cap, size_t *out_len) const {
      return Status{modukit_embed_find_services(filter, out_buf, buf_cap, out_len)};
+   }
+
+  [[nodiscard]] Status event_fd() const {
+     return Status{modukit_event_fd()};
    }
 
 private:

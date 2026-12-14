@@ -7,14 +7,13 @@ Regen: cargo run -q -p modukit-codegen --bin protoc-gen-modukit --
   @contracts/org.modukit.runtime.proto.fdset @contracts/com.modukit.demo.proto.fdset
   --embed_header contracts/modukit_embed.h --py_out <dir> --output_dir <dir>
 
-Python EMBED FLOOR (25 verbs = 17 rung-0 (the free ABI probe +
-the 15 vtable slots) + 8 modukit_sup_* exe-rung verbs,
-D100 R1): enum mirrors with values verbatim, one ctypes prototype per verb,
-the i32 return-channel error
-mirror, and a layout-pin mirror of struct modukit_host_embed_v1 (SIGNAGE for
-the handshake guards only - the calling path is the free functions bound via
-PROTOTYPES/bind, the way the C++ wrapper calls them). Floor discipline: no
-semantics, no sugar beyond names; stdlib ctypes only; python 3.8+.
+Python EMBED FLOOR (26 verbs = 18 rung-0 (the free ABI probe plus
+the rung-0 call slots) + 8 modukit_sup_* exe-rung verbs, D100 R1): enum
+mirrors with values verbatim, one ctypes prototype per verb, and the i32
+return-channel error mirror. There is no host-table struct (D115): python
+calls the free functions bound via PROTOTYPES/bind, the way the C++ wrapper
+calls them. Floor discipline: no semantics, no sugar beyond names; stdlib
+ctypes only; python 3.8+.
 """
 import ctypes
 from ctypes import (
@@ -23,7 +22,6 @@ from ctypes import (
     c_int32,
     c_int64,
     c_size_t,
-    c_uint32,
     c_uint64,
     c_void_p,
 )
@@ -192,6 +190,8 @@ PROTOTYPES = {
     "modukit_sup_service_call": (c_int32, [c_char_p, c_char_p, c_void_p, c_size_t, c_void_p, c_size_t]),
     # int32_t modukit_embed_find_services(const char *filter, uint8_t *out_buf, size_t buf_cap, size_t *out_len)
     "modukit_embed_find_services": (c_int32, [c_char_p, c_void_p, c_size_t, POINTER(c_size_t)]),
+    # int32_t modukit_event_fd(void)
+    "modukit_event_fd": (c_int32, []),
 }
 
 
@@ -207,31 +207,3 @@ def bind(lib):
         fn.restype = restype
         fn.argtypes = argtypes
     return lib
-
-
-class HostEmbedV1(ctypes.Structure):
-    """Layout pin of `struct modukit_host_embed_v1` - 17 members
-        (2 handshake guards + 15 verb slots). SIGNAGE for the guards
-        only, NOT the calling path: python calls the free functions via
-        PROTOTYPES/bind, the way the C++ wrapper calls the implementations.
-    """
-
-    _fields_ = [
-        ("abi_version", c_uint32),
-        ("size", c_uint32),
-        ("install", ctypes.CFUNCTYPE(c_int32, c_char_p, POINTER(c_char_p))),
-        ("uninstall", ctypes.CFUNCTYPE(c_int32, c_char_p)),
-        ("resolve", ctypes.CFUNCTYPE(c_int32, c_char_p)),
-        ("start", ctypes.CFUNCTYPE(c_int32, c_char_p)),
-        ("stop", ctypes.CFUNCTYPE(c_int32, c_char_p)),
-        ("state", ctypes.CFUNCTYPE(c_int32, c_char_p, POINTER(c_int32))),
-        ("service_call", ctypes.CFUNCTYPE(c_int32, c_char_p, c_char_p, c_void_p, c_size_t, c_void_p, c_size_t)),
-        ("bus_publish", ctypes.CFUNCTYPE(c_int32, c_char_p, c_int32, c_void_p, c_size_t)),
-        ("bus_subscribe", ctypes.CFUNCTYPE(c_int32, c_char_p, POINTER(c_int32))),
-        ("bus_recv", ctypes.CFUNCTYPE(c_int32, c_int32, c_void_p, c_size_t, POINTER(c_size_t))),
-        ("bus_unsubscribe", ctypes.CFUNCTYPE(c_int32, c_int32)),
-        ("clock_now", ctypes.CFUNCTYPE(c_int32, POINTER(c_int64))),
-        ("clock_advance", ctypes.CFUNCTYPE(c_int32, c_int64)),
-        ("introspect_snapshot", ctypes.CFUNCTYPE(c_int32, c_void_p, c_size_t, POINTER(c_size_t))),
-        ("introspect_events", ctypes.CFUNCTYPE(c_int32, c_uint64, c_void_p, c_size_t, POINTER(c_size_t), POINTER(c_uint64))),
-    ]

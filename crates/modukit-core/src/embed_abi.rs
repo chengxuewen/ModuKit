@@ -51,6 +51,8 @@ pub const EMBED_VERBS: &[&str] = &[
     "modukit_sup_service_call",
     // S1 tail-add (bundle-management-plan, D83 record): property-filter query.
     "modukit_embed_find_services",
+    // D115 ruling 3: the event-notify descriptor (host wake-up channel).
+    "modukit_event_fd",
 ];
 
 /// `abi::BundleAbiV1` fields in declaration order - the third parity
@@ -110,6 +112,20 @@ pub const HOST3_ABI_FIELDS: &[&str] = &[
     "clock_now",
 ];
 
+/// D115 ruling 1: the v4 host-table field order (header <-> abi.rs mirror).
+pub const HOST4_ABI_FIELDS: &[&str] = &[
+    "size",
+    "user",
+    "register_service",
+    "bus_publish",
+    "bus_subscribe",
+    "bus_recv",
+    "bus_unsubscribe",
+    "timer_schedule",
+    "clock_now",
+    "acquire_context",
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -129,6 +145,7 @@ mod tests {
             HOST_ABI_FIELDS,
             HOST2_ABI_FIELDS,
             HOST3_ABI_FIELDS,
+            HOST4_ABI_FIELDS,
         ] {
             assert!(!fields.is_empty(), "field list must not be empty");
             for (i, name) in fields.iter().enumerate() {

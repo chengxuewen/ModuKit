@@ -7,7 +7,7 @@
 //!   @contracts/org.modukit.runtime.proto.fdset @contracts/com.modukit.demo.proto.fdset
 //!   --embed_header contracts/modukit_embed.h --js_out <dir> --output_dir <dir>
 //!
-//! JS EMBED BRIDGE (25 verbs = 17 rung-0 + 8 modukit_sup_* exe-rung verbs, both rungs, D102 M2): a napi addon embedding the kernel through the C door
+//! JS EMBED BRIDGE (26 verbs = 18 rung-0 + 8 modukit_sup_* exe-rung verbs, both rungs, D102 M2): a napi addon embedding the kernel through the C door
 //! ONLY. The kernel .so path is read from MODUKIT_CORE_SO at init and
 //! dlopened at exactly ONE site ([`load_kernel`]); every symbol lands once
 //! in a typed table; every forwarder body calls through the table. Linking
@@ -211,6 +211,7 @@ pub struct EmbedSymbols {
     pub sup_uninstall: extern "C" fn(*const c_char) -> i32,
     pub sup_service_call: extern "C" fn(*const c_char, *const c_char, *const u8, usize, *mut u8, usize) -> i32,
     pub embed_find_services: extern "C" fn(*const c_char, *mut u8, usize, *mut usize) -> i32,
+    pub event_fd: extern "C" fn() -> i32,
 }
 
 pub struct Kernel {
@@ -388,6 +389,12 @@ fn load_kernel() -> Result<Kernel> {
             let s: Symbol<'_, extern "C" fn(*const c_char, *mut u8, usize, *mut usize) -> i32> = lib
                 .get(b"modukit_embed_find_services\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_embed_find_services: {e}")))?;
+            *s
+        },
+        event_fd: unsafe {
+            let s: Symbol<'_, extern "C" fn() -> i32> = lib
+                .get(b"modukit_event_fd\0")
+                .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_event_fd: {e}")))?;
             *s
         },
     };
@@ -675,7 +682,7 @@ pub fn modukit_introspect_events(env: Env, since_seq: i64, buf_cap: i64) -> Resu
     Ok(o)
 }
 
-/// forwarder for `modukit_sup_install` (contracts/modukit_embed.h:308) - calls the
+/// forwarder for `modukit_sup_install` (contracts/modukit_embed.h:263) - calls the
 /// typed table ONLY (the C door). The raw i32 channel rides `raw`; C
 /// out-params ride named properties as data.
 #[napi(js_name = "modukit_sup_install")]
@@ -699,7 +706,7 @@ pub fn modukit_sup_install(env: Env, manifest_toml: String) -> Result<JsObject> 
     Ok(o)
 }
 
-/// forwarder for `modukit_sup_stop` (contracts/modukit_embed.h:313) - calls the
+/// forwarder for `modukit_sup_stop` (contracts/modukit_embed.h:268) - calls the
 /// typed table ONLY (the C door). The raw i32 channel rides `raw`; C
 /// out-params ride named properties as data.
 #[napi(js_name = "modukit_sup_stop")]
@@ -711,7 +718,7 @@ pub fn modukit_sup_stop(id: String) -> Result<i32> {
     Ok(raw)
 }
 
-/// forwarder for `modukit_sup_state` (contracts/modukit_embed.h:317) - calls the
+/// forwarder for `modukit_sup_state` (contracts/modukit_embed.h:272) - calls the
 /// typed table ONLY (the C door). The raw i32 channel rides `raw`; C
 /// out-params ride named properties as data.
 #[napi(js_name = "modukit_sup_state")]
@@ -727,7 +734,7 @@ pub fn modukit_sup_state(env: Env, id: String) -> Result<JsObject> {
     Ok(o)
 }
 
-/// forwarder for `modukit_sup_step` (contracts/modukit_embed.h:323) - calls the
+/// forwarder for `modukit_sup_step` (contracts/modukit_embed.h:278) - calls the
 /// typed table ONLY (the C door). The raw i32 channel rides `raw`; C
 /// out-params ride named properties as data.
 #[napi(js_name = "modukit_sup_step")]
@@ -742,7 +749,7 @@ pub fn modukit_sup_step(env: Env) -> Result<JsObject> {
     Ok(o)
 }
 
-/// forwarder for `modukit_sup_dial` (contracts/modukit_embed.h:330) - calls the
+/// forwarder for `modukit_sup_dial` (contracts/modukit_embed.h:285) - calls the
 /// typed table ONLY (the C door). The raw i32 channel rides `raw`; C
 /// out-params ride named properties as data.
 #[napi(js_name = "modukit_sup_dial")]
@@ -760,7 +767,7 @@ pub fn modukit_sup_dial(env: Env, id: String, delta_ns: i64) -> Result<JsObject>
     Ok(o)
 }
 
-/// forwarder for `modukit_sup_restart` (contracts/modukit_embed.h:337) - calls the
+/// forwarder for `modukit_sup_restart` (contracts/modukit_embed.h:292) - calls the
 /// typed table ONLY (the C door). The raw i32 channel rides `raw`; C
 /// out-params ride named properties as data.
 #[napi(js_name = "modukit_sup_restart")]
@@ -776,7 +783,7 @@ pub fn modukit_sup_restart(env: Env, id: String) -> Result<JsObject> {
     Ok(o)
 }
 
-/// forwarder for `modukit_sup_uninstall` (contracts/modukit_embed.h:343) - calls the
+/// forwarder for `modukit_sup_uninstall` (contracts/modukit_embed.h:298) - calls the
 /// typed table ONLY (the C door). The raw i32 channel rides `raw`; C
 /// out-params ride named properties as data.
 #[napi(js_name = "modukit_sup_uninstall")]
@@ -788,7 +795,7 @@ pub fn modukit_sup_uninstall(id: String) -> Result<i32> {
     Ok(raw)
 }
 
-/// forwarder for `modukit_sup_service_call` (contracts/modukit_embed.h:356) - calls the
+/// forwarder for `modukit_sup_service_call` (contracts/modukit_embed.h:311) - calls the
 /// typed table ONLY (the C door). The raw i32 channel rides `raw`; C
 /// out-params ride named properties as data.
 #[napi(js_name = "modukit_sup_service_call")]
@@ -814,7 +821,7 @@ pub fn modukit_sup_service_call(env: Env, service_id: String, method: String, in
     Ok(o)
 }
 
-/// forwarder for `modukit_embed_find_services` (contracts/modukit_embed.h:370) - calls the
+/// forwarder for `modukit_embed_find_services` (contracts/modukit_embed.h:325) - calls the
 /// typed table ONLY (the C door). The raw i32 channel rides `raw`; C
 /// out-params ride named properties as data.
 #[napi(js_name = "modukit_embed_find_services")]
@@ -839,4 +846,14 @@ pub fn modukit_embed_find_services(env: Env, filter: String, buf_cap: i64) -> Re
     o.set("out_buf", Buffer::from(out_buf))?;
     o.set("out_len", out_buf_out_len as i64)?;
     Ok(o)
+}
+
+/// forwarder for `modukit_event_fd` (contracts/modukit_embed.h:338) - calls the
+/// typed table ONLY (the C door). The raw i32 channel rides `raw`; C
+/// out-params ride named properties as data.
+#[napi(js_name = "modukit_event_fd")]
+pub fn modukit_event_fd() -> Result<i32> {
+    let k = kernel()?;
+    let raw = (k.sym.event_fd)();
+    Ok(raw)
 }

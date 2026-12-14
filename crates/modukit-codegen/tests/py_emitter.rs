@@ -55,7 +55,7 @@ fn emitter_is_deterministic() {
 }
 
 #[test]
-fn emitted_prototypes_equal_all_25_verbs() {
+fn emitted_prototypes_equal_all_26_verbs() {
     // Structural pin (cpp_emitter.rs:183 pattern): one PROTOTYPES key per
     // header verb of BOTH rungs, in declaration order - the M2 flip: the 8
     // modukit_sup_* verbs now ride the floor (D100 R1 two-rung scope).
@@ -66,7 +66,11 @@ fn emitted_prototypes_equal_all_25_verbs() {
         .filter_map(|l| l.strip_prefix("int32_t modukit_"))
         .map(|l| "modukit_".to_string() + l.split('(').next().expect("verb name before ("))
         .collect();
-    assert_eq!(all.len(), 25, "verb count moved (25 after S1 tail-add)");
+    assert_eq!(
+        all.len(),
+        26,
+        "verb count moved (26 after S1/D115 tail-adds)"
+    );
     let sup_count = all.iter().filter(|n| n.starts_with("modukit_sup_")).count();
     assert_eq!(sup_count, 8, "sup verb count moved (8 at M2)");
     // Rung-0 subset pin (the M1 assertion, kept): the 16 non-sup verbs.
@@ -76,8 +80,8 @@ fn emitted_prototypes_equal_all_25_verbs() {
         .collect();
     assert_eq!(
         rung0.len(),
-        17,
-        "rung-0 verb count moved (17 after S1 find_services)"
+        18,
+        "rung-0 verb count moved (18 after S1 find_services + D115 event_fd)"
     );
     for verb in &all {
         assert!(
@@ -146,45 +150,6 @@ fn enum_mirrors_carry_header_values() {
             );
         }
     }
-}
-
-#[test]
-fn vtable_signage_pins_the_seventeen_members() {
-    // Layout mirror of struct modukit_host_embed_v1: 2 guards + 15 slots,
-    // in declaration order (SIGNAGE - the guards' struct, not a call path).
-    let produced = emit_embed_py(&embed_header()).unwrap();
-    let want = [
-        "abi_version",
-        "size",
-        "install",
-        "uninstall",
-        "resolve",
-        "start",
-        "stop",
-        "state",
-        "service_call",
-        "bus_publish",
-        "bus_subscribe",
-        "bus_recv",
-        "bus_unsubscribe",
-        "clock_now",
-        "clock_advance",
-        "introspect_snapshot",
-        "introspect_events",
-    ];
-    let mut cursor = 0usize;
-    for name in want {
-        let entry = format!("(\"{name}\", ");
-        let at = produced[cursor..]
-            .find(&entry)
-            .unwrap_or_else(|| panic!("HostEmbedV1 mirror lacks field {name} in order"));
-        cursor += at + entry.len();
-    }
-    assert_eq!(
-        want.len(),
-        17,
-        "vtable mirror member count (17 = 2 guards + 15 slots)"
-    );
 }
 
 #[test]

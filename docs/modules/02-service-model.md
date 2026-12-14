@@ -18,8 +18,7 @@ call sites.**
 Registry::register::<S>(Arc<S>, props) -> RegistrationId
 Registry::acquire::<S>() -> Option<ServiceRef<S>>
 Registry::acquire_by_service_id::<S>(&ServiceId) -> Option<ServiceRef<S>>
-Registry::release(&ServiceRef<S>)
-Registry::subscribe(Filter) -> Receiver<ServiceEvent>
+Registry::release(&ServiceRef<S>)Registry::subscribe(Filter) -> Receiver<ServiceEvent>
 Registry::snapshot(Filter) -> Vec<RegisteredService>
 ```
 
@@ -29,7 +28,10 @@ Registry::snapshot(Filter) -> Vec<RegisteredService>
   among the type-`S` entries carrying that id with the same tie-break.
 - `RegistrationId`: monotonic `i64` (invariant 2). Identity for events and properties.
 - Properties: flat `BTreeMap<String, Value>` with **case-insensitive keys** (invariant 3) —
-  the string-keyed future host of LDAP vocabulary.
+  the string-keyed future host of LDAP vocabulary. A C/C++ bundle sets them through the v4
+  runtime context (D115 ruling 2): one tab-separated `key=value` text, numeric values ride
+  as integers, so comparison filters and the reserved `ranking` key work on registrations
+  that never touch Rust.
 - `ranking: i64` reserved, tie-break only in year 1 (invariant 4).
 - Events (invariant 5): `Registered{id, props}` / `Unregistered{id, props-at-last-known}` /
   `Modified{id, props}`. A new subscriber first receives `snapshot()`, then events — late-join

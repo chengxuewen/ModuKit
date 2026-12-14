@@ -61,10 +61,10 @@ Citations (legend to keep rows short):
   documented in `embed.rs`/`embed_codec.rs`); `modukit_embed_abi_version`
   returns the bookkeeping const `EMBED_ABI_VERSION` (`embed_abi.rs`); the C++
   proof chain: `examples/cpp/host_demo.cc` + `scripts/demo-stage4-m1.sh`.
-Last verified: 2026-10-30 (Section A gate run; Section E last changed 2026-10-27)
+Last verified: 2026-12-14 (Section A/F gate run; Section E last changed 2026-10-27)
 by `scripts/check-capability-ledger.sh` (check.sh leg "capability-ledger").
 
-## A. HostEmbedV1 embed verbs (25 rows = EMBED_VERBS)
+## A. HostEmbedV1 embed verbs (26 rows = EMBED_VERBS)
 
 | Capability | C | C++ | Rust | Python | JS |
 |---|---|---|---|---|---|
@@ -93,6 +93,7 @@ by `scripts/check-capability-ledger.sh` (check.sh leg "capability-ledger").
 | `modukit_sup_uninstall` | header | generated | native | generated | generated |
 | `modukit_sup_service_call` | header | generated | native | generated | generated |
 | `modukit_embed_find_services` | hand-written (c band) | generated | native | generated | generated |
+| `modukit_event_fd` | hand-written (c band) | generated | native | generated | generated |
 
 ## B. Bundle-side surface (contracts/modukit_bundle.h <-> abi::BundleAbiV1/HostAbiV1)
 
@@ -173,8 +174,38 @@ chain: `test-bundles/rs/timerv3` +
 | `timer_schedule` (HostAbiV3 verb) | header | generated | native | planned | planned |
 | `clock_now` (HostAbiV3 verb) | header | generated | native | planned | planned |
 
-## E. Bundle wire v1 (D106)
+## F. Bundle-side v4 runtime-context door (D115 rulings 1+2)
 
+The FOURTH host table: the byte-identical v3 prefix plus one
+`acquire_context` slot, and the kernel-owned context the bundle keeps from
+`start` until `stop` returns (the one sanctioned exception to the
+no-ambient-authority law, because the bundle asks for it by name). Row keys
+mirror the `abi::HostAbiV4` field names (`HOST4_ABI_FIELDS` in
+`embed_abi.rs`); `scripts/check-capability-ledger.sh` requires one row per
+HOST4 field. Rust column: `host_v4.rs` trampolines over the kernel's
+`Registry`/`Logger`/`ConfigAdmin`; the context's `register_service` takes
+one tab-separated `key=value` properties text (numeric values ride as
+integers, so `>=`/`<=` and the reserved `ranking` key work). The C++
+`generated` column covers the table slots the v2 bundle face already emits;
+`acquire_context` and the context struct are hand-written until the codegen
+lane learns the v4 door. Proof chain: `host_v4.rs` unit test (fake
+executor: post-start log, properties registration, filter, config read,
+id-addressed call, release at stop).
+
+| Capability | C | C++ | Rust | Python | JS |
+|---|---|---|---|---|---|
+| `size` (HostAbiV4 slot) | header | header | native | planned | planned |
+| `user` (HostAbiV4 context) | header | header | native | planned | planned |
+| `register_service` (HostAbiV4 slot) | header | generated | native | planned | planned |
+| `bus_publish` (HostAbiV4 slot) | header | generated | native | planned | planned |
+| `bus_subscribe` (HostAbiV4 slot) | header | generated | native | planned | planned |
+| `bus_recv` (HostAbiV4 slot) | header | generated | native | planned | planned |
+| `bus_unsubscribe` (HostAbiV4 slot) | header | generated | native | planned | planned |
+| `timer_schedule` (HostAbiV4 slot) | header | generated | native | planned | planned |
+| `clock_now` (HostAbiV4 slot) | header | generated | native | planned | planned |
+| `acquire_context` (HostAbiV4 verb) | header | hand-written | native | planned | planned |
+
+## E. Bundle wire v1 (D106)
 The `exe` control-channel frame ledger (wave-2 bundle door, batch 1, plan
 T1.4). Row names + decimal values mirror the "NAME = value" constant
 table of `contracts/modukit_wire.h`; `scripts/check-capability-ledger.sh`

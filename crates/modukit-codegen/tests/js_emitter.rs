@@ -99,20 +99,24 @@ fn emitter_is_deterministic() {
 }
 
 #[test]
-fn emitted_bridge_forwarders_equal_all_25_verbs() {
+fn emitted_bridge_forwarders_equal_all_26_verbs() {
     let header = embed_header();
     let all = all_verbs(&header);
-    assert_eq!(all.len(), 25, "verb count moved (25 after S1 tail-add)");
+    assert_eq!(
+        all.len(),
+        26,
+        "verb count moved (26 after S1/D115 tail-adds)"
+    );
     let sup = all.iter().filter(|n| n.starts_with("modukit_sup_")).count();
     assert_eq!(sup, 8, "sup verb count moved (8 at M2)");
     let rung0 = rung0_verbs(&header);
     assert_eq!(
         rung0.len(),
-        17,
-        "rung-0 verb count moved (17 after S1 find_services)"
+        18,
+        "rung-0 verb count moved (18 after S1 find_services + D115 event_fd)"
     );
     let produced = emit_embed_js_bridge(&header).unwrap();
-    // Set-equality over the js_name exports: all 25 verbs (both rungs) have
+    // Set-equality over the js_name exports: all 26 verbs (both rungs) have
     // exactly one forwarder and the bridge exports no other modukit_* name.
     let want: BTreeSet<String> = all.iter().cloned().collect();
     let mut got = BTreeSet::new();
@@ -125,10 +129,10 @@ fn emitted_bridge_forwarders_equal_all_25_verbs() {
     }
     assert_eq!(
         got, want,
-        "bridge forwarder names must equal the full 25-verb set (both rungs)"
+        "bridge forwarder names must equal the full 26-verb set (both rungs)"
     );
-    // The rung-0 subset pin (the M1 assertion, kept): every one of the 17
-    // non-sup verbs is present among the 25 forwarders.
+    // The rung-0 subset pin (the M1 assertion, kept): every one of the 18
+    // non-sup verbs is present among the 26 forwarders.
     for v in &rung0 {
         assert!(got.contains(v), "bridge lost the rung-0 verb {v}");
     }
@@ -176,8 +180,8 @@ fn facade_functions_equal_bridge_forwarders() {
     );
     assert_eq!(
         facade_names.len(),
-        25,
-        "facade verb count moved (25 after S1 tail-add)"
+        26,
+        "facade verb count moved (26 after S1/D115 tail-adds)"
     );
 }
 

@@ -49,6 +49,25 @@ are lifecycle-level.
 
 > **Rules 3 + 7 carry the frame clause (D69):** the pool + descriptor channel (07 §3) is the only path frame bytes take to a bundle, any placement; a `dl` bundle mapping the pool is permitted but trusted-tier-only.
 
+> **Host cardinality (D115 ruling 4):** one ambient kernel per process is a
+> standing design rule, not an accident of the current implementation. Every
+> verb in `contracts/modukit_embed.h` drives that single kernel; there is no
+> create/destroy verb and no handle parameter. The rule reopens when a real
+> consumer needs two isolated kernels in one process (for example a library
+> that ships its own kernel and is then embedded into a program that has
+> one); the donor shape for that day is CppMicroServices' `FrameworkFactory`
+> (`NewFramework` returns an isolated instance). Until then, split the work
+> across processes instead of faking isolation inside one.
+
+> **Runtime context (D115 rulings 1+2):** a `dl` bundle that declares ABI
+> major 4 is handed the v4 host table and may call `acquire_context` to get
+> a kernel-owned context that stays valid from `start` until `stop` returns.
+> This is the one sanctioned exception to rule 2 above: the bundle asks for
+> the context by name, the kernel owns the box and releases it (with the
+> services registered through it) at stop/uninstall. The context carries
+> log, property-carrying service registration, filter query, id-addressed
+> call and config read; using it after `stop` returned is undefined.
+
 **Switchability is a tested property.** The contract suite (04 §4) runs against the bundle under
 both placements; a bundle claims dl/exe-switch only after both passes. Documentation-only claims
 are not accepted.

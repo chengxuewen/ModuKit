@@ -52,11 +52,26 @@ impl std::fmt::Display for ConfigError {
 impl std::error::Error for ConfigError {}
 
 /// The config value store, hot lane and persistence, in one door.
+///
+/// The store and the live-key set ride `Arc<Mutex>` so a v4 runtime context
+/// (D115) can hold the door alongside the kernel: a clone shares the same
+/// state. `bus`/`dir` are construction-time wiring and copy verbatim.
 pub struct ConfigAdmin {
-    store: Mutex<BTreeMap<(BundleId, String), String>>,
-    live: Mutex<BTreeMap<BundleId, BTreeSet<String>>>,
+    store: Arc<Mutex<BTreeMap<(BundleId, String), String>>>,
+    live: Arc<Mutex<BTreeMap<BundleId, BTreeSet<String>>>>,
     bus: Option<Arc<Bus>>,
     dir: Option<PathBuf>,
+}
+
+impl Clone for ConfigAdmin {
+    fn clone(&self) -> Self {
+        Self {
+            store: Arc::clone(&self.store),
+            live: Arc::clone(&self.live),
+            bus: self.bus.clone(),
+            dir: self.dir.clone(),
+        }
+    }
 }
 
 impl ConfigAdmin {
@@ -64,8 +79,8 @@ impl ConfigAdmin {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            store: Mutex::new(BTreeMap::new()),
-            live: Mutex::new(BTreeMap::new()),
+            store: Arc::new(Mutex::new(BTreeMap::new())),
+            live: Arc::new(Mutex::new(BTreeMap::new())),
             bus: None,
             dir: None,
         }

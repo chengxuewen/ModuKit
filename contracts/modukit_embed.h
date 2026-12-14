@@ -237,51 +237,6 @@ int32_t modukit_introspect_events(uint64_t since_seq, uint8_t *out_buf,
                                   uint64_t *out_seq);
 
 /* ------------------------------------------------------------------ */
-/* The vtable (HostEmbedV1). Same shape discipline as the codegen C shade:
- * handshake guards first (version + size as compiled by THIS header's
- * consumer), then one slot per verb, appended in declaration order. A
- * host fills the slots with the implementations above (or its own
- * equivalents); embedding consumers call through the table, never
- * assuming link-time symbols beyond the version probe. */
-typedef struct modukit_host_embed_v1 {
-    /* handshake guards first (04 §3 discipline) */
-    uint32_t abi_version; /* MODUKIT_EMBED_ABI_VERSION as compiled */
-    uint32_t size;        /* sizeof(struct modukit_host_embed_v1) */
-
-    /* lifecycle */
-    int32_t (*install)(const char *manifest_toml, const char **out_plugin_id);
-    int32_t (*uninstall)(const char *id);
-    int32_t (*resolve)(const char *id);
-    int32_t (*start)(const char *id);
-    int32_t (*stop)(const char *id);
-    int32_t (*state)(const char *id, int32_t *out_state);
-
-    /* service call door */
-    int32_t (*service_call)(const char *service_id, const char *method,
-                            const uint8_t *input, size_t input_len,
-                            uint8_t *response, size_t response_cap);
-
-    /* bus */
-    int32_t (*bus_publish)(const char *topic, int32_t qos,
-                           const uint8_t *value, size_t value_len);
-    int32_t (*bus_subscribe)(const char *topic, int32_t *out_queue_id);
-    int32_t (*bus_recv)(int32_t queue_id, uint8_t *out_value,
-                        size_t value_cap, size_t *out_len);
-    int32_t (*bus_unsubscribe)(int32_t queue_id);
-
-    /* clock */
-    int32_t (*clock_now)(int64_t *out_now_ns);
-    int32_t (*clock_advance)(int64_t delta_ns);
-
-    /* introspection (read-only) */
-    int32_t (*introspect_snapshot)(uint8_t *out_buf, size_t buf_cap,
-                                   size_t *out_len);
-    int32_t (*introspect_events)(uint64_t since_seq, uint8_t *out_buf,
-                                 size_t buf_cap, size_t *out_len,
-                                 uint64_t *out_seq);
-} modukit_host_embed_v1;
-
-/* ------------------------------------------------------------------ */
 /* M2 tail-add - the exe rung (D83 tail-add; v1 major unchanged).
  *
  * TWO RUNGS, TWO AMBIENT KERNELS: the 16 verbs above drive the
@@ -369,6 +324,18 @@ int32_t modukit_sup_service_call(const char *service_id, const char *method,
  * (>= 0) or a negative code. */
 int32_t modukit_embed_find_services(const char *filter, uint8_t *out_buf,
                                     size_t buf_cap, size_t *out_len);
+
+/* Kernel verb: event notification descriptor (D115 ruling 3, D83 tail-add).
+ * Returns a readable descriptor that turns readable when the observatory
+ * ring gains an event: the kernel writes one byte per emit (never blocks;
+ * a full descriptor means "events pending" and coalesces safely). Read and
+ * discard the bytes, then drain events through modukit_introspect_events
+ * with the resumable cursor - the descriptor carries no payload. The
+ * descriptor is kernel-owned for the process lifetime: do NOT close it, and
+ * repeated calls answer the same value. Unix only today; other platforms
+ * answer CONTRACT_VIOLATION(10). Returns the descriptor (>= 0) or a
+ * negative code. */
+int32_t modukit_event_fd(void);
 
 #ifdef __cplusplus
 } /* extern "C" */

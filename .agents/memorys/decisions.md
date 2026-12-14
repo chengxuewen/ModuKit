@@ -1160,3 +1160,76 @@
   answers by its own id while the provider is live; tutorial 08 reads true.
   Callers that only ever reached the first-registered service are
   unaffected.
+
+## D114: Call answers sized by the caller's buffer; both call doors address by id (2026-12-14)
+
+- **Decision**: 1) `modukit_service_call` gives the provider the room the
+  caller offered: the kernel sizes the bundle's output buffer as
+  `max(response_cap, input, 64) + 64` (`NativeService::invoke_with_room`);
+  the old floor is kept for callers that offer nothing. 2)
+  `modukit_sup_service_call` addresses proxies through
+  `acquire_by_service_id` (D113 applied at the second entry point).
+- **Source**: the 2026-12-14 API gap analysis of the C/C++ SDK (compendium
+  and OSGi comparison). Measured before the fix: a 300-byte answer to an
+  empty request failed with SERVICE_CALL_FAILED(-25) although the host
+  offered a 512-byte buffer; a later-registered proxy answered
+  NOT_FOUND(-14) while it was live.
+- **Surface reading**: verb signatures, return codes and the cap
+  discipline (fail rather than truncate against the caller's
+  `response_cap`) are unchanged. One bundle-header comment gained the
+  size rule; no verb was added or removed, so no parity regen.
+- **Consequences**: regression guards
+  `service_call_answer_fits_the_callers_response_buffer` (dl) and
+  `sup_service_call_addresses_each_live_proxy_by_id` (sup, a stand-in
+  child answered over a control socketpair), both red before the fix.
+- **Open (not decided here)**: the shadow runner's START handler probes
+  one hard-coded method (`"echo"`, `modukit-runtime` `PROBE_METHOD`) and
+  advertises only that method; a bundle whose service does not answer
+  `echo` cannot start under `exe` placement.
+
+## D115: The runtime-context volume - five API gap rulings (2026-12-14)
+
+- **Decision**: the five open items of the 2026-12-14 C/C++ SDK gap
+  analysis were adjudicated one by one (2026-12-14): 1) a v4 host table
+  adds an `acquire_context` slot so a dl bundle can obtain a runtime
+  context by name after `start()` returns (D83 tail-add; v1-v3 untouched;
+  the context is kernel-owned, valid until `stop`, released by the
+  kernel); 2) service properties ride that context as one tab-separated
+  `key=value` text (numeric values parse as integers so `>=`/`<=` and the
+  reserved `ranking` work; the existing text grammar of
+  `find_services` is the precedent); 3) the host learns about events
+  through a readable descriptor verb - the kernel writes one byte per
+  event, the host reads events with the existing resumable cursor
+  (callback delivery was rejected: the one big lock makes host callbacks
+  a deadlock class); 4) ONE ambient kernel per process is a standing
+  design rule with a trigger (a real need for two kernels in one
+  process reopens it; CppMS `NewFramework` is the donor shape); 5) the
+  `modukit_host_embed_v1` bookkeeping struct is DELETED from
+  `contracts/modukit_embed.h` - the header must not declare a surface
+  with no access verb.
+- **Adjudicated**: ONE at a time; rulings B, A, B, A, A in that order.
+- **Consequences**: item 3 is an additive embed verb (header + mirror +
+  ledger row + parity); items 1 and 2 are one append-only v4 table in
+  `contracts/modukit_bundle.h` with the codegen face following; item 4 is
+  prose (module 01 + the header's ambient note); item 5 removes ~40
+  declared lines and the `embed.rs` decision note that explained why no
+  accessor ships.
+- **As built (2026-12-14, same day)**: item 5's premise was corrected
+  during execution - the struct was NOT pure bookkeeping: the Python
+  emitter parsed it to emit a ctypes layout pin, so the slice deleted the
+  struct AND the emitter's vtable mirror (goldens, `py_emitter` vtable
+  test, and the `embed.rs` note all followed). Item 3 landed as
+  `modukit_event_fd` (a `UnixStream` pair; the ring gained a platform-
+  neutral `attach_notify` hook; Unix only, CONTRACT_VIOLATION elsewhere).
+  Items 1+2 landed as `HostAbiV4` + `RuntimeContextV1`
+  (`crates/modukit-core/src/host_v4.rs`): log / property-carrying
+  registration / find / id-addressed call with a depth bound / config
+  read, kernel-owned until stop, registrations released at stop/uninstall
+  (`ConfigAdmin` became `Clone` over shared `Arc<Mutex>` state).
+  Regression guards: `event_fd_turns_readable_when_the_ring_gains_an_event`
+  and `v4_context_survives_start_and_releases_at_stop` (post-start context
+  validity is asserted after `Kernel::start` returns). Pins bumped
+  deliberately: embed verb count 25 -> 26, rung-0 17 -> 18, ledger
+  section F (HOST4_ABI_FIELDS) + its gate block.
+- **Open**: the shadow runner's hard-coded `echo` self-check (D114 note)
+  stays open; the v4 context gives a dl bundle no say over it.

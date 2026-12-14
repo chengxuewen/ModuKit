@@ -1,5 +1,41 @@
 # ModuKit — History Archive
 
+## 2026-12-14 - D115: the runtime-context volume landed (five rulings)
+
+- Adjudicated one at a time (B/A/B/A/A) from the C/C++ SDK gap analysis.
+- Item 1+2: `HostAbiV4` + `RuntimeContextV1` in `contracts/modukit_bundle.h`
+  and `host_v4.rs`; a v4 bundle keeps a kernel-owned context from start to
+  stop (log, properties-register, find, id-addressed call with a depth
+  bound, config read); registrations release at stop/uninstall; `ConfigAdmin`
+  became `Clone` over shared `Arc<Mutex>` state. Guard:
+  `v4_context_survives_start_and_releases_at_stop`.
+- Item 3: `modukit_event_fd` (26th embed verb) - a socket pair poked once
+  per ring emit; the ring gained a platform-neutral `attach_notify` hook.
+  Guard: `event_fd_turns_readable_when_the_ring_gains_an_event`.
+- Item 4: one-kernel-per-process written as a standing rule with its
+  trigger (module 01 §3).
+- Item 5: `modukit_host_embed_v1` deleted - and the premise was corrected
+  mid-flight: the Python emitter parsed that struct for a ctypes layout
+  pin, so the emitter mirror, its test, the goldens and the `embed.rs`
+  note were removed in the same slice. Verb-count pins moved 25 -> 26 /
+  17 -> 18 deliberately; ledger section F + gate block added.
+
+## 2026-12-14 - D114: call room follows the caller; sup door addresses by id
+
+- Source: the API gap analysis requested after the WP6 review (C/C++ SDK
+  against `.refinfo/CppMicroServices/compendium` and standard OSGi).
+- Landed: `NativeService::invoke_with_room` (buffer =
+  `max(response_cap, input, 64) + 64`), used by `modukit_service_call`;
+  `modukit_sup_service_call` uses `acquire_by_service_id`. Two regression
+  guards, red first: a 300-byte answer into a 512-byte buffer; a
+  later-registered proxy answering by id over a real control socketpair.
+- Found while testing, left open: the shadow runner's START handler probes
+  the hard-coded method `"echo"` and advertises only it, so a service that
+  does not answer `echo` cannot start under `exe` placement.
+- Remaining analysis items (bundle runtime context, registration
+  properties, host listeners, one-kernel-per-process, the bookkeeping
+  table declaration) change the frozen contract and wait for rulings.
+
 ## 2026-12-14 - D113: the embed call door addresses a service by id
 
 - Source: code review of the WP6 commit `d30d146` (five-axis review). The

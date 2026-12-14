@@ -125,6 +125,10 @@ check_table HostAbiV1 modukit_host_abi_v1 HOST_ABI_FIELDS
 check_table HostAbiV2 modukit_host_abi_v2 HOST2_ABI_FIELDS
 # Wave-2 T1 v3 clock door (D99 R2): the third host table joins the trio.
 check_table HostAbiV3 modukit_host_abi_v3 HOST3_ABI_FIELDS
+# D115 ruling 1 v4 runtime-context door: the fourth host table joins the trio.
+# (The context struct itself is hand-written on the C++ side and is pinned by
+# the host_v4 unit test instead - its C shape is `struct X {`, not a typedef.)
+check_table HostAbiV4 modukit_host_abi_v4 HOST4_ABI_FIELDS
 
 # Version pin: both sides must read the same major integer.
 rust_ver=$(sed -n 's/^pub const ABI_VERSION: u32 = \([0-9]\{1,\}\);$/\1/p' "$ABI")
@@ -147,6 +151,22 @@ rust_ver3=$(sed -n 's/^pub const ABI_VERSION_V3: u32 = \([0-9]\{1,\}\);$/\1/p' "
 c_ver3=$(sed -n 's/^#define MODUKIT_ABI_VERSION_V3 \([0-9]\{1,\}\)[a-z]*$/\1/p' "$BUNDLE_HEADER")
 if [ -z "$rust_ver3" ] || [ "$rust_ver3" != "$c_ver3" ]; then
   echo "check-embed-parity: RED (ABI_VERSION_V3=$rust_ver3 vs MODUKIT_ABI_VERSION_V3=$c_ver3)"
+  fail=1
+fi
+
+# v4 version pin (D115 ruling 1): the declared-major-4 constant.
+rust_ver4=$(sed -n 's/^pub const ABI_VERSION_V4: u32 = \([0-9]\{1,\}\);$/\1/p' "$ABI")
+c_ver4=$(sed -n 's/^#define MODUKIT_ABI_VERSION_V4 \([0-9]\{1,\}\)[a-z]*$/\1/p' "$BUNDLE_HEADER")
+if [ -z "$rust_ver4" ] || [ "$rust_ver4" != "$c_ver4" ]; then
+  echo "check-embed-parity: RED (ABI_VERSION_V4=$rust_ver4 vs MODUKIT_ABI_VERSION_V4=$c_ver4)"
+  fail=1
+fi
+
+# Runtime-context layout pin: both sides read the same context version.
+rust_ctx=$(sed -n 's/^pub const RUNTIME_CONTEXT_VERSION: u32 = \([0-9]\{1,\}\);$/\1/p' "$ABI")
+c_ctx=$(sed -n 's/^#define MODUKIT_RUNTIME_CONTEXT_VERSION \([0-9]\{1,\}\)[a-z]*$/\1/p' "$BUNDLE_HEADER")
+if [ -z "$rust_ctx" ] || [ "$rust_ctx" != "$c_ctx" ]; then
+  echo "check-embed-parity: RED (RUNTIME_CONTEXT_VERSION=$rust_ctx vs MODUKIT_RUNTIME_CONTEXT_VERSION=$c_ctx)"
   fail=1
 fi
 

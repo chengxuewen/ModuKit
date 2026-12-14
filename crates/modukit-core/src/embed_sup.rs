@@ -25,7 +25,7 @@ use std::time::Duration;
 
 use crate::embed::registered_id;
 use crate::embed_codec::{self as codec, bytes_arg, copy_out, cstr_arg};
-use crate::identity::BundleId;
+use crate::identity::{BundleId, ServiceId};
 use crate::manifest::Manifest;
 use crate::proc_proxy::ProxyService;
 use crate::proc_supervisor::{Revive, Supervisor};
@@ -272,15 +272,16 @@ pub extern "C" fn modukit_sup_service_call(
         }
         let sup = supervisor();
         let registry = sup.0.kernel().registry();
-        // Type-keyed acquire + canonical-id match (the dl face's decision
-        // 7 mirrored: a non-top-ranked proxy id answers NOT_FOUND).
-        let Some(svc) = registry.acquire::<ProxyService>() else {
+        // D114: address by the canonical id the caller named. Several
+        // proxied services may be live at once; each id reaches its own proxy.
+        let Some(svc) =
+            registry.acquire_by_service_id::<ProxyService>(&ServiceId::new(sid.to_string()))
+        else {
             return codec::NEG_NOT_FOUND;
         };
-        if svc.service_id().as_str() != sid {
-            let _ = registry.release(&svc);
-            return codec::NEG_NOT_FOUND;
-        }
+        // The proxy reads the reply off the wire, so its own room is the
+        // frame cap, not the caller's buffer; `copy_out` below applies the
+        // caller's cap.
         let answer = match svc.invoke(method, bytes) {
             // No out_len channel on this door: copy_out with a NULL size
             // slot answers the byte count / QUOTA_EXCEEDED (embed.rs
@@ -496,5 +497,105 @@ mod tests {
         let mut actions = -1i32;
         assert_eq!(modukit_sup_step(&raw mut actions), 0);
         assert_eq!(actions, 0, "fresh rung has nothing to reap or revive");
+    }
+
+    /// D114: the sup call door addresses a proxy by the id the caller names.
+    /// Two proxies are registered at once and EACH id must reach its own
+    /// proxy - before D114 the door acquired the top-ranked proxy only and
+    /// answered NOT_FOUND for every other id. The live child is a stand-in:
+    /// a real process plus the parent half of a control socketpair, with
+    /// this test answering the wire from the child half.
+    #[test]
+    fn sup_service_call_addresses_each_live_proxy_by_id() {
+        let _serial = sup_lock();
+        let child = std::process::Command::new("sleep")
+            .arg("60")
+            .spawn()
+            .expect("spawn a stand-in child");
+        let (parent, mut peer) = std::os::unix::net::UnixStream::pair().expect("socketpair");
+        peer.set_read_timeout(Some(std::time::Duration::from_secs(5)))
+            .expect("set the peer read timeout");
+        let live = crate::executor_proc::Control::default();
+        let owner = "com.example.sup.owner";
+        let bystander = "com.example.sup.bystander";
+        live.lock().live.insert(
+            owner.to_string(),
+            crate::executor_proc::LiveProc {
+                child,
+                control: Some(parent),
+                run_gen: 1,
+                status: None,
+            },
+        );
+        let answerer = std::thread::spawn(move || {
+            let (found, kind, payload) = crate::proc_wire::read_frame(&mut peer)?;
+            if (found, kind) != (crate::proc_wire::WIRE_VERSION, crate::proc_wire::MSG_CALL) {
+                return Err(std::io::Error::other("not a CALL frame"));
+            }
+            let call = crate::proc_wire::parse_call(&payload)
+                .ok_or_else(|| std::io::Error::other("unparseable call"))?;
+            crate::proc_wire::write_frame(
+                &mut peer,
+                crate::proc_wire::MSG_RESULT,
+                &crate::proc_wire::result_payload(call.seq, 0, &call.input),
+            )
+        });
+
+        // The supervisor guard is held only while registering / unregistering:
+        // the verb itself takes the supervisor mutex.
+        let registered: Vec<_> = {
+            let sup = supervisor();
+            let registry = sup.0.kernel().registry();
+            [bystander, owner]
+                .into_iter()
+                .map(|sid| {
+                    let mut props = crate::registry::Properties::new();
+                    props.insert(
+                        "service.id",
+                        crate::registry::PropertyValue::Str(sid.to_string()),
+                    );
+                    let proxy = crate::proc_proxy::ProxyService::new(
+                        crate::identity::ServiceId::new(sid.to_string()),
+                        vec!["echo".to_string()],
+                        sid.to_string(),
+                        1,
+                        live.clone(),
+                    );
+                    registry
+                        .register(std::sync::Arc::new(proxy), props)
+                        .unwrap()
+                })
+                .collect()
+        };
+
+        let method = c("echo");
+        let probe = b"proxy-by-id";
+        let mut resp = [0u8; 32];
+        let n = modukit_sup_service_call(
+            c(owner).as_c_str().as_ptr(),
+            method.as_c_str().as_ptr(),
+            probe.as_ptr(),
+            probe.len(),
+            resp.as_mut_ptr(),
+            resp.len(),
+        );
+        let answered = answerer.join().expect("the answerer thread finished");
+        assert_eq!(
+            usize::try_from(n).expect("response byte count >= 0"),
+            probe.len(),
+            "the later-registered proxy must answer by its own id"
+        );
+        assert_eq!(&resp[..probe.len()], probe.as_slice());
+        answered.expect("the call reached the child over the wire");
+
+        {
+            let sup = supervisor();
+            for rid in registered {
+                sup.0.kernel().registry().unregister(rid).unwrap();
+            }
+        }
+        if let Some(mut entry) = live.lock().live.remove(owner) {
+            crate::executor_proc::kill_and_reap(&mut entry);
+        }
     }
 }

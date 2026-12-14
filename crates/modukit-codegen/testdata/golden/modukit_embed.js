@@ -8,7 +8,7 @@
 *   @contracts/org.modukit.runtime.proto.fdset @contracts/com.modukit.demo.proto.fdset
 *   --embed_header contracts/modukit_embed.h --js_out <dir> --output_dir <dir>
 *
-* JS EMBED FLOOR (25 verbs = 17 rung-0 + 8 modukit_sup_* exe-rung verbs, both rungs, D102 M2): loads the generated napi bridge (.node) from
+* JS EMBED FLOOR (26 verbs = 18 rung-0 + 8 modukit_sup_* exe-rung verbs, both rungs, D102 M2): loads the generated napi bridge (.node) from
  * MODUKIT_JS_BRIDGE or argv[2], re-exports the verb functions 1:1 (each doc
  * line cites its header declaration), mirrors the enums as frozen objects
  * and the D51 error dictionary with codes as data. No async, no sugar
@@ -76,32 +76,35 @@ exports.modukit_introspect_snapshot = addon.modukit_introspect_snapshot;
 /** int32_t modukit_introspect_events(uint64_t since_seq, uint8_t *out_buf, size_t buf_cap, size_t *out_len, uint64_t *out_seq) - contracts/modukit_embed.h:235 */
 exports.modukit_introspect_events = addon.modukit_introspect_events;
 
-/** int32_t modukit_sup_install(const char *manifest_toml, const char **out_plugin_id) - contracts/modukit_embed.h:308 */
+/** int32_t modukit_sup_install(const char *manifest_toml, const char **out_plugin_id) - contracts/modukit_embed.h:263 */
 exports.modukit_sup_install = addon.modukit_sup_install;
 
-/** int32_t modukit_sup_stop(const char *id) - contracts/modukit_embed.h:313 */
+/** int32_t modukit_sup_stop(const char *id) - contracts/modukit_embed.h:268 */
 exports.modukit_sup_stop = addon.modukit_sup_stop;
 
-/** int32_t modukit_sup_state(const char *id, int32_t *out_state) - contracts/modukit_embed.h:317 */
+/** int32_t modukit_sup_state(const char *id, int32_t *out_state) - contracts/modukit_embed.h:272 */
 exports.modukit_sup_state = addon.modukit_sup_state;
 
-/** int32_t modukit_sup_step(int32_t *out_actions) - contracts/modukit_embed.h:323 */
+/** int32_t modukit_sup_step(int32_t *out_actions) - contracts/modukit_embed.h:278 */
 exports.modukit_sup_step = addon.modukit_sup_step;
 
-/** int32_t modukit_sup_dial(const char *id, int64_t delta_ns, int32_t *out_status, uint64_t *out_fired_at_ns) - contracts/modukit_embed.h:330 */
+/** int32_t modukit_sup_dial(const char *id, int64_t delta_ns, int32_t *out_status, uint64_t *out_fired_at_ns) - contracts/modukit_embed.h:285 */
 exports.modukit_sup_dial = addon.modukit_sup_dial;
 
-/** int32_t modukit_sup_restart(const char *id, int32_t *out_revive) - contracts/modukit_embed.h:337 */
+/** int32_t modukit_sup_restart(const char *id, int32_t *out_revive) - contracts/modukit_embed.h:292 */
 exports.modukit_sup_restart = addon.modukit_sup_restart;
 
-/** int32_t modukit_sup_uninstall(const char *id) - contracts/modukit_embed.h:343 */
+/** int32_t modukit_sup_uninstall(const char *id) - contracts/modukit_embed.h:298 */
 exports.modukit_sup_uninstall = addon.modukit_sup_uninstall;
 
-/** int32_t modukit_sup_service_call(const char *service_id, const char *method, const uint8_t *input, size_t input_len, uint8_t *response, size_t response_cap) - contracts/modukit_embed.h:356 */
+/** int32_t modukit_sup_service_call(const char *service_id, const char *method, const uint8_t *input, size_t input_len, uint8_t *response, size_t response_cap) - contracts/modukit_embed.h:311 */
 exports.modukit_sup_service_call = addon.modukit_sup_service_call;
 
-/** int32_t modukit_embed_find_services(const char *filter, uint8_t *out_buf, size_t buf_cap, size_t *out_len) - contracts/modukit_embed.h:370 */
+/** int32_t modukit_embed_find_services(const char *filter, uint8_t *out_buf, size_t buf_cap, size_t *out_len) - contracts/modukit_embed.h:325 */
 exports.modukit_embed_find_services = addon.modukit_embed_find_services;
+
+/** int32_t modukit_event_fd(void) - contracts/modukit_embed.h:338 */
+exports.modukit_event_fd = addon.modukit_event_fd;
 
 /** mirror of `modukit_kernel_code` - values verbatim, MODUKIT_ prefix dropped */
 exports.KernelCode = Object.freeze({
