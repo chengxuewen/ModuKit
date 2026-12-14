@@ -96,10 +96,12 @@ servers). Host link layers and the MCP merge are GENERATED; `.opencode/opencode.
   mounted (machine-checked by `skill-lint.py`; one owning skill per phrase).
 - Regenerate with `pixi run agents sync`; verify with `pixi run agents check`
   (`gate-agents`).
-- Generated tracked files: the `AGENTS.md` skills/memory regions, `CONSTRAINTS.md`,
-  `.mcp.json`, `.opencode/opencode.json` `mcp{}`, `SKILL.md` registry, plus the B8
-  CodeBuddy link layer (`.codebuddy/rules/<name>/RULE.mdc`, `.codebuddy/skills/<name>`)
-  produced by the same sync.
+- Generated TRACKED files: the `AGENTS.md` skills/memory regions, `CONSTRAINTS.md`,
+  `.mcp.json`, `.opencode/opencode.json` `mcp{}`, `SKILL.md` registry.
+- Generated but UNTRACKED: every host link layer. `.codebuddy/` (rules `<name>/RULE.mdc`,
+  skills links), `.qoder/`, `.trae/`, `.claude/`, `.cursor/` are in `.gitignore` on
+  purpose - each host's `agents sync` target rebuilds them locally, and an absent layer
+  is a SKIP, never a gate failure (docs/env.md).
 - A new host enters through `scripts/agents/agent-targets.json` only after a discovery
   probe; never copy the trees.
 - The pre-commit hook runs sync + gate; `--no-verify` is not allowed for config
