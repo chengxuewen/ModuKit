@@ -5,8 +5,8 @@
 #
 # Stages:
 #   [0] regenerate the ctypes floor through the emission door (D63/D100), find
-#       the core cdylib, stage app.py + bundle.py + bundle_runtime.py with an
-#       ABSOLUTE interpreter path rendered into the manifest.
+#       the core cdylib, stage app.py + bundle.py with an ABSOLUTE interpreter
+#       path rendered into the manifest (the runtime skin stays in bindings/py).
 #   [1] embed-sup driver: sup_install (install+resolve+start) -> ACTIVE ->
 #       sup_service_call("normalize") must answer the module's real output ->
 #       key-count -> sup_stop -> sup_uninstall.
@@ -47,7 +47,7 @@ if [ "$protoc_found" -eq 0 ]; then
   exit 0
 fi
 for f in examples/wrap-py-app/app.py examples/wrap-py-app/bundle.py \
-         examples/wrap-py-app/bundle_runtime.py examples/wrap-py-app/modukit.toml.in; do
+         bindings/py/bundle_runtime.py examples/wrap-py-app/modukit.toml.in; do
   [ -f "$f" ] || { echo "demo-wrap-py: RED (tracked content missing: $f)"; exit 1; }
 done
 
@@ -87,9 +87,18 @@ scratch="$root/codegen"
   red "ctypes floor regeneration"
 [ -f bindings/py/modukit_embed.py ] || red "bindings/py/modukit_embed.py not regenerated"
 
-cp examples/wrap-py-app/app.py examples/wrap-py-app/bundle.py \
-   examples/wrap-py-app/bundle_runtime.py "$root/stage/"
-sed "s#@RUNNER@#$PYABS#" examples/wrap-py-app/modukit.toml.in >"$root/stage/modukit.toml"
+# app.py and bundle.py are staged; the runtime skin is NOT copied - bundle.py
+# locates bindings/py/bundle_runtime.py at run time (one source, no drift).
+# The runner is rendered by python: a path may carry `#` or `&`, which sed
+# would read as its delimiter or as "the whole match".
+cp examples/wrap-py-app/app.py examples/wrap-py-app/bundle.py "$root/stage/"
+"$PYBIN" - "$PYABS" examples/wrap-py-app/modukit.toml.in >"$root/stage/modukit.toml" <<'PYEOF'
+import sys
+
+runner, source = sys.argv[1], sys.argv[2]
+with open(source, encoding="utf-8") as handle:
+    sys.stdout.write(handle.read().replace("@RUNNER@", runner))
+PYEOF
 grep -q "^runner = \"/" "$root/stage/modukit.toml" || red "the staged manifest carries no absolute runner"
 echo "[0] staged $(ls "$root/stage" | tr '\n' ' ')"
 

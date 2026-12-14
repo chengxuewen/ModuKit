@@ -28,7 +28,8 @@
 #define NO_MEMORY (-104)
 
 /* The request is a NUL-terminated JSON text carried as bytes; the adapter
- * caps the size it will copy (the wire cap is small, 4 KiB is generous). */
+ * caps the size it will copy (the wire cap is small, 4 KiB is generous) and
+ * refuses an embedded NUL rather than parsing a truncated request. */
 #define INPUT_CAP 4096
 
 static int32_t summarize_call(const char *method, const uint8_t *input,
@@ -47,6 +48,9 @@ static int32_t summarize_call(const char *method, const uint8_t *input,
   char text[INPUT_CAP + 1];
   memcpy(text, input, input_len);
   text[input_len] = '\0';
+  if (memchr(text, '\0', input_len) != NULL) {
+    return BAD_REQUEST; /* an embedded NUL would silently cut the request */
+  }
 
   cJSON *root = cJSON_Parse(text);
   if (root == NULL) {

@@ -132,6 +132,13 @@ int main(int argc, char **argv) {
     printf("library output: %.*s\n", (int)call, (const char *)response);
   }
 
+  /* An embedded NUL is refused, never parsed as a truncated request. */
+  const uint8_t nul_request[] = "{\"alpha\":1}\0{\"beta\":2}";
+  check(modukit_service_call(BUNDLE_ID, "summarize", nul_request,
+                             sizeof(nul_request) - 1, response,
+                             sizeof(response)) == -MODUKIT_SERVICE_CALL_FAILED,
+        "a request with an embedded NUL is refused");
+
   check(modukit_stop(id) == 0, "stop -> RESOLVED");
   check(modukit_uninstall(id) == 0, "uninstall -> UNINSTALLED");
   if (failures != 0) {

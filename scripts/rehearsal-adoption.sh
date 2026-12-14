@@ -8,6 +8,10 @@
 #   bash scripts/rehearsal-adoption.sh
 #
 # A SKIP is printed and counted, never presented as green (C0).
+#
+# The script runs in whatever checkout it is started from; it does not clone.
+# Clean-clone evidence needs a clean tree, so an uncommitted change is printed
+# in the header and named in the final line as DIRTY TREE.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,6 +29,14 @@ legs=(
 echo "=== adoption rehearsal ==="
 echo "repo:   $PWD"
 echo "rev:    $(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+dirty=$(git status --porcelain 2>/dev/null | wc -l)
+if [ "$dirty" -eq 0 ]; then
+  tree_note=""
+  echo "tree:   clean"
+else
+  tree_note=", DIRTY TREE"
+  echo "tree:   DIRTY ($dirty uncommitted paths) - not clean-clone evidence"
+fi
 echo "date:   $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 echo
 
@@ -56,4 +68,4 @@ if [ "$fail" -ne 0 ]; then
   echo "REHEARSAL FAIL (ok=$ok skip=$skip fail=$fail)"
   exit 1
 fi
-echo "REHEARSAL PASS (ok=$ok skip=$skip)"
+echo "REHEARSAL PASS (ok=$ok skip=$skip${tree_note})"

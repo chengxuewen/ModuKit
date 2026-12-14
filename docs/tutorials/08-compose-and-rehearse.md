@@ -33,8 +33,8 @@ the order proof (`examples/two-bundle-app/host.c`):
 4. install + resolve + start the provider - the consumer becomes `ACTIVE`
    on the provider's start **return**, not on a later poll
    (`host.c:123`, the WP1 verb-tail advancement);
-5. the top-ranked provider service answers while both are `ACTIVE`, and
-   the consumer's registration is visible through the property filter.
+5. both services answer on the wire while both are `ACTIVE`: the consumer by
+   its own id (`host.c:140`), then the provider.
 
 Transcript of the green run:
 
@@ -45,16 +45,17 @@ ok:   state == RESOLVED (6) while waiting
 ok:   manual start while waiting -> refused
 ok:   consumer ACTIVE on the provider start return
 ok:   consumer service registered (find_services row)
-ok:   top-ranked provider service answers while both are ACTIVE
+ok:   consumer service answers by its own id while the provider is live
+ok:   provider service answers while both are ACTIVE
 TWO-BUNDLE PASS (consumer Resolved first, ACTIVE on the provider start return)
 ```
 
 Two details worth knowing:
 
-- The embed `modukit_service_call` door addresses the **top-ranked**
-  proxy only (a documented design decision), so the proof reads the
-  consumer through `find_services` and calls the top-ranked provider on
-  the wire.
+- The embed `modukit_service_call` door addresses the id the caller names,
+  so two native services can be live at once and each is reachable (D113).
+  Until D113 the door reached only the first-registered service and
+  answered `NOT_FOUND` for every other id.
 - Stopping is consumer-first, then provider - a consumer stopping after
   its provider would exercise the loss policy, which this chapter does not
   claim.
@@ -96,7 +97,9 @@ Order (each step must print its own PASS token):
 
 The script prints one line per step plus a final `REHEARSAL PASS` or
 `REHEARSAL FAIL (n)`, so the acceptance run can be pasted into the program
-ledger.
+ledger. It runs in the checkout you start it from and does not clone: when
+the working tree has uncommitted changes, the header says so and the final
+line ends in `DIRTY TREE` - such a run is not clean-clone evidence.
 
 On a fresh clone the prerequisites are the usual ones:
 

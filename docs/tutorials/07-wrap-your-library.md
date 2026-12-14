@@ -80,7 +80,9 @@ before the install root is touched. The green run replays that red inline:
 
 `examples/wrap-py-app/` wraps a module a team could already own
 (`app.py`, stdlib `json` normalization). `bundle.py` adds only the wire
-skin and two service bodies (`bundle.py:19-32`):
+skin and two service bodies (`bundle.py:40-51`); the runtime itself is the
+one copy in `bindings/py/bundle_runtime.py`, which `bundle.py` locates at
+run time instead of carrying a second copy:
 
 ```text
 [1] wrap-py green (normalize + key-count through the wire)

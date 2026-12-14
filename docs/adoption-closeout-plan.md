@@ -593,8 +593,9 @@ pure-stdlib module (`json` normalization).
 ### 14.2 Slice B - Python second proof
 
 - `examples/wrap-py-app/`: a small existing pure-stdlib Python module wrapped as
-  a script bundle (`kind="exe"`, absolute runner, a copy of
-  `bindings/py/bundle_runtime.py`), started by `modukit-host <manifest>`.
+  a script bundle (`kind="exe"`, absolute runner; `bundle.py` locates the one
+  runtime skin `bindings/py/bundle_runtime.py` at run time, the way the test
+  bundles do - no copy), started by `modukit-host <manifest>`.
 - Gate: `scripts/demo-wrap-py.sh` runs the module through the wire and proves a
   service response; a sabotage lever (wrong runner or a broken import) reddens.
 - This proves the process-band story for teams whose code is already Python; it
@@ -610,6 +611,9 @@ pure-stdlib module (`json` normalization).
 - Gate: `scripts/demo-two-bundle.sh` proves both orders and the refusal; a
   sabotage lever (omit the provider) must leave the consumer `Resolved` and the
   leg red.
+- Amended 2026-12-14 (D113): the leg also asserts that the consumer's own
+  service answers by its id while the provider is live. Before D113 the embed
+  call door reached only the first-registered native service.
 
 ### 14.4 Slice D - tutorials and rehearsal
 

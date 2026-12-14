@@ -1,5 +1,30 @@
 # ModuKit — History Archive
 
+## 2026-12-14 - D113: the embed call door addresses a service by id
+
+- Source: code review of the WP6 commit `d30d146` (five-axis review). The
+  two-bundle example said a direct consumer call "would answer NOT_FOUND by
+  design"; a probe measured -14 with both bundles ACTIVE and a 39-byte answer
+  after the provider stopped. Cause: `modukit_service_call` acquired the
+  top-ranked `NativeService` and answered NOT_FOUND for every other id.
+- Ruling: ONE point walked one by one, B (fix the kernel and document).
+- Landed: `Registry::acquire_by_service_id` (additive; `acquire` and it share
+  one hold path), `modukit_service_call` uses it; regression guard
+  `service_call_addresses_each_live_service_by_id` (red at -14 observed
+  first); `demo-two-bundle` asserts the consumer answers by its own id;
+  tutorial 08, module 02, the closeout plan and the `embed.rs` design note 7
+  read true.
+- Same review's optional items (same day): `examples/wrap-py-app/bundle_runtime.py`
+  (a byte copy of `bindings/py/bundle_runtime.py`) is deleted - `bundle.py`
+  locates the one skin at run time the way the test bundles do;
+  `rehearsal-adoption.sh` names an uncommitted tree in its header and final
+  line (`DIRTY TREE`, observed on a 20-path dirty tree); the two-bundle host
+  escapes paths it writes into TOML; the wrap-c bundle refuses an embedded
+  NUL (asserted in `wrap-c-host`, 9 assertions); `demo-wrap-py.sh` renders
+  the runner with python instead of sed. O3 (regenerating into
+  `bindings/py`) was withdrawn: the file is untracked output and two sibling
+  legs share the pattern.
+
 ## 2026-12-14 - adoption closeout WP6 EXECUTED (Slices A -> D, adoption proof)
 
 - Slice A: `examples/wrap-c-library/` vendors cJSON 1.7.18 (MIT; tag, tarball
