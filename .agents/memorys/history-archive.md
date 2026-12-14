@@ -1,5 +1,26 @@
 # ModuKit — History Archive
 
+## 2026-12-14 - D117: the agent-governance port, round two (roles, teams, shell, five gates)
+
+- Source: maintainer word to benchmark-port `.refinfo/OpenDIADS` agent
+  governance without cutting scope, against round one's recorded discard
+  "agents/teams role tree (no substrate)".
+- Landed as one batch: six role cards under `.agents/agents/` (rust-core,
+  contract-keeper, agent-infra, code-reviewer, evidence-critic,
+  release-captain; each opens with a `My acceptance:` command);
+  three orchestration-intent maps under `.agents/teams/` (routing,
+  delivery-review, agent-infrastructure); three shell docs under
+  `.agents/shell/` (entry, release, docs-convention).
+- Five gates, each with a self-test that plants its own defect:
+  `scripts/agents/agent-lint.py`, `scripts/check-ruling-evidence.sh`,
+  `scripts/check-doc-recon.sh`, `scripts/check-entry.sh`,
+  `scripts/check-license.sh`. All five are check.sh legs; their red replays
+  ride `scripts/run-selftests.sh` (21 replays green).
+- Discarded with reasons: donor batch/quota gates, the digest and
+  commit-shape gates ModuKit already owns, and a `targets.json` role mount.
+- Incident recorded as PIT-50: a self-test fixture whose text sat in command
+  position launched the real gate from the repo root.
+
 ## 2026-12-14 - D116: the exe start door verifies the wire, not a method name
 
 - Source: the open bullets of D114/D115, hit while testing the sup call

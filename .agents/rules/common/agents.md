@@ -15,11 +15,17 @@ This path is configured in `.opencode/opencode.json`. Do NOT use memory_create_e
 
 ## Available Agents
 
-> **INOPERATIVE HERE** (dangling-refs sweep, closed 2026-10-19): this roster was ported
-> from a Claude-Code scaffold and the agents directory it named does not exist on this
-> host. Read the names below as INTENT LABELS for delegation, not addressable agents -
-> dispatch through the host's live subagent tooling (explore/librarian) or a skill from
-> the `SKILL.md` registry. The mapping itself stays valid: which intent serves which job.
+Addressable roles live in `.agents/agents/` (D117): `rust-core`, `contract-keeper`,
+`agent-infra`, `code-reviewer`, `evidence-critic`, `release-captain`. Each card
+opens with its one acceptance command and a `## Forbidden` boundary; the shape is
+guarded by `scripts/agents/agent-lint.py`, and `.agents/teams/routing.md` maps a
+task category to one of them. A card is documentation, not a host registration -
+dispatch through the host's live subagent tooling and name the role in the brief.
+
+The table below is the PORTED Claude-Code scaffold, inoperative on this host since
+the dangling-refs sweep (2026-10-19). It survives as the intent-label table: when no
+role card covers a job, take the intent from here and route the work through a
+skill from the `SKILL.md` registry.
 
 | Agent | Purpose | When to Use |
 |-------|---------|-------------|
@@ -47,10 +53,10 @@ Titles are not roles.
 ## Immediate Agent Usage
 
 No user prompt needed:
-1. Complex feature requests - Use **planner** agent
-2. Code just written/modified - Use **code-reviewer** agent
-3. Bug fix or new feature - Use **tdd-guide** agent
-4. Architectural decision - Use **architect** agent
+1. Complex feature requests - `planner` intent -> `brainstorming` / `writing-plans` skill
+2. Code just written/modified - `code-reviewer` role
+3. Bug fix or new feature - `test-driven-development` skill
+4. Architectural decision - `adjudication-walkthrough` + `documentation-and-adrs`
 
 ## Execution Gate (NON-NEGOTIABLE)
 

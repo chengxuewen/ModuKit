@@ -4,14 +4,14 @@
 
 ## OVERVIEW
 
-ModuKit — modular plugin host framework & polyglot extension toolkit (Rust core, C ABI as the only cross-language exit). **Stages 1-3 are CLOSED** (D88/D91; the UI-composition tier stays demoted until a real beachhead demand, D89-K2); **STAGE-4 INFRA volume: C/C++ bindings line shipped M1+M2** 2026-10-20, ruled in as D93/D94 (M3 service-call door landed 2026-10-21), volume ACCEPTED AND CLOSED 2026-10-21 (D95); wave-2: v2 bus LANDED (D96) + debug-reader minimal face LANDED (D97) + closeout LANDED (D98: reader gate leg, cold-census coverage - core debt cleared) + CLOCK HEARING DRAWN (D99, T1+T2 LANDED 2026-10-22) + PYTHON VOLUME ACCEPTED (D100/D101, 2026-10-23; pinned coverage boundary) + JS VOLUME ACCEPTED (D102/D103; napi bridge, tri-language fidelity; eleven-leg gate) + BENCHMARK VOLUME ACCEPTED (D104/D105; debts plan §7) + PLUGIN-DOOR HEARING DRAWN (D106 2026-10-23: wire-native C,A,A,A; plan armed) + PLUGIN-DOOR VOLUME ACCEPTED (D107 2026-10-27) + PARENT-PUSH ACCEPTED (D108/D110 2026-11-03: general wall hook, bounded outbox, HOST PUSH proven) + VE-PARITY B0-B8 COMPLETE (D109; host plan rev 9, ve-parity plan rev 17; counts not frozen here - live sources: `ls -d .agents/skills/*/`, `.agents/rules/{common,rust}/*.md`). Working code: `crates/modukit-core / -runtime / -transport / -codegen / -js / -bundle (+ -bundle-identity helper) / -cli` + `bindings/cpp` + `bindings/py` + `bindings/js` + contracts C originals (test totals volatile — live in the plans of record; v1 surfaces frozen STABLE per D87). Design baseline whitepaper v1.0 + adjudicated architecture (`docs/architecture.md` + `docs/modules/00-11`); decision ledger `.agents/memorys/decisions.md` at D1-D116 (D53 reserved), index architecture.md §11. **Terminology (D111, 2026-11-25): the managed unit is ONE word - `bundle`** (`plugin` retires from user-facing vocabulary; <!-- vocab:plugin:allow D111 names the ruling --> `service` unchanged; `module` quarantined to docs/language units); unification waves in docs/bundle-unification-plan.md. Kernel v0 parked outside repo.
+ModuKit — modular plugin host framework & polyglot extension toolkit (Rust core, C ABI as the only cross-language exit). **Stages 1-3 are CLOSED** (D88/D91; the UI-composition tier stays demoted until a real beachhead demand, D89-K2); **STAGE-4 INFRA volume: C/C++ bindings line shipped M1+M2** 2026-10-20, ruled in as D93/D94 (M3 service-call door landed 2026-10-21), volume ACCEPTED AND CLOSED 2026-10-21 (D95); wave-2: v2 bus LANDED (D96) + debug-reader minimal face LANDED (D97) + closeout LANDED (D98: reader gate leg, cold-census coverage - core debt cleared) + CLOCK HEARING DRAWN (D99, T1+T2 LANDED 2026-10-22) + PYTHON VOLUME ACCEPTED (D100/D101, 2026-10-23; pinned coverage boundary) + JS VOLUME ACCEPTED (D102/D103; napi bridge, tri-language fidelity; eleven-leg gate) + BENCHMARK VOLUME ACCEPTED (D104/D105; debts plan §7) + PLUGIN-DOOR HEARING DRAWN (D106 2026-10-23: wire-native C,A,A,A; plan armed) + PLUGIN-DOOR VOLUME ACCEPTED (D107 2026-10-27) + PARENT-PUSH ACCEPTED (D108/D110 2026-11-03: general wall hook, bounded outbox, HOST PUSH proven) + VE-PARITY B0-B8 COMPLETE (D109; host plan rev 9, ve-parity plan rev 17; counts not frozen here - live sources: `ls -d .agents/skills/*/`, `.agents/rules/{common,rust}/*.md`) + AGENT-GOVERNANCE PORT ROUND TWO (D117, 2026-12-14: six role cards, three team maps, shell triad, five gates with planted-defect self-tests). Working code: `crates/modukit-core / -runtime / -transport / -codegen / -js / -bundle (+ -bundle-identity helper) / -cli` + `bindings/cpp` + `bindings/py` + `bindings/js` + contracts C originals (test totals volatile — live in the plans of record; v1 surfaces frozen STABLE per D87). Design baseline whitepaper v1.0 + adjudicated architecture (`docs/architecture.md` + `docs/modules/00-11`); decision ledger `.agents/memorys/decisions.md` at D1-D117 (D53 reserved), index architecture.md §11. **Terminology (D111, 2026-11-25): the managed unit is ONE word - `bundle`** (`plugin` retires from user-facing vocabulary; <!-- vocab:plugin:allow D111 names the ruling --> `service` unchanged; `module` quarantined to docs/language units); unification waves in docs/bundle-unification-plan.md. Kernel v0 parked outside repo.
 
 ## STRUCTURE
 
 ```text
 ├── README.md / SKILL.md      # front door / skills registry
 ├── docs/whitepaper.md        # v1.0 canon - crate names §2.3, roadmap §8 (superseded by §9/§10/§12)
-├── docs/architecture.md      # adjudicated baseline (§9 deltas, §11 decision index D1-D116, §12 roadmap (amended at D95 2026-10-21))
+├── docs/architecture.md      # adjudicated baseline (§9 deltas, §11 decision index D1-D117, §12 roadmap (amended at D95 2026-10-21))
 ├── docs/modules/             # 00-11 deep dives (placement, service model, lifecycle, codegen,
 │                             #   manifest, bus, transport, walkthrough, record, observability, media base)
 ├── docs/stage-{1,2,3,4}-plan.md # PLANS OF RECORD: S1-S3 closed, S4 = INFRA volume (D93/D95: M1-M3 landed, ACCEPTED)
@@ -43,9 +43,11 @@ ModuKit — modular plugin host framework & polyglot extension toolkit (Rust cor
 ├── pixi.toml                # single toolchain + tasks (mise/rust-toolchain retired, B4)
 ├── scripts/                  # check.sh (D50 local gate incl all demo legs + commit-shape),
 │                             #   demo-stage{1,2}.sh + demo-stage4-{m1,m2}.sh + demo-stage5-n2.sh + demo-wave2-{reader,clock,py,py-sup,js,js-sup,plugin-py,plugin-js,config}.sh, regen-fdset/golden.sh,
-│                             #   check-embed-parity/capability-ledger.sh, skill-lint.py
+│                             #   check-embed-parity/capability-ledger.sh, skill-lint.py,
+│                             #   D117 gates: check-doc-recon/ruling-evidence/entry/license.sh + agents/agent-lint.py
 │   └── hooks/                # commit-msg (C3) + pre-commit (agent sync/gate)
-├── .agents/                  # memorys/ + rules/ + skills/ governance tree → .agents/AGENTS.md
+├── .agents/                  # memorys/ + rules/ + skills/ + agents/(role cards) + teams/ + shell/
+│                             #   governance tree → .agents/AGENTS.md
 ├── .serena/                  # Serena project config (cache/memories ignored)
 └── .vscode/ .opencode/ .omo/ # IDE cmake pin (PIT-7) / agent config / OMO state
 ```
@@ -55,7 +57,9 @@ ModuKit — modular plugin host framework & polyglot extension toolkit (Rust cor
 | Task | Location | Notes |
 |---|---|---|
 | What ModuKit is / naming authority | `docs/whitepaper.md` | §2.3 canonical; §8 roadmap superseded by architecture §12 |
-| Current architecture + deltas | `docs/architecture.md` + `docs/modules/` | §11 = decision index D1-D116; §9 = whitepaper deltas; §12 = roadmap |
+| Current architecture + deltas | `docs/architecture.md` + `docs/modules/` | §11 = decision index D1-D117; §9 = whitepaper deltas; §12 = roadmap |
+| Who owns which surface / who signs what | `.agents/agents/` (roles) + `.agents/teams/` (routing, delivery-review, agent-infrastructure) | each role opens with its one acceptance command; linted by `scripts/agents/agent-lint.py` |
+| Front-door contract, release/push discipline, doc placement | `.agents/shell/` (entry, release, docs-convention) | the entry exit codes are gate-checked by `scripts/check-entry.sh` |
 | What stage are we in, what's next | `.agents/memorys/status.md` | loaded every turn; plans of record in docs/stage-*.md |
 | Which embed/plugin verbs exist (capability map) | `docs/capability-ledger.md` + `contracts/modukit_embed.h` | 26 verbs = EMBED_VERBS; parity + ledger legs in check.sh (D93/D94) |
 | Which skills exist / when they fire | `SKILL.md` | registry incl. inoperative flags |
@@ -74,7 +78,7 @@ ModuKit — modular plugin host framework & polyglot extension toolkit (Rust cor
 
 - **C1**: all artifacts English; chat follows user. (CJK scan is the canonical block below — keep it synced with conventions.md verbatim.)
 - **C0**: every constraint carries a runnable check, observed red once before trusted.
-- Memory: `C{n}` / `D{n}` / five-part `PIT-{n}`; high-water today D116/C6/PIT-49; the prose re-sync at every mint covers high-water AND index ranges (doc-audit 2026-10-23 fixed three missed sites); numbering gate in status.md guards bounds.
+- Memory: `C{n}` / `D{n}` / five-part `PIT-{n}`; high-water today D117/C6/PIT-50; the prose re-sync at every mint covers high-water AND index ranges (doc-audit 2026-10-23 fixed three missed sites); numbering gate in status.md guards bounds.
 - **C2**: ModuKit lands on master; PolyOrch edits on dev-modukit, tests blessed on main; pin = fresh dev-modukit tip via standalone bumps.
 - **C3**: commit subject ≤60 (`type(scope): doing`), body = wrapped ` - ` bullets ≤100, ONE physical line per bullet (machine leg in check.sh; continuation lines are the recurring self-violation this leg caught x5).
 - `Cargo.lock` commits with `Cargo.toml`.
@@ -114,7 +118,8 @@ servers). Host link layers and the MCP merge are GENERATED; `.opencode/opencode.
 bash scripts/gate-i18n.sh
 
 # full local gate - fast checks incl all demo legs + ctest bridge (D50 + audit leg + stage4 M1/M2/M3 + wave-2 N2 + D98 reader + T2 clock + D100 python x2 + D102 js x2 + D106 plugin-py x1 + plugin-js x1 + D108/D110 HOST PUSH x2 with lever + K4 config landing + WP4 cli + WP6 wrap-c/wrap-py/two-bundle
-#   + D104 lane-table/deny legs + RUNNER census + ctest per-name census)
+#   + D104 lane-table/deny legs + RUNNER census + ctest per-name census
+#   + D117 doc-recon / ruling-evidence / entry / license / agent-lint)
 bash scripts/check.sh
 
 # stage acceptance gates
@@ -192,7 +197,7 @@ pixi run cmake --preset default && pixi run cmake --build --preset default
 | `performance-optimization` | Generic performance profiling and optimiza... |
 | `plan-brief` | Compress one plan document into a browsabl... |
 | `planning-and-task-breakdown` | Turn a spec or a vague ask into ordered, v... |
-| `repo-audit` | Whole-repo 10-domain engineering audit + s... |
+| `repo-audit` | Whole-repo 10-domain engineering audit + e... |
 | `repo-triage` | Layer triage for an ambiguous task in this... |
 | `reuse-first` | Borrow before build: prove the existing su... |
 | `review-hardcode` (deprecated alias) | Hardcoded secrets/ports/URLs scan. |
@@ -239,8 +244,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### decisions
 - full text: `.agents/memorys/decisions.md`
-- ... 91 older entries omitted (read the full file)
-- D92: Static-placement blueprint adjudicated one by one - armed as roadmap candidate, trigger-gated (2026-10-19)
+- ... 92 older entries omitted (read the full file)
 - D93: Stage-4 INFRA volume adjudicated and shipped through M2 - in-ledger at audit time, not at minting time (2026-10-21)
 - D94: Wave-2 opened by maintainer word - the service-call door on the sup face, walked three-by-A (2026-10-21)
 - D95: Stage-4 INFRA volume ACCEPTED AND CLOSED - DoD four-for-four, §12 amendment applied (2026-10-21)
@@ -265,15 +269,15 @@ file. Read the source file before acting on a rule you are unsure about.
 - D114: Call answers sized by the caller's buffer; both call doors address by id (2026-12-14)
 - D115: The runtime-context volume - five API gap rulings (2026-12-14)
 - D116: The exe start door verifies the wire, not a method name (2026-12-14)
+- D117: The agent-governance port, round two - roles, teams, shell and five gates (2026-12-14)
 
 ### history-archive
 - full text: `.agents/memorys/history-archive.md`
-- ... 43 entries omitted (read the full file)
+- ... 44 entries omitted (read the full file)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
-- ... 34 older entries omitted (read the full file)
-- PIT-35: .refinfo is a moving donor clone, not a frozen snapshot (2026-10-30)
+- ... 35 older entries omitted (read the full file)
 - PIT-36: registry meta keys must strip label suffixes, or sync/check never agree (2026-10-30)
 - PIT-37: pre-commit runs the agents-layer gates only; doc legs live outside it (2026-11-05)
 - PIT-38: C-verb return semantics are PER-VERB - read the header contract before the first assertion (2026-11-24, x3 same day)
@@ -288,6 +292,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-47: npm bin shims re-resolve `node` from PATH - a stale system node shadows your toolchain (2026-11-25, hit twice)
 - PIT-48: acceptance checks that take `$?` after `test`/`echo` inside `&&` chains report false FAILs (2026-11-25, x2 same session)
 - PIT-49: a resolved+routed adjudication can still be silently unexecuted (2026-11-25)
+- PIT-50: a self-test fixture can execute the real gate if its fixture text sits in command position (2026-12-14)
 
 ### status
 - full text: `.agents/memorys/status.md`

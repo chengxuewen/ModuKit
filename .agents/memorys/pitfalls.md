@@ -377,3 +377,11 @@
 - **Solution**: at slice close, walk the plan's own family/item list LINE BY LINE and tick each one against the tree (`ls`/`grep` evidence), never against memory. File-name-level renames get a `git ls-files`-shaped check, not a content grep.
 - **Verification**: A4's landing is now evidenced by `ls build/presets/demo/bundles/` showing one directory per target; the lib rename by `ls build/cargo-target/debug/lib*_bundle.so`.
 - **Forbidden**: "the plan says RESOLVED" as evidence of execution; treating a themed family list as a checklist without per-item verification.
+
+## PIT-50: a self-test fixture can execute the real gate if its fixture text sits in command position (2026-12-14)
+
+- **Symptom**: `bash scripts/check-entry.sh --self-test` hung for minutes. `ps` showed `bash scripts/check.sh the gate` - the full local gate - running as a child of the self-test. The stub `modukit.sh` had been written with its USAGE lines as bare commands, so bash executed `./modukit.sh ci the gate`, and the self-test inherits the repo root as cwd, so that relative path was the REAL front door.
+- **Root cause**: text meant for a scraper (a line the regex `^  \./modukit\.sh` must match) was placed in the fixture's executable position. Nothing about the fixture said "this file is data"; the stub looked like a door and behaved like one.
+- **Solution**: keep fixture text inside a quoted `USAGE='...'` block (the continuation lines still start with two spaces, so the scraper still matches) and make every stub branch exit or refuse - never `exec "$(command -v pixi)" run "$@"` in a fixture. A stub that cannot reach a real task cannot run one.
+- **Verification**: `bash scripts/check-entry.sh --self-test` completes in under a second; a self-test leg that takes minutes, or any `ps` view showing `scripts/check.sh` under a `--self-test`, means a fixture leaked into execution.
+- **Forbidden**: writing fixture commands at line start; running a stub with the repo root as cwd without a hermetic refuse branch; leaving a long-running child of a self-test unattended.

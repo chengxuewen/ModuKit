@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# D50 local check gate: fast legs + EIGHTEEN demo legs (newest leg eighteen:
-# demo-two-bundle, WP6 composition; leg seventeen = demo-wrap-py, WP6 Slice B;
-# leg sixteen = demo-wrap-c, WP6 Slice A; leg fifteen = demo-cli, WP4)
+# D50 local check gate: fast legs + nineteen demo legs (newest leg nineteen:
+# demo-two-bundle, WP6 composition; leg eighteen = demo-wrap-py, WP6 Slice B;
+# leg seventeen = demo-wrap-c, WP6 Slice A; leg sixteen = demo-cli, WP4)
 # + ctest per-name census +
 # lane-table + wire-parity + loud cargo-deny + commit-shape + doc-liveness (D104/D106 named);
 # each leg skips cleanly when its target is absent. CI at the revival trigger runs
@@ -68,6 +68,11 @@ commit-shape
 gate-docs
 check-promises
 numbering
+doc-recon
+ruling-evidence
+entry
+license
+agent-lint
 lane-table
 wire-parity
 gate-mcp
@@ -489,6 +494,38 @@ else note "skip check-promises (no script)"; fi
 if [ -f scripts/check-numbering.sh ]; then
   bash scripts/check-numbering.sh || { note "FAIL numbering"; status=1; }
 else note "skip numbering (no script)"; fi
+
+# leg: doc-recon (D117): a normative doc may not freeze a count a live source can
+# measure (verbs/crates/skills/rules) and no doc may freeze a demo-leg count. Each
+# family is measured at gate time; the script's --self-test plants a stale count.
+if [ -f scripts/check-doc-recon.sh ]; then
+  bash scripts/check-doc-recon.sh || { note "FAIL doc-recon"; status=1; }
+else note "skip doc-recon (no script)"; fi
+
+# leg: ruling-evidence (D117, C5 shape): from D117 on, a coverage claim in the
+# decision ledger must name the test or command that does the covering - the shape
+# whose absence produced PIT-45.
+if [ -f scripts/check-ruling-evidence.sh ]; then
+  bash scripts/check-ruling-evidence.sh || { note "FAIL ruling-evidence"; status=1; }
+else note "skip ruling-evidence (no script)"; fi
+
+# leg: entry (D117): the front door's exit-code contract (-h 0, no args 2, no pixi
+# 127) holds, and every task its USAGE promises exists in pixi.toml.
+if [ -f scripts/check-entry.sh ]; then
+  bash scripts/check-entry.sh || { note "FAIL entry"; status=1; }
+else note "skip entry (no script)"; fi
+
+# leg: license (D117): the four license surfaces agree - the two files, the Cargo
+# SPDX id, the README section and NOTICE.
+if [ -f scripts/check-license.sh ]; then
+  bash scripts/check-license.sh || { note "FAIL license"; status=1; }
+else note "skip license (no script)"; fi
+
+# leg: agent-lint (D117): every role card keeps its frontmatter, `My acceptance:`
+# line and `## Forbidden`; every team member is a real role; the shell triad exists.
+if [ -f scripts/agents/agent-lint.py ]; then
+  python3 scripts/agents/agent-lint.py || { note "FAIL agent-lint"; status=1; }
+else note "skip agent-lint (no script)"; fi
 
 # leg: lane-table reconciliation (benchmark plan T2.3): the cmake lane rows and the
 # cargo workspace members must agree - ghost lanes and unregistered crates/*

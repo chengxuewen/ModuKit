@@ -64,7 +64,12 @@ Single source of truth for the local quality gate. Two parts:
 41. `gate-docs`
 42. `check-promises`
 43. `numbering`
-44. `lane-table`
-45. `wire-parity`
-46. `gate-mcp`
+44. `doc-recon`
+45. `ruling-evidence`
+46. `entry`
+47. `license`
+48. `agent-lint`
+49. `lane-table`
+50. `wire-parity`
+51. `gate-mcp`
 <!-- END:ci-gates -->

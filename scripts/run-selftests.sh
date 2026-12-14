@@ -5,12 +5,13 @@
 # explicit contract: a listed script missing from the tree FAILS the leg
 # (never a silent skip); check-memory.sh stays OFF by design (it lives
 # outside check.sh as the C5 batch-close gate). Per-entry args (panel O1):
-# fourteen take --self-test, check-memory-ownership.py takes the positional
-# self-test (its pixi.toml invocation shape) - the list stores the arg per
-# entry, no alias surface added.
+# each entry takes --self-test, except check-memory-ownership.py, which takes
+# the positional self-test (its pixi.toml invocation shape) - the list stores
+# the arg per entry, no alias surface added.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.."
 fail=0
+ran=0
 
 run() { # run <python3|bash> <script> [args...]
   local kind="$1" script="$2"; shift 2
@@ -19,6 +20,7 @@ run() { # run <python3|bash> <script> [args...]
     fail=1
     return
   fi
+  ran=$((ran + 1))
   out=$("$kind" "$script" "$@" 2>&1)
   if [ $? -eq 0 ]; then
     echo "ok selftest $(basename "$script")"
@@ -37,6 +39,11 @@ run python3 scripts/agents/rule-ref-lint.py --self-test
 run bash scripts/check-commit-shape.sh --self-test
 run bash scripts/check-capability-ledger.sh --self-test
 run bash scripts/check-numbering.sh --self-test
+run bash scripts/check-doc-recon.sh --self-test
+run bash scripts/check-ruling-evidence.sh --self-test
+run bash scripts/check-entry.sh --self-test
+run bash scripts/check-license.sh --self-test
+run python3 scripts/agents/agent-lint.py --self-test
 run bash scripts/check-doc-refs.sh --self-test
 run bash scripts/check-embed-parity.sh --self-test
 run bash scripts/check-lane-table.sh --self-test
@@ -47,6 +54,6 @@ run python3 scripts/agents/check-memory-ownership.py self-test
 run python3 scripts/check-no-abs-paths.py --self-test
 
 if [ "$fail" -eq 0 ]; then
-  echo "SELFTESTS ✓ (16 in-family red replays green)"
+  echo "SELFTESTS ✓ ($ran in-family red replays green)"
 fi
 exit "$fail"

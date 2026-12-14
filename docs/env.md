@@ -128,6 +128,17 @@ The named gates:
 - `gate-abi`: the core cdylib's exported `modukit_*` set equals
   `contracts/modukit_embed.h` (the C++ demo run is `demo-stage4-m1`).
 - `gate-mcp`: probes the pinned MCP servers without installing anything.
+- `doc-recon`: a normative doc may not freeze a count a live source measures
+  (verbs, crates, skills, rule files); demo-leg counts are banned outright.
+- `ruling-evidence`: from D117 on, a coverage claim in `decisions.md` names the
+  test or command that does the covering (C5 shape).
+- `entry`: `modukit.sh`'s exit-code contract, and every task its USAGE block
+  promises exists in `pixi.toml`.
+- `license`: the two license files, the Cargo SPDX id, the README section and
+  `NOTICE` agree.
+- `agent-lint`: role cards keep frontmatter, a `My acceptance:` line and
+  `## Forbidden`; team members resolve to roles; `routing.md` routes every role;
+  the shell triad exists.
 - `msrv`: `Cargo.toml` `rust-version` equals the pixi msrv pin, then
   `cargo check --workspace` in the 1.88 env (SKIP when the env is absent).
 - `cmake-smoke`: cold configure plus two negative paths in `ci`; the full cold

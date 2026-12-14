@@ -1,12 +1,12 @@
 ---
 name: repo-audit
 origin: local
-description: Whole-repo 10-domain engineering audit + six-asset governance inventory (2D) + increment table (3D) + gatekeeper pass + ecosystem scan; formerly ecosystem-scan.
+description: Whole-repo 10-domain engineering audit + eight-asset governance inventory (2D) + increment table (3D) + gatekeeper pass + ecosystem scan; formerly ecosystem-scan.
 ---
 
 # repo-audit — Whole-Repo Engineering Audit + Ecosystem Scan
 
-> Two-tier scan (Quick daily / Full deep) across **10 engineering domains**, a six-asset
+> Two-tier scan (Quick daily / Full deep) across **10 engineering domains**, an eight-asset
 > governance inventory (2D), an increment table (3D), quality scoring, security-audit gate.
 > Governing principle: **gates-first** -- this repo runs its full ci gate chain in `pixi run ci` (live count: `bash scripts/check.sh --list`); the scan never re-checks by hand
 > what a gate proves. The scan (a) verifies every surface HAS an enforcement owner,
@@ -42,10 +42,14 @@ description: Whole-repo 10-domain engineering audit + six-asset governance inven
 The scan's local value concentrates in domains 4, 9, 10 (thin/no gate coverage), domain 6's nesting consistency
 (toc<->SUMMARY<->sidebar has NO gate -- gate-docs book SUMMARY only resolves entries), and the judgment checks of 1-3, 5-8.
 
-**Deliberately absent domain (agents/teams)**: the donor repo audits an `.agents/agents/` role
-tree and `.agents/teams/` files. This repo has no such substrate -- adding an always-SKIP
-domain would be exactly the paper-gate shape this repo rejects. If a role tree ever lands,
-the domain is a design decision for the maintainer, not a self-expansion.
+**Role/team domain (LANDED, D117)**: the donor audits an `.agents/agents/` role tree and
+`.agents/teams/` files; this repo had no such substrate until D117 landed six role cards,
+three team maps and the shell triad. Their mechanical health is owned by
+`scripts/agents/agent-lint.py` (frontmatter, `My acceptance:`, `## Forbidden`, member
+resolution, routing coverage) -- do not re-audit that. The scan's judgment value here is
+ownership staleness: a role whose acceptance command no longer exists, or an owner whose
+artifact moved. The domain stays out of the numbered 10 to keep the menu stable; it is
+inventoried as assets 7-8 in 2D.
 
 ## Entry Menu
 
@@ -214,14 +218,14 @@ run `pixi run refinfo-sync` and paste the SHA it prints into the citing row
 (PIT-35, adjudication #31); HELD donors are one-shot snapshots cited at their
 recorded pin, FAIL donors go to the maintainer before any claim is drawn.
 
-### 2D: Six-Asset Governance Inventory (Full mode)
+### 2D: Eight-Asset Governance Inventory (Full mode)
 
 The 10 domains audit engineering health; 2D inventories the governance asset classes.
 Each class splits a **mechanical column** (proven by an existing gate -- never
 re-implement) and a **judgment column** (give a conclusion). Mechanical cells cite the
 gate; a class with no gate is a coverage hole fed to 3D. The donor carries eight
-classes; this repo has no role/team substrate, so experts and teams are out -- six
-classes cover the real surface.
+classes; six covered this repo until D117 landed the role tree, which adds roles and
+teams as the seventh and eighth.
 
 | Asset | True source | Mechanical (gate/script) | Judgment (conclusion) |
 |---|---|---|---|
@@ -231,8 +235,10 @@ classes cover the real surface.
 | config | `scripts/agent-targets.json` / `scripts/agents/mcp-servers.json` / `.opencode/opencode.json` | gate-agents (single source + projection), gate-mcp MCP-FILE | over-configured? |
 | scripts | `scripts/**` | check.sh syntax legs, credential-filename guard, tail census | merge? missing gate? |
 | MCP | `.agents/mcp.json` + pins | gate-mcp (shape/lock/probe) | worth installing? permission scope? |
+| roles | `.agents/agents/*.md` | agent-lint.py (frontmatter, acceptance line, `## Forbidden`) | is the owner still the owner? does its acceptance command still exist? |
+| teams | `.agents/teams/*.md` | agent-lint.py (members resolve to roles; `routing.md` covers every role) | does the orchestration intent still match the tree? |
 
-**Substrate six-dimension lens** (judgment overlay): cross-map the six assets onto
+**Substrate six-dimension lens** (judgment overlay): cross-map the eight assets onto
 tool / memory / reasoning / policy / context / coordination. `memory` has no 2D home
 -> report the hole as a 3D candidate; widening the asset list is a design decision
 requiring user ruling -- do not self-expand the taxonomy.

@@ -1259,3 +1259,42 @@
 - **Open (not decided here)**: the runner still probes exactly one name;
   generated contracts advertising real method lists remain the codegen
   lane's job (04 §1).
+
+## D117: The agent-governance port, round two - roles, teams, shell and five gates (2026-12-14)
+
+- **Decision**: ModuKit adopts the OpenDIADS governance shape it discarded in
+  round one, on the condition the donor states itself: a role is one acceptance
+  command. Six role cards (`.agents/agents/`), three orchestration-intent maps
+  (`.agents/teams/`), three shell docs (`.agents/shell/`) and five gate scripts
+  land as one batch. Roles: rust-core, contract-keeper, agent-infra,
+  code-reviewer, evidence-critic, release-captain.
+- **Source**: `.refinfo/OpenDIADS` (read-only donor). Round one ported its skills
+  and rules under GB-1..GB-12 and recorded "discarded: agents/teams role tree
+  (no substrate)". The maintainer's benchmark-port word re-opens that discard;
+  the substrate is the acceptance line plus a lint, not a host runtime.
+- **Surface reading**: no product surface moves. Roles and teams document who
+  signs what; they are not a generated host layer and add nothing to
+  `.opencode/opencode.json` `instructions[]`.
+- **Gates adopted**, each carrying a `--self-test` that plants its own defect
+  (C0): `scripts/agents/agent-lint.py` (role frontmatter, the `My acceptance:`
+  line, `## Forbidden`; team members resolve to real roles; shell triad
+  present), `scripts/check-ruling-evidence.sh` (from D117 on, a coverage claim
+  in this ledger names its evidence), `scripts/check-doc-recon.sh` (a normative
+  doc may not freeze a count a live source measures), `scripts/check-entry.sh`
+  (front-door exit codes, and every task the USAGE block promises exists in
+  `pixi.toml`), `scripts/check-license.sh` (the four license surfaces agree).
+  All five are legs of `check.sh` and their red replays ride
+  `run-selftests.sh`.
+- **Discarded, with reasons** (do not re-propose): `gate-memory-digest` (ModuKit
+  generates its digest and `gate-agents` compares it), `check-commit-shape`
+  (owned since C3), `gate-deps` (the `cargo-deny` leg), `gate-plant` /
+  `gate-provenance` / `gate-p1-*` (batch-and-quota machinery with no batch
+  ledger here), and a `targets.json` mount for roles (a role is read by an
+  agent, never injected by a generator).
+- **Consequences**: round one's discard sentence is superseded here and
+  annotated in `docs/agent-governance-borrow-plan.md` GB-13. Landing census:
+  `scripts/check-doc-recon.sh` measured the normative docs clean, and
+  `scripts/check-license.sh` found the four surfaces already in agreement.
+- **Open**: a role card is documentation until a host supports mounting one;
+  `.agents/teams/*` carries routing intent only and is not a gate. Neither
+  claims work on its own.

@@ -1,4 +1,4 @@
-# Agent Governance Borrow Plan (v4)
+# Agent Governance Borrow Plan (v5)
 
 > STATUS: PLAN OF RECORD, 2026-11-04. This plan turns the MediaServo /
 > VisiaEngine / remote_control_host_computer governance review into a bounded
@@ -17,6 +17,12 @@
 > v4 folds the second expert-panel review: GB-1 prerequisites, GB-2 D67-safe
 > high-water, GB-8 host-only extras, GB-9 trivial tier, GB-10 filename, GB-11
 > submodule correction, and GB-12 provenance hygiene.
+>
+> v5 adds GB-13, the OpenDIADS round two: the role tree, the teams and the shell
+> triad that v1 discarded as "no substrate", plus five gates. The substrate is
+> the donor's own rule - one role, one acceptance command - so this section also
+> supersedes v1's discard. Existing mechanisms (digest, commit shape,
+> dependencies) stay unported because ModuKit owns equivalents.
 >
 > EXECUTION STATUS (2026-11-04): P1 GB-8, GB-1, GB-7, and GB-2 phase A are
 > implemented. P2 GB-3 report-only, GB-9 expert panel/trigger matrix, and GB-10
@@ -90,6 +96,7 @@ remaining candidates are small, bounded, and named below.
 | GB-6 | Unique skills and pattern-card persistence | P3 reference | MediaServo `lsp-code-analysis`, `weaknet-testing`; VE 2C; remote_control Qt skills | 2C is already adopted; `lsp-code-analysis` is absorbed into GB-7 |
 | GB-11 | Multi-project memory evidence | P3 reference | remote_control root + in-tree + submodule `.agents` trees | Evidence for GB-2; no new implementation |
 | GB-12 | Donor-number hygiene in VE-derived scripts | P3 | VisiaEngine script comments already in tree | Bare `D47`/`C17` comments can be mistaken for local decisions |
+| GB-13 | OpenDIADS round two: roles, teams, shell, five gates | P1 | `.refinfo/OpenDIADS` `.agents/{agents,teams,shell}` + `scripts/{agent-lint.py,gate-ruling-evidence,gate-doc-recon,check-entry,gate-license}` | Gives the governance tree named owners and closes five prose-only disciplines |
 
 Tier meaning:
 
@@ -552,6 +559,67 @@ Tasks:
 Acceptance: no bare donor number remains in active scripts; a planted donor
 number is observed red; `gate-docs` / `ci` green.
 
+### GB-13: OpenDIADS round two - roles, teams, shell, five gates (P1, LANDED)
+
+> LANDED 2026-12-14 as D117. Roles: six. Teams: three. Shell docs: three.
+> Gates: five, each with a `--self-test` that plants its own defect.
+
+**Goal**: give the governance tree named owners and turn five disciplines that
+lived only in prose into checks. v1 discarded the donor's role tree because it
+had "no substrate"; the donor answers that itself in
+`docs/plans/agent-governance-port/PLAN.md` section 4.5 - a role is one
+acceptance command. That is the substrate: a line a reviewer can run.
+
+**Source pattern**: `.refinfo/OpenDIADS` `.agents/agents/*.md` (9 role cards),
+`.agents/teams/*.md` (3), `.agents/shell/*.md` (3), and its gates
+`agent-lint.py`, `gate-ruling-evidence.sh`, `gate-doc-recon.sh`,
+`check-entry.sh`, `gate-license.sh`.
+
+**Landed shape**:
+
+1. `.agents/agents/` - six cards: `rust-core`, `contract-keeper`, `agent-infra`,
+   `code-reviewer`, `evidence-critic`, `release-captain`. Each carries donor
+   frontmatter (`name`, `description`, `mode`, `read_only`, `tools`, `skills`,
+   `model`), a `My acceptance:` line, and a `## Forbidden` boundary.
+   Roles are documentation: `agents sync` does not mount them into any host.
+2. `.agents/teams/` - `routing.md` (a routing map, not a team),
+   `delivery-review.md`, `agent-infrastructure.md`. Members must be real roles.
+3. `.agents/shell/` - `entry.md` (front-door exit codes plus the task contract),
+   `release.md` (pin and push discipline), `docs-convention.md` (placement and
+   the status lifecycle).
+4. `scripts/agents/agent-lint.py` - role frontmatter, acceptance line,
+   `## Forbidden`, team membership, shell triad. Self-test plants a role with no
+   acceptance plus a ghost member.
+5. `scripts/check-ruling-evidence.sh` - from D117 on, a ledger sentence that
+   claims coverage must name the evidence. It refuses the shape that produced
+   PIT-45, not the claim's truth.
+6. `scripts/check-doc-recon.sh` - a normative doc may not freeze a count a live
+   source measures (verbs, crates, skills, rule files), and no doc may freeze a
+   demo-leg count. Only TOTAL idioms are in family; a slice count
+   ("16 rung-0 verbs") stays legal.
+7. `scripts/check-entry.sh` - `modukit.sh` exit codes (`-h` 0, no args 2, no
+   pixi 127) plus every task the USAGE block promises exists in `pixi.toml`.
+8. `scripts/check-license.sh` - the two license files, the Cargo SPDX id, the
+   README section and NOTICE must agree.
+
+**Discarded, with reasons** (do not re-propose): `gate-memory-digest` (the
+digest is generated and `gate-agents` compares it), `check-commit-shape`
+(owned since C3), `gate-deps` (the `cargo-deny` leg), `gate-plant` /
+`gate-provenance` / `gate-p1-*` (batch-and-quota machinery with no batch ledger
+here), `install-hooks.sh` (the hooks are tracked under `scripts/hooks/` with
+`core.hooksPath`), and a `targets.json` mount for roles (a role is read by an
+agent, never injected by a generator).
+
+**Acceptance**:
+
+- every new gate is red on its planted defect and green on the clean tree;
+- all five ride `bash scripts/run-selftests.sh` (21 red replays green);
+- `bash scripts/check.sh` green with the five new legs listed in `--list`;
+- no product surface, contract, binding or wire touched.
+
+**Rollback**: delete `.agents/{agents,teams,shell}`, the five scripts, and their
+five legs; no runtime effect.
+
 ## 5. Explicit non-goals
 
 Do not import:
@@ -652,6 +720,10 @@ bare donor number and observes red.
 
 ## 9. Change log
 
+- 2026-12-14 v5: GB-13 added and landed as D117 - the OpenDIADS round two
+  (six roles, three team maps, shell triad, five gates); v1's "role tree has no
+  substrate" discard superseded by the donor's own role rule; donor batch,
+  digest, commit-shape and dependency gates recorded as discarded with reasons.
 - 2026-11-04 v4: second expert-panel correction: GB-1 root/guard/recursion
   prerequisites, GB-2 D67-safe runtime high-water and report-only phase,
   GB-4 pin gate + doctor, GB-8 host-only extras and fourth consumer, GB-9
