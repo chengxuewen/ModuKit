@@ -8,7 +8,9 @@
 > plan first, no work). The doc-revision pre-work (D120/D121 + architecture +
 > modules prose + gate blind-spot fix + D111 S4 rename) is DONE and gate-green.
 > **Rev 2026-12-15**: a second four-role panel reviewed the PLAN itself; its
-> corrections are folded into `PLAN.md` v2 (record §7).
+> corrections are folded into `PLAN.md` v2 (record §7). A third four-role panel
+> reviewed the O sub-plan; ten rulings were drawn one by one and written back
+> into `PLAN.md` v4 + §11 (record §8).
 
 ## 1. Panel roster and verdict
 
@@ -137,3 +139,46 @@ process) and the plan's DoD now says so explicitly; if the maintainer meant the 
 (boot-and-read like today's `--ops`), O2 collapses into O1 and the attach hearing is not
 needed - a maintainer call, not a panel one. R3 notes H-call's hearing is a governance choice
 under D92 creditor discipline, not a D83 mechanical requirement - recorded in `PLAN.md` §7.
+## 8. O sub-plan review and adjudication (2026-12-15)
+
+A four-role isolated panel (R1 correctness - BLOCK; R2 evidence/devil's-advocate -
+approve-with-corrections; R3 ABI/contract - approve-with-corrections; R4 ops/executability -
+approve-with-corrections) reviewed `PLAN.md` §10 (the O1-O8 sub-plan). Every finding below was
+re-verified against the tree by the lead before the walk. Fourteen findings stood; ten were
+walked with the maintainer one by one and ruled **A,A,B,A,A,A,A,A,A,A** (recorded in `PLAN.md`
+§11).
+
+Core findings (all confirmed against the tree):
+
+- O4 named CALL edges that do not exist: `EdgeKind` has four variants, no Call
+  (`edge_ledger.rs:27-37`); the wire's MSG_CALL is host->child only (`proc_wire.rs:44-45`),
+  so "exe-origin-first" is inverted - the attributable path is the dl v4 context
+  (`host_v4.rs:57`).
+- O5 reversed D78's "no mcap dependency enters" (`decisions.md:546`) with no decision, and a
+  new crates.io package reds the frozen vendor baseline (`vendor_lock.rs:186-190`).
+- O5's three-part header has no source on a real host: `set_contract_ledger` has no
+  production caller; `Manifest` has no serializer; `host_id` has 0 code hits.
+- O5 named an "export gate" that has 0 code hits.
+- O6 named a `burst` clock that `ClockDomain` does not have (`Real|Sim|Step`), and its
+  "indistinguishable from live" DoD is literally false and unmeasurable.
+- O7 restated a `Stopping -> Starting` transition the state table forbids
+  (`lifecycle.rs:62-78`); `modules/03:189`'s "existing §2 edges" is false against its own
+  table; the gate passed on a plain restart.
+- O1 never said where `status`/`graph` live (`modukit-cli` has no boot code; `run_ops` is a
+  bin-private fn; `modukit-runtime` has no `[lib]`), and `graph --view declared|diff` had no
+  data source (`dm_report` gives required `requires` only; no `provides` accessor) while its
+  DoD forbade kernel public items.
+- O3's three-bundle demo could not boot mixed placement: no `CompositeExecutor`, `Supervisor`
+  is exe-only, `Kernel::new` is dl-only.
+- O2's DoD committed an outcome the hearing may lawfully refuse; O8's deferral list broke
+  O8's own DoD (restart budget lifetime-cumulative; `modules/03:57` self-contradiction).
+
+Rulings (PLAN.md §11): 1 O4 shrinks, CALL edges -> H; 2 O5 mcap paperwork first; 3 O5 split
+O5a header prerequisites / O5b recorder; 4 O1 lives in modukit-cli; 5 O1 reads manifest
+files (no kernel item, no O3 wait); 6 O3 exe-only demo; 7 O7 legal stop/install/start path +
+doc fix; 8 O6 pacing vs clock domain + measurable DoD; 9 O2 conditional DoD; 10 O8 absorbs
+the restart window and modules/03:57 wording fix.
+
+Preserved disagreement (unchanged): the attach strict-vs-loose reading remains a maintainer
+call (`PLAN.md` "O sequencing"). Evidence caliber: all findings in-repo first-hand; no
+online verification was run this round.

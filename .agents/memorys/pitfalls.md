@@ -418,3 +418,7 @@
 - **Forbidden**: carrying panel jargon (finding codes, function/type names) into
   Details/Options/Impact/Recommendation; staging an adjudication paragraph that cannot be read
   aloud plainly.
+- **Recurrence 2026-12-15** (2nd): the O sub-plan adjudication 2 stacked "frozen gate",
+  "vendor baseline", "acl", "health check trigger", "TL-framed fallback". The user replied
+  "speak plainly" again. Second occurrence -> the guard is read-aloud pressure, not more prose:
+  write each option as a sentence a non-programmer could repeat, keep file:line only in Sources.
