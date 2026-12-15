@@ -12,6 +12,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use modukit_core::embed::{
+    modukit_bus_publish, modukit_bus_recv, modukit_bus_subscribe, modukit_bus_unsubscribe,
+};
 use modukit_core::embed_sup::{
     modukit_sup_install, modukit_sup_service_call, modukit_sup_state, modukit_sup_step,
     modukit_sup_stop, modukit_sup_uninstall,
@@ -287,4 +290,65 @@ fn exe_bundle_answering_a_non_echo_method_starts_and_answers() {
 
     assert_eq!(modukit_sup_stop(idc.as_c_str().as_ptr()), 0);
     assert_eq!(modukit_sup_uninstall(idc.as_c_str().as_ptr()), 0);
+}
+
+/// D3 / H5: once the exe rung is active, the host bus verbs must address
+/// the SAME (supervisor) bus that host publish routes to. The latch is
+/// sticky across stop/uninstall: an existing supervisor-bus subscription
+/// must keep receiving host publishes after the exe rung drains.
+#[test]
+fn mixed_rung_host_subscribe_follows_the_active_rung_and_latch_is_sticky() {
+    let _serial = sup_lock();
+    let Some(so) = build_example_so() else { return };
+    let runner = build_runner();
+    let manifest = format!(
+        "id = \"{ID}\"\nversion = \"0.1.0\"\n[entry]\nkind = \"exe\"\nartifact = \"{}\"\nrunner = \"{}\"\n",
+        so.display(),
+        runner.display()
+    );
+    let mc = c(&manifest);
+    let mut out: *const std::ffi::c_char = std::ptr::null();
+    assert_eq!(
+        modukit_sup_install(mc.as_c_str().as_ptr(), &raw mut out),
+        0,
+        "the exe rung activates and installs the supervisor ambient"
+    );
+
+    let topic = c("com.example.modukit.mixedrung");
+    let mut qid = 0i32;
+    assert!(
+        modukit_bus_subscribe(topic.as_ptr(), &raw mut qid) >= 1,
+        "host subscribe opens a queue on the active rung's bus"
+    );
+    let first = b"mixed-rung-first";
+    assert_eq!(
+        modukit_bus_publish(topic.as_ptr(), 0, first.as_ptr(), first.len()),
+        0
+    );
+    let mut buf = [0u8; 64];
+    let mut len = 0usize;
+    assert_eq!(
+        modukit_bus_recv(qid, buf.as_mut_ptr(), buf.len(), &raw mut len),
+        i32::try_from(first.len()).expect("small len"),
+        "the subscription must hear the host publish on the SAME rung"
+    );
+    assert_eq!(&buf[..len], first);
+
+    // Drain the exe rung; the latch stays set, so the existing queue (on
+    // the supervisor bus) must still hear a later host publish.
+    let idc = c(ID);
+    assert_eq!(modukit_sup_stop(idc.as_c_str().as_ptr()), 0);
+    assert_eq!(modukit_sup_uninstall(idc.as_c_str().as_ptr()), 0);
+    let second = b"mixed-rung-after-stop";
+    assert_eq!(
+        modukit_bus_publish(topic.as_ptr(), 0, second.as_ptr(), second.len()),
+        0
+    );
+    assert_eq!(
+        modukit_bus_recv(qid, buf.as_mut_ptr(), buf.len(), &raw mut len),
+        i32::try_from(second.len()).expect("small len"),
+        "sticky latch: the supervisor-bus queue survives the rung's drain"
+    );
+    assert_eq!(&buf[..len], second);
+    assert_eq!(modukit_bus_unsubscribe(qid), 0);
 }

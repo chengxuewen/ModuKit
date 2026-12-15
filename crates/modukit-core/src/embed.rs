@@ -327,7 +327,13 @@ pub extern "C" fn modukit_bus_subscribe(topic: *const c_char, out_queue_id: *mut
         let Ok(tid) = TopicId::try_new(name.to_string()) else {
             return codec::NEG_SCHEMA_INVALID;
         };
-        let rx = match ambient().0.bus().subscribe(&tid) {
+        // D3/H5: subscribe follows the same active-rung selector as publish
+        // (sticky latch); recv/unsubscribe stay queue-id lookups.
+        let subscribed = match crate::embed_sup::subscribe_if_active(&tid) {
+            Some(result) => result,
+            None => ambient().0.bus().subscribe(&tid),
+        };
+        let rx = match subscribed {
             Ok(rx) => rx,
             Err(BusError::Deferred { .. }) => return codec::NEG_DEFERRAL_DECLINED,
         };

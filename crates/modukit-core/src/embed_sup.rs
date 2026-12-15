@@ -63,6 +63,19 @@ pub(crate) fn publish_if_active(
     Some(0)
 }
 
+/// Route a host C subscribe to the SAME active-rung bus as publish (D3/H5).
+/// The latch is sticky by design: a crash/stop must not flip existing
+/// supervisor-bus subscriptions back to the ambient dl bus.
+pub(crate) fn subscribe_if_active(
+    topic: &crate::identity::TopicId,
+) -> Option<Result<crate::bus::Receiver, crate::bus::BusError>> {
+    if !SUPERVISOR_ACTIVE.load(Ordering::Relaxed) {
+        return None;
+    }
+    let sup = supervisor();
+    Some(sup.0.kernel().bus().subscribe(topic))
+}
+
 #[unsafe(no_mangle)]
 /// Rung doc in `contracts/modukit_embed.h`: one-call install -> resolve ->
 /// start walk; first failing door's code returns, stage stays readable.
