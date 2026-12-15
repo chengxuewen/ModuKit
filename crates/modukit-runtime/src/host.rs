@@ -40,6 +40,8 @@ use modukit_core::kernel::Kernel;
 use modukit_core::lifecycle::BundleState;
 use modukit_core::manifest::Manifest;
 
+mod recorder;
+
 /// The checked-in runtime contract fdset the host boots with (O5a).
 const RUNTIME_FDSET: &[u8] = include_bytes!("../../../contracts/org.modukit.runtime.proto.fdset");
 
@@ -64,17 +66,34 @@ unsafe extern "C" {
 }
 
 fn usage() -> ! {
-    eprintln!("usage: modukit-host <manifest.toml | deploy-dir> [--clock=step|real]");
+    eprintln!(
+        "usage: modukit-host <manifest.toml | deploy-dir> [--clock=step|real] [--ops=...] [--record=<file>] [--allow-topic=<topic>]..."
+    );
+    eprintln!("       modukit-host --verify-record=<file>");
     std::process::exit(2)
 }
 
-fn parse_args() -> (String, ClockDomain, Option<String>) {
-    let mut manifest: Option<String> = None;
-    let mut domain = ClockDomain::Real;
-    let mut ops: Option<String> = None;
+struct HostArgs {
+    manifest: Option<String>,
+    domain: ClockDomain,
+    ops: Option<String>,
+    record: Option<String>,
+    allow_topics: Vec<String>,
+    verify_record: Option<String>,
+}
+
+fn parse_args() -> HostArgs {
+    let mut parsed = HostArgs {
+        manifest: None,
+        domain: ClockDomain::Real,
+        ops: None,
+        record: None,
+        allow_topics: Vec::new(),
+        verify_record: None,
+    };
     for arg in std::env::args().skip(1) {
         if let Some(rest) = arg.strip_prefix("--clock=") {
-            domain = match rest {
+            parsed.domain = match rest {
                 "step" => ClockDomain::Step,
                 "real" => ClockDomain::Real,
                 other => {
@@ -83,11 +102,28 @@ fn parse_args() -> (String, ClockDomain, Option<String>) {
                 }
             };
         } else if let Some(rest) = arg.strip_prefix("--ops=") {
-            ops = Some(rest.to_string());
+            parsed.ops = Some(rest.to_string());
+        } else if let Some(rest) = arg.strip_prefix("--record=") {
+            if rest.is_empty() {
+                usage();
+            }
+            parsed.record = Some(rest.to_string());
+        } else if let Some(rest) = arg.strip_prefix("--allow-topic=") {
+            if rest.is_empty() {
+                usage();
+            }
+            parsed.allow_topics.push(rest.to_string());
+        } else if let Some(rest) = arg.strip_prefix("--verify-record=") {
+            if rest.is_empty() {
+                usage();
+            }
+            parsed.verify_record = Some(rest.to_string());
         } else if arg == "--help" {
             println!(
                 "modukit-host <manifest.toml | deploy-dir> [--clock=step|real] [--ops=lb|query:<filter>|dm|header]"
             );
+            println!("                [--record=<file>] [--allow-topic=<topic>]...");
+            println!("modukit-host --verify-record=<file>");
             println!("  Supervise one exe bundle, or a directory of *.toml manifests:");
             println!("  install, resolve, start (boot DAG by start_level + deps), then");
             println!("  drive the supervisor loop (crash-watch, D3 restarts, due-job");
@@ -97,25 +133,82 @@ fn parse_args() -> (String, ClockDomain, Option<String>) {
             println!("  property-filter over services, dm = dependency report, header =");
             println!("  the O5a boot header). Mutating ops stay with the host lifecycle,");
             println!("  never this channel.");
+            println!("  --record=<file>: write an mcap session with the O5a header; only");
+            println!("  --allow-topic topics are subscribed (default nothing, D16).");
+            println!("  --verify-record=<file>: headless mcap read-back report, exit 0/1.");
             std::process::exit(0);
         } else if arg.starts_with("--") {
             eprintln!("modukit-host: unknown option {arg}");
             usage()
-        } else if manifest.is_none() {
-            manifest = Some(arg);
+        } else if parsed.manifest.is_none() {
+            parsed.manifest = Some(arg);
         } else {
             usage()
         }
     }
-    match manifest {
-        Some(path) => (path, domain, ops),
-        None => usage(),
+    if parsed.verify_record.is_none() && parsed.manifest.is_none() {
+        usage();
+    }
+    parsed
+}
+
+fn run_verify_record(path: &str) -> i32 {
+    match recorder::verify(Path::new(path)) {
+        Ok(report) => {
+            println!("record valid=true");
+            for (name, map) in &report.metadata {
+                for (key, value) in map {
+                    println!("record metadata {name} {key}={value}");
+                }
+            }
+            for attachment in &report.attachments {
+                println!(
+                    "record attachment {} {} {}",
+                    attachment.name,
+                    attachment.media_type,
+                    hex_encode(&attachment.bytes)
+                );
+            }
+            for (topic, count) in &report.messages {
+                println!("record messages {topic} {count}");
+            }
+            for gap in &report.gaps {
+                println!(
+                    "record gap {} dropped={} total={}",
+                    gap.topic, gap.dropped, gap.total
+                );
+            }
+            0
+        }
+        Err(err) => {
+            eprintln!("modukit-host: verify-record: {err}");
+            1
+        }
     }
 }
 
-fn run(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
+fn finish_recorder(recorder: Option<recorder::Recorder>, kernel: &Kernel) -> bool {
+    let Some(recorder) = recorder else {
+        return true;
+    };
+    match recorder.finish(kernel.clock().now().raw()) {
+        Ok(_) => true,
+        Err(err) => {
+            eprintln!("modukit-host: record finish: {err}");
+            false
+        }
+    }
+}
+
+fn run(
+    path: &str,
+    domain: ClockDomain,
+    ops: Option<String>,
+    record: Option<&str>,
+    allow_topics: &[String],
+) -> i32 {
     if Path::new(path).is_dir() {
-        return run_deploy_dir(path, domain, ops);
+        return run_deploy_dir(path, domain, ops, record, allow_topics);
     }
     let text = match std::fs::read_to_string(Path::new(path)) {
         Ok(text) => text,
@@ -152,6 +245,18 @@ fn run(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
     // The production pair in one constructor (proc_supervisor.rs with_clock).
     let sup = Supervisor::with_clock(Clock::new(domain));
     feed_host_header(sup.kernel(), domain, vec![raw_manifest]);
+    let mut recorder = match record {
+        Some(record_path) => {
+            match recorder::Recorder::open(sup.kernel(), Path::new(record_path), allow_topics) {
+                Ok(recorder) => Some(recorder),
+                Err(err) => {
+                    eprintln!("modukit-host: record: {err}");
+                    return 7;
+                }
+            }
+        }
+        None => None,
+    };
     if let Err(err) = sup.kernel().install(manifest) {
         eprintln!("modukit-host: install: {err}");
         return 4;
@@ -165,6 +270,12 @@ fn run(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
         return 6;
     }
     println!("modukit-host: ACTIVE bundle={id}");
+    if let Some(rec) = recorder.as_mut() {
+        let now = sup.kernel().clock().now().raw();
+        if let Err(err) = rec.pump(now) {
+            eprintln!("modukit-host: record pump: {err}");
+        }
+    }
 
     // S4 ops mode: boot, run ONE read-only command over the live state,
     // print, graceful stop, exit. Mutating ops stay with the host lifecycle
@@ -172,13 +283,15 @@ fn run(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
     if let Some(cmd) = ops {
         let out = run_ops(sup.kernel(), &cmd);
         print!("{out}");
-        return match sup.kernel().stop(&pid) {
+        let stop_rc = match sup.kernel().stop(&pid) {
             Ok(()) => 0,
             Err(err) => {
                 eprintln!("modukit-host: graceful stop failed: {err}");
                 1
             }
         };
+        let record_ok = finish_recorder(recorder.take(), sup.kernel());
+        return if stop_rc == 0 && record_ok { 0 } else { 1 };
     }
 
     // The host loop (S2-M1 E1's home): one bounded drive per pass; pacing
@@ -196,11 +309,17 @@ fn run(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
                 driven.passes, r.posted, r.crashed, r.revived, r.deferred, r.parked
             );
         }
+        if let Some(rec) = recorder.as_mut() {
+            let now = sup.kernel().clock().now().raw();
+            if let Err(err) = rec.pump(now) {
+                eprintln!("modukit-host: record pump: {err}");
+            }
+        }
         if domain == ClockDomain::Real {
             std::thread::sleep(IDLE_PARK);
         }
     }
-    match sup.kernel().stop(&pid) {
+    let stop_rc = match sup.kernel().stop(&pid) {
         Ok(()) => {
             println!("modukit-host: stopped bundle={id}");
             0
@@ -209,7 +328,9 @@ fn run(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
             eprintln!("modukit-host: graceful stop failed: {err}");
             1
         }
-    }
+    };
+    let record_ok = finish_recorder(recorder.take(), sup.kernel());
+    if stop_rc == 0 && record_ok { 0 } else { 1 }
 }
 
 /// One manifest loaded from a deploy directory (O3 boot DAG).
@@ -403,7 +524,13 @@ fn shutdown_deploy(sup: &Supervisor, started: &[BundleId], installed: &[BundleId
     rc
 }
 
-fn run_deploy_dir(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
+fn run_deploy_dir(
+    path: &str,
+    domain: ClockDomain,
+    ops: Option<String>,
+    record: Option<&str>,
+    allow_topics: &[String],
+) -> i32 {
     let entries = match load_deploy_dir(path) {
         Ok(entries) => entries,
         Err(err) => {
@@ -424,6 +551,18 @@ fn run_deploy_dir(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
             })
             .collect(),
     );
+    let mut recorder = match record {
+        Some(record_path) => {
+            match recorder::Recorder::open(sup.kernel(), Path::new(record_path), allow_topics) {
+                Ok(recorder) => Some(recorder),
+                Err(err) => {
+                    eprintln!("modukit-host: record: {err}");
+                    return 7;
+                }
+            }
+        }
+        None => None,
+    };
     let mut installed: Vec<BundleId> = Vec::new();
     for &i in &order {
         let entry = &entries[i];
@@ -455,11 +594,19 @@ fn run_deploy_dir(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
         }
         capture_active(sup.kernel(), &entries, &order, &mut started, &mut seen);
     }
+    if let Some(rec) = recorder.as_mut() {
+        let now = sup.kernel().clock().now().raw();
+        if let Err(err) = rec.pump(now) {
+            eprintln!("modukit-host: record pump: {err}");
+        }
+    }
 
     if let Some(cmd) = ops {
         let out = run_ops(sup.kernel(), &cmd);
         print!("{out}");
-        return shutdown_deploy(&sup, &started, &installed);
+        let stop_rc = shutdown_deploy(&sup, &started, &installed);
+        let record_ok = finish_recorder(recorder.take(), sup.kernel());
+        return if stop_rc == 0 && record_ok { 0 } else { 1 };
     }
 
     while RUNNING.load(Ordering::Relaxed) {
@@ -480,11 +627,19 @@ fn run_deploy_dir(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
                 report.parked
             );
         }
+        if let Some(rec) = recorder.as_mut() {
+            let now = sup.kernel().clock().now().raw();
+            if let Err(err) = rec.pump(now) {
+                eprintln!("modukit-host: record pump: {err}");
+            }
+        }
         if domain == ClockDomain::Real {
             std::thread::sleep(IDLE_PARK);
         }
     }
-    shutdown_deploy(&sup, &started, &installed)
+    let stop_rc = shutdown_deploy(&sup, &started, &installed);
+    let record_ok = finish_recorder(recorder.take(), sup.kernel());
+    if stop_rc == 0 && record_ok { 0 } else { 1 }
 }
 
 /// The three READ-ONLY ops commands (S4; the celix shell shape, bounded).
@@ -566,14 +721,24 @@ fn run_ops(kernel: &modukit_core::kernel::Kernel, cmd: &str) -> String {
 }
 
 fn main() {
-    let (path, domain, ops) = parse_args();
+    let args = parse_args();
+    if let Some(path) = args.verify_record.as_deref() {
+        std::process::exit(run_verify_record(path));
+    }
+    let path = args.manifest.unwrap_or_else(|| usage());
     // SAFETY: see the extern declaration above — two fixed signums, one
     // async-signal-safe handler.
     unsafe {
         signal(15, on_signal); // SIGTERM
         signal(2, on_signal); // SIGINT
     }
-    std::process::exit(run(&path, domain, ops));
+    std::process::exit(run(
+        &path,
+        args.domain,
+        args.ops,
+        args.record.as_deref(),
+        &args.allow_topics,
+    ));
 }
 
 #[cfg(test)]

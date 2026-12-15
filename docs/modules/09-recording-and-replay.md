@@ -1,6 +1,6 @@
 # 09 — Recording and Replay
 
-<!-- module-status: design-only - the archive format and replay semantics are recorded (D12/D16/D19/D21); no file recorder exists yet (the ring half ships via observability) -->
+<!-- module-status: partial - mcap file recorder as an ordinary bus subscriber ships (O5b, D122); replay and retention tiers remain design-only -->
 D16. The bus is the instrument (06 §3): a recorder is an ordinary `export`-gated subscriber,
 replay re-enters through a virtual publisher. No side channels, no kernel additions.
 
@@ -14,6 +14,15 @@ replay re-enters through a virtual publisher. No side channels, no kernel additi
   host_id defaulting to the machine hostname, host ABI major 4, and the clock domain in
   force `real|sim|step`); `LedgerDump::contract_ledger()` / `LedgerDump::header()` expose
   all four parts on a booted host (gate: `demo-ops-header`).
+  **As built (O5b, 2026-12-15):** `modukit-host --record=<file>` opens an mcap writer
+  (`mcap` 0.26.0, default features off, runtime-only, D122), writes the O5a header as
+  `modukit.header` metadata plus the fdset and raw manifest bytes as attachments, and
+  subscribes only to explicit `--allow-topic=<topic>` flags (default nothing). Delivered
+  bytes are written verbatim; `pump`/`finish` drain receivers and write newly observed
+  LOSSY drops as `topic=... dropped=... total=...` lines on the separate
+  `org.modukit.recorder.gaps` channel. `modukit-host --verify-record=<file>` reads the
+  file back headlessly through the mcap crate's own reader (gate: `demo-ops-record`).
+  Manual Foxglove Studio opening is the D17 acceptance target and is not a gate.
 - **Records store bytes as delivered**: raw waybill + payload tail, never re-encoded
   (sidecar tag-ordering lets readers skip cargo without parsing — `arrow-flight.md` §3).
 - **Gap statistics are a separate record stream** (LOSSY drops, backpressure events):

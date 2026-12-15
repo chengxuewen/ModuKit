@@ -59,6 +59,7 @@ demo-ops-status
 demo-ops-graph
 demo-host-deploy
 demo-ops-header
+demo-ops-record
 cargo-deny
 ctest-stage4
 cmake-smoke
@@ -392,6 +393,15 @@ if [ -f scripts/demo-ops-header.sh ]; then
   elif echo "$doh" | grep -q "demo-ops-header: SKIP"; then note "skip demo-ops-header (instrument absent)";
   else note "FAIL demo-ops-header (gate did not print PASS)"; status=1; fi
 else note "skip demo-ops-header (no script)"; fi
+# leg: demo-ops-record (O5b): real host records an mcap session with the O5a
+# header, explicit allowlist (default nothing), delivered bytes, and LOSSY gap
+# stats on a separate stream; headless mcap reader verifies it.
+if [ -f scripts/demo-ops-record.sh ]; then
+  dor=$(bash scripts/demo-ops-record.sh 2>/dev/null)
+  if echo "$dor" | grep -q "demo-ops-record: PASS"; then note "ok demo-ops-record";
+  elif echo "$dor" | grep -q "demo-ops-record: SKIP"; then note "skip demo-ops-record (instrument absent)";
+  else note "FAIL demo-ops-record (gate did not print PASS)"; status=1; fi
+else note "skip demo-ops-record (no script)"; fi
 # leg: cargo-deny (wave-2 benchmark plan T3.4): license+bans audit against
 # deny.toml. The tool is a declared pixi dependency since F2 (2026-12-14), so a
 # missing binary means a stale env, not an offline box - skip loudly with the fix.
