@@ -61,6 +61,7 @@ demo-host-deploy
 demo-ops-header
 demo-ops-record
 demo-ops-replay
+demo-ops-bridge
 cargo-deny
 ctest-stage4
 cmake-smoke
@@ -412,6 +413,15 @@ if [ -f scripts/demo-ops-replay.sh ]; then
   elif echo "$dorp" | grep -q "demo-ops-replay: SKIP"; then note "skip demo-ops-replay (instrument absent)";
   else note "FAIL demo-ops-replay (gate did not print PASS)"; status=1; fi
 else note "skip demo-ops-replay (no script)"; fi
+# leg: demo-ops-bridge (B lane): one Foxglove WebSocket bridge bundle
+# end-to-end: mapped channel over the Foxglove v1 protocol, manifest export
+# gate default nothing, exact bytes received by a raw v1 client.
+if [ -f scripts/demo-ops-bridge.sh ]; then
+  dob=$(bash scripts/demo-ops-bridge.sh 2>/dev/null)
+  if echo "$dob" | grep -q "demo-ops-bridge: PASS"; then note "ok demo-ops-bridge";
+  elif echo "$dob" | grep -q "demo-ops-bridge: SKIP"; then note "skip demo-ops-bridge (instrument absent)";
+  else note "FAIL demo-ops-bridge (gate did not print PASS)"; status=1; fi
+else note "skip demo-ops-bridge (no script)"; fi
 # leg: cargo-deny (wave-2 benchmark plan T3.4): license+bans audit against
 # deny.toml. The tool is a declared pixi dependency since F2 (2026-12-14), so a
 # missing binary means a stale env, not an offline box - skip loudly with the fix.

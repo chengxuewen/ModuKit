@@ -20,7 +20,7 @@
 //! (ruling 5); the refusal channel rides a DELIVER with a negative qos.
 
 use std::cell::Cell;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::io::{self, Write};
 use std::os::unix::net::UnixStream;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -134,12 +134,22 @@ impl Outbox {
 /// Per-capable-child topic interest plus the child control sockets, one
 /// instance per Supervisor boot (`proc_supervisor`), shared through the
 /// executor table so the start-window pump reaches it from the frame loop.
+/// D124/D26 bridge gate: export subscriptions and import publishes are
+/// restricted to the manifest's declared allowlists (empty = nothing).
+#[derive(Debug, Default)]
+struct BridgeGate {
+    export: BTreeSet<String>,
+    import: BTreeSet<String>,
+}
+
 pub(crate) struct ParentFanout {
     bus: Arc<Bus>,
     /// Child bundle id -> a writable control-socket clone. Registration
     /// happens at the child's first FORWARD; the ack retires it (the
     /// child's queues die with its `start` per 01 §3 rule 2).
     children: Mutex<HashMap<String, UnixStream>>,
+    /// Child bundle id -> opt-in bridge allowlists (D124).
+    gates: Mutex<HashMap<String, BridgeGate>>,
     /// Topic -> child id -> the proxy `Receiver` held on the PARENT bus
     /// (one box per child x topic; the child fans it into its own per-
     /// queue rings). Interest dedup falls out: a second subscribe for a
@@ -158,6 +168,7 @@ impl ParentFanout {
         Self {
             bus,
             children: Mutex::new(HashMap::new()),
+            gates: Mutex::new(HashMap::new()),
             subs: Mutex::new(HashMap::new()),
             outbox: Mutex::new(HashMap::new()),
             wall_stalls: AtomicU64::new(0),
@@ -172,6 +183,26 @@ impl ParentFanout {
         self.lock_children().insert(id, ctl);
     }
 
+    /// Opt a child into the D124 export/import gate. Called once at spawn
+    /// from the manifest; children with no such declaration keep the legacy
+    /// wall behaviour (absent != declared-empty).
+    pub(crate) fn set_gate(&self, child: &str, export: &[String], import: &[String]) {
+        self.gates
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(
+                child.to_string(),
+                BridgeGate {
+                    export: export.iter().cloned().collect(),
+                    import: import.iter().cloned().collect(),
+                },
+            );
+    }
+
+    fn lock_gates(&self) -> MutexGuard<'_, HashMap<String, BridgeGate>> {
+        self.gates.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// Explicit teardown of a child's wall registration (D108): stop/uninstall
     /// removes the socket, outbox, and proxy subscriptions. Registration now
     /// outlives the START ack so host-origin publishes can reach a running
@@ -179,6 +210,7 @@ impl ParentFanout {
     pub(crate) fn retire(&self, id: &str) {
         // Keep the outbox -> children order used by `flush_outbox`.
         self.lock_outbox().remove(id);
+        self.lock_gates().remove(id);
         self.lock_children().remove(id);
         let mut subs = self.lock_subs();
         for per_child in subs.values_mut() {
@@ -194,6 +226,24 @@ impl ParentFanout {
     pub(crate) fn handle_forward(&self, from: &str, fwd: &Forward) -> Result<(), String> {
         let topic = TopicId::try_new(fwd.topic.clone())
             .map_err(|e| format!("forward: ungrammatical topic: {e}"))?;
+        {
+            let gates = self.lock_gates();
+            if let Some(gate) = gates.get(from) {
+                let allowed = match fwd.op {
+                    proc_wire::FWD_PUB => gate.import.contains(topic.as_str()),
+                    proc_wire::FWD_SUB | proc_wire::FWD_UNSUB => {
+                        gate.export.contains(topic.as_str())
+                    }
+                    _ => false,
+                };
+                if !allowed {
+                    return Err(format!(
+                        "bridge gate refused topic {} for {from}",
+                        topic.as_str()
+                    ));
+                }
+            }
+        }
         match fwd.op {
             proc_wire::FWD_PUB => self.on_publish(&topic, fwd),
             proc_wire::FWD_SUB => self.on_subscribe(from, &topic),
@@ -878,6 +928,36 @@ mod tests {
         assert!(
             outbox.frames.iter().any(|f| f == &stop),
             "the STOP control frame must never be shed by data pressure"
+        );
+    }
+
+    /// D124 bridge gate: present allowlists enforce default-nothing on
+    /// export subscriptions and import publishes.
+    #[test]
+    fn bridge_gate_enforces_declared_export_and_import_allowlists() {
+        let (fan, _reader) = wired_fan();
+        let export = vec!["com.example.export".to_string()];
+        let import = vec!["com.example.import".to_string()];
+        fan.set_gate("c", &export, &import);
+        assert!(
+            fan.handle_forward("c", &fwd(FWD_SUB, "com.example.other", 0, &[]))
+                .is_err(),
+            "undeclared export topic must be refused"
+        );
+        assert!(
+            fan.handle_forward("c", &fwd(FWD_SUB, "com.example.export", 0, &[]))
+                .is_ok(),
+            "declared export topic is allowed"
+        );
+        assert!(
+            fan.handle_forward("c", &fwd(FWD_PUB, "com.example.export", 0, b"x"))
+                .is_err(),
+            "publishing on an export-only topic is refused (import list empty for it)"
+        );
+        assert!(
+            fan.handle_forward("c", &fwd(FWD_PUB, "com.example.import", 0, b"x"))
+                .is_ok(),
+            "declared import topic is allowed"
         );
     }
 

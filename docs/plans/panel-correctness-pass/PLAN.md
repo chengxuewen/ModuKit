@@ -4,8 +4,9 @@
 > panel, `HEARING.md` §7; v3-v4 folded the O sub-plan and its ten adjudications,
 > `HEARING.md` §8 + §11; v5 folded the second review of the plan and its four
 > rulings, `HEARING.md` §9; v6 records the attach-reading ruling B, `HEARING.md`
-> §10). **O WAVE LANDED** (maintainer go order given; D lane and O1/O3/O4/O5a/O5b/O6/O7/O8
-> landed; O2 closed by ruling B; next B bridge awaiting maintainer go). Two ten-ruling walks are recorded: the D121 review
+> §10). **O WAVE + B BRIDGE LANDED** (maintainer go order given; D lane and
+> O1/O3/O4/O5a/O5b/O6/O7/O8 landed; O2 closed by ruling B; B bridge landed as D124;
+> H hearings stay gated on named creditors). Two ten-ruling walks are recorded: the D121 review
 > (B,A,A,B,B,B,B,A,A,B; `HEARING.md` §3; ledger D121) and the O sub-plan review
 > (A,A,B,A,A,A,A,A,A,A; `PLAN.md` §11; `HEARING.md` §8), plus a four-ruling
 > re-review (A,A,A,A; `HEARING.md` §9) and the attach ruling (B; `HEARING.md`

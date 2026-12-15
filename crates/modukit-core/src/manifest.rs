@@ -117,6 +117,12 @@ pub struct Manifest {
     /// is canon: the proto carries the STRUCTURE (key names), the manifest
     /// carries the VALUES a bundle ships with. Empty = no shipped defaults.
     pub config_defaults: std::collections::BTreeMap<String, String>,
+    /// D124 (D83 tail-add): bridge export/import allowlists. `None` keeps
+    /// the legacy (non-bridge) bus behaviour; `Some` opts the bundle
+    /// into the D26/D11 wall gate where present-but-empty means NOTHING
+    /// crosses (the D11 default-nothing posture).
+    pub export: Option<Vec<String>>,
+    pub import: Option<Vec<String>>,
 }
 
 impl Manifest {
@@ -172,6 +178,8 @@ impl Manifest {
             provides: Vec::new(),
             config_live: Vec::new(),
             config_defaults: std::collections::BTreeMap::new(),
+            export: None,
+            import: None,
         }
     }
 }
@@ -267,6 +275,11 @@ struct RawManifest {
     /// `[config]` shipped defaults (K5): key -> default value.
     #[serde(default)]
     config: Option<std::collections::BTreeMap<String, String>>,
+    /// D124 opt-in bridged-plane allowlists (absent = legacy non-bridge).
+    #[serde(default)]
+    export: Option<Vec<String>>,
+    #[serde(default)]
+    import: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -440,6 +453,8 @@ impl RawManifest {
                 None => Vec::new(),
             },
             config_defaults: self.config.unwrap_or_default(),
+            export: self.export,
+            import: self.import,
         })
     }
 }

@@ -1553,3 +1553,30 @@
   `crates/modukit-core/src/{dm.rs,registry.rs,bus.rs,bus_wire.rs,executor_proc.rs,proc_supervisor.rs,manifest.rs,lifecycle.rs}`;
   fixtures `crates/modukit-core/tests/process_executor/{timeouts.rs,window.rs}` and the
   unit tests in `dm.rs`, `registry.rs`, `bus_wire.rs`, `tests/bus_topics.rs`.
+
+## D124: B-lane Foxglove bridge + manifest export/import gate (2026-12-15)
+
+- **Decision**: the B lane lands one bridge bundle end-to-end:
+  1) **foxglove-sdk enters bridge-bundle-only**: crate `foxglove = "=0.32.2"`
+     (`default-features = false`, `features = ["websocket"]`) lives only in
+     `test-bundles/rs/foxglove-bridge`, never the host link domain (D61).
+     Its transitive tree (including tokio) is fenced in the vendor lock test;
+     `mcap` is reached only via modukit-runtime and this bridge tree.
+  2) **Manifest export/import gate (D83 tail-add)**: optional top-level
+     `export = [...]` / `import = [...]` lists on `Manifest` (D11/D26). Absent
+     means legacy non-bridge wall behaviour; present opts the bundle into the
+     host-side gate where present-but-empty means NOTHING crosses. The gate
+     refuses undeclared subscriptions (export) and publishes (import) at the
+     wall fan-out.
+  3) **Demo leg `demo-ops-bridge`**: a bridge exe bundle embeds the SDK
+     WebSocket server, advertises the mapped channel `/modukit/bridge/signal`
+     with schema `modukit.BridgeSignal` and QoS metadata, and a raw
+     `foxglove.sdk.v1` client receives the exact published JSON bytes; a
+     present-but-empty export list is refused by the host gate.
+- **Rationale**: B's DoD is one bridge running end-to-end as a standing demo
+  leg proving the bridge-only interop doctrine before a real OEM creditor.
+  The bridge boundary copies; writeback is absent (read-only by construction).
+- **Reference**: `docs/plans/panel-correctness-pass/PLAN.md` §8; D11, D15,
+  D26, D61, D122/D123; `docs/modules/07-transport-architecture.md` §5;
+  `crates/modukit-core/src/{manifest.rs,bus_wire.rs,executor_proc.rs}`;
+  `test-bundles/rs/foxglove-bridge/`; `scripts/demo-ops-bridge.sh`.

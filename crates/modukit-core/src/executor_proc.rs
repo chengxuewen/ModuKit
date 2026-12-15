@@ -382,6 +382,15 @@ impl Executor for ProcessExecutor {
                 status: None,
             },
         );
+        if let Some(fan) = &shared.fanout
+            && (manifest.export.is_some() || manifest.import.is_some())
+        {
+            fan.set_gate(
+                manifest.id.as_str(),
+                manifest.export.as_deref().unwrap_or(&[]),
+                manifest.import.as_deref().unwrap_or(&[]),
+            );
+        }
         let handle = ProcPlugin {
             id: manifest.id.as_str().to_string(),
             name: hello.name,

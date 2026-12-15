@@ -80,7 +80,15 @@ const ADMITTED_VENDOR_VERSION: &str = "0.10.0";
 /// `iceoryx2` left this list under the D76 amendment (S2-M4); the legacy C++
 /// `iceoryx` and every future vendor are gate material for their own hearing,
 /// never a silent milestone entry.
-const FORBIDDEN_VENDORS: &[&str] = &["iceoryx", "zenoh", "tokio", "nix"];
+/// D124 admits the foxglove-sdk bridge tree (including tokio, which rides
+/// ONLY behind that tree inside the bridge bundle); every other listed
+/// vendor stays forbidden everywhere.
+const FORBIDDEN_VENDORS: &[&str] = &["iceoryx", "zenoh", "nix"];
+
+/// D124: foxglove-sdk enters ONLY the bridge-bundle crate tree, exact-pinned
+/// (D25/D61); its whole transitive tree is fenced here like D102's JS tree.
+const ADMITTED_BRIDGE_ROOTS: &[&str] = &["foxglove"];
+const ADMITTED_BRIDGE_PIN: &str = "0.32.2";
 
 /// D122 O5b: the recorder container enters as one exact-pinned dependency
 /// of modukit-runtime only (the shared APPROVED_CRATES_IO amendment above
@@ -205,16 +213,21 @@ fn the_crates_io_set_is_the_frozen_baseline_plus_exactly_the_admitted_vendor_tre
     for root in ADMITTED_JS_ROOTS {
         js_tree.extend(closure_of(&packages, root));
     }
+    let mut bridge_tree: BTreeSet<String> = BTreeSet::new();
+    for root in ADMITTED_BRIDGE_ROOTS {
+        bridge_tree.extend(closure_of(&packages, root));
+    }
     let admitted: BTreeSet<String> = approved
         .union(&vendor_tree)
         .chain(js_tree.iter())
+        .chain(bridge_tree.iter())
         .cloned()
         .collect();
     let slipped: Vec<&String> = registry.difference(&admitted).collect();
     assert!(
         slipped.is_empty(),
         "crates.io packages appeared outside the frozen baseline, the admitted \
-         vendor tree, and the D102 js bridge tree: {slipped:?}"
+         vendor tree, the D102 js bridge tree, and the D124 foxglove bridge tree: {slipped:?}"
     );
     let vendor_pkg = packages
         .iter()
@@ -260,14 +273,66 @@ fn the_mcap_recorder_dependency_is_exact_pinned_and_runtime_only() {
             )),
         "mcap must stay exact-pinned and feature-lean in modukit-runtime"
     );
-    for member in packages
-        .iter()
-        .filter(|p| p.source.is_none() && p.name != "modukit-runtime")
-    {
+    for member in packages.iter().filter(|p| {
+        p.source.is_none() && p.name != "modukit-runtime" && p.name != "foxglove-bridge"
+    }) {
         let reach = closure_of(&packages, &member.name);
         assert!(
             !reach.contains(ADMITTED_MCAP_ROOT),
-            "local package {} reaches mcap; only modukit-runtime hosts the recorder",
+            "local package {} reaches mcap; only modukit-runtime hosts the recorder \
+             (and D124's foxglove bridge tree carries its own mcap transitively)",
+            member.name
+        );
+    }
+}
+
+#[test]
+fn the_foxglove_bridge_tree_is_exact_pinned_and_bridge_bundle_only() {
+    let packages = lockfile_packages();
+    let foxglove = packages
+        .iter()
+        .find(|p| p.name == "foxglove")
+        .expect("foxglove is locked after D124");
+    assert_eq!(
+        foxglove.version, ADMITTED_BRIDGE_PIN,
+        "foxglove sits at its exact D25 pin (D124/D61)"
+    );
+    let bridge = packages
+        .iter()
+        .find(|p| p.name == "foxglove-bridge")
+        .expect("foxglove-bridge is a workspace member");
+    assert!(
+        bridge.deps.iter().any(|d| d == "foxglove"),
+        "foxglove-bridge carries the foxglove root edge"
+    );
+    let bridge_toml = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(std::path::Path::parent)
+            .expect("repo root")
+            .join("test-bundles/rs/foxglove-bridge/Cargo.toml"),
+    )
+    .expect("foxglove-bridge Cargo.toml");
+    assert!(
+        bridge_toml.lines().any(|l| l.trim()
+            == format!(
+                "foxglove = {{ version = \"={ADMITTED_BRIDGE_PIN}\", default-features = false, features = [\"websocket\"] }}"
+            )),
+        "foxglove must stay exact-pinned and feature-lean in the bridge bundle"
+    );
+    for member in packages
+        .iter()
+        .filter(|p| p.source.is_none() && p.name != "foxglove-bridge")
+    {
+        let reach = closure_of(&packages, &member.name);
+        assert!(
+            !reach.contains("foxglove"),
+            "local package {} reaches foxglove-sdk; only the bridge bundle may link it (D61/D124)",
+            member.name
+        );
+        assert!(
+            !reach.contains("tokio"),
+            "local package {} reaches tokio; D124 admits tokio only inside the foxglove bridge tree",
             member.name
         );
     }

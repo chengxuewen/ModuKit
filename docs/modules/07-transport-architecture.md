@@ -110,6 +110,14 @@ four-gate; no debug exemption (D44). Each bridge carries its own type-mapping
 table (D11); dictionary-pack promotion fires at the second bridge/ecosystem.
 foxglove-sdk lives only in bridge bundles, never the host link domain (D60
 discipline); Foxlet/Data Platform upload is site-side (D61f).
+**As built (D124, 2026-12-15):** `test-bundles/rs/foxglove-bridge` is an exe
+bridge bundle embedding the foxglove-sdk WebSocket server (exact-pinned 0.32.2,
+websocket feature only); its per-bridge table maps
+`com.example.bridge.signal` to `/modukit/bridge/signal` with JSON schema and
+QoS metadata. The manifest tail-add `export`/`import` lists gate the wall at
+the host fan-out (absent = legacy, present-but-empty = nothing crosses).
+`demo-ops-bridge` proves the end-to-end path with a raw `foxglove.sdk.v1`
+client and the empty-export refusal. Writeback stays absent (read-only bridge).
 
 **Bridge toolbox** (D12, trigger-when-needed, unverified here): row-encoded external streams
 may be transcoded wire->columnar directly (`ptars` Rust, `pybufarrow`, `arrowpb` —

@@ -16,6 +16,8 @@ start_timeout = "5s"
 stop_timeout = "2s"
 min_host = "0.1.0"
 capabilities = [ "gpu-share", "com.vendor.note" ]
+export = [ "com.example.bridge.signal" ]
+import = []
 
 [entry]
 kind = "dl"
@@ -55,6 +57,11 @@ fn parses_the_documented_field_grammar() {
     assert_eq!(m.entry.kind, PlacementKind::Dl);
     assert_eq!(m.entry.artifact, "libexample.so");
     assert_eq!(m.capabilities, vec!["gpu-share", "com.vendor.note"]);
+    assert_eq!(
+        m.export.as_deref(),
+        Some(&["com.example.bridge.signal".to_string()][..])
+    );
+    assert_eq!(m.import.as_deref(), Some(&[][..]));
 
     let RestartPolicy::OnFailure {
         max_retries,
@@ -105,6 +112,7 @@ artifact = "p.so"
     assert_eq!(m.start_level, 0);
     assert_eq!(m.restart, RestartPolicy::None);
     assert!(m.requires.is_empty() && m.provides.is_empty());
+    assert!(m.export.is_none() && m.import.is_none());
 }
 
 #[test]
