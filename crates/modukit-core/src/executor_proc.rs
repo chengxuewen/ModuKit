@@ -552,13 +552,29 @@ impl LoadedPlugin for ProcPlugin {
             f.retire(&self.id);
         }
         let mut shared = live.lock();
-        let p = self.entry(&mut shared)?;
+        let p = match self.entry(&mut shared) {
+            Ok(p) => p,
+            Err(err) => {
+                // D2/H4 crash-reap path: the entry is already reaped, so
+                // the stop cannot reach the child — still drop this run's
+                // proxies (Unregistered) before reporting the crash.
+                self.drop_proxies(&mut shared);
+                return Err(err);
+            }
+        };
         let control_io = |e: io::Error| crashed(&self.id, format!("control io: {e}"));
-        p.control
+        if let Err(err) = p
+            .control
             .as_mut()
-            .ok_or_else(|| crashed(&self.id, "control closed"))?
-            .set_read_timeout(Some(STOP_KILL_GRACE))
-            .map_err(control_io)?;
+            .ok_or_else(|| crashed(&self.id, "control closed"))
+            .and_then(|c| {
+                c.set_read_timeout(Some(STOP_KILL_GRACE))
+                    .map_err(control_io)
+            })
+        {
+            self.drop_proxies(&mut shared);
+            return Err(err);
+        }
         // Graceful STOP message first; a named grace, then SIGKILL
         // (modules/01 §3 rule 5: `exe` teardown is kill). A registered
         // wall child goes through the single writer; pre-registration keeps
@@ -569,21 +585,24 @@ impl LoadedPlugin for ProcPlugin {
         match sent {
             Some(Ok(())) => {}
             Some(Err(e)) => {
+                let err = control_io(e);
                 kill_and_reap(p);
-                return Err(control_io(e));
+                self.drop_proxies(&mut shared);
+                return Err(err);
             }
             None => {
-                proc_wire::write_frame(
+                if let Err(e) = proc_wire::write_frame(
                     p.control
                         .as_mut()
                         .ok_or_else(|| crashed(&self.id, "control closed"))?,
                     MSG_STOP,
                     &[],
-                )
-                .map_err(|e| {
+                ) {
+                    let err = control_io(e);
                     kill_and_reap(p);
-                    control_io(e)
-                })?;
+                    self.drop_proxies(&mut shared);
+                    return Err(err);
+                }
             }
         }
         let outcome = match proc_wire::read_frame(

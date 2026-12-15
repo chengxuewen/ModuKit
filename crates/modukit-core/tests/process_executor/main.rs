@@ -18,6 +18,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod cohost;
+mod crash_presence;
 mod driver;
 mod handshake;
 mod lifecycle;
@@ -58,7 +59,18 @@ const HELLO: u8 = 1;
 const START: u8 = 2;
 const STOP: u8 = 3;
 const ACK: u8 = 4;
+const REGISTER: u8 = 5;
 const VER: u8 = 1;
+
+fn register_payload(service_id: &str, method: &str) -> Vec<u8> {
+    let mut p = Vec::new();
+    p.push(service_id.len() as u8);
+    p.extend_from_slice(service_id.as_bytes());
+    p.push(1);
+    p.push(method.len() as u8);
+    p.extend_from_slice(method.as_bytes());
+    p
+}
 
 fn frame(kind: u8, payload: &[u8]) -> Vec<u8> {
     frame_ver(VER, kind, payload)
@@ -109,6 +121,9 @@ fn main() {
 
     let mut abi: u32 = 1;
     let mut id = "com.example.proc.stand-in".to_string();
+    if stem.contains("dependent") {
+        id = "com.example.proc.dependent".to_string();
+    }
     if stem.contains("abi-liar") {
         abi = 999;
     }
@@ -142,6 +157,14 @@ fn main() {
         }
         match kind {
             START => {
+                if stem.contains("register") {
+                    let payload = register_payload(
+                        "com.example.proc.stand-in.svc",
+                        "echo",
+                    );
+                    let _ = sock.write_all(&frame(REGISTER, &payload));
+                    let _ = sock.flush();
+                }
                 let _ = sock.write_all(&frame(ACK, &0i32.to_le_bytes()));
                 let _ = sock.flush();
                 if stem.contains("crasher") {
@@ -242,7 +265,16 @@ fn build_standins(tag: &str) -> Option<PathBuf> {
     // async-close ETXTBSY window is handled at the spawn doorway, not here.)
     let base = dir.join("standin-bin");
     std::fs::rename(dir.join("standin-bin-rustc-standin.tmp"), &base).expect("rename bin");
-    for stem in ["good", "abi-liar", "id-liar", "ver-liar", "crasher", "hung"] {
+    for stem in [
+        "good",
+        "abi-liar",
+        "id-liar",
+        "ver-liar",
+        "crasher",
+        "hung",
+        "register-crasher",
+        "dependent",
+    ] {
         let to = dir.join(format!("standin-{stem}"));
         let stage = dir.join(format!("standin-{stem}.new"));
         std::fs::copy(&base, &stage).expect("copy standin");

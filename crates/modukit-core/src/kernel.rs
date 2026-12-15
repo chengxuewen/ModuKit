@@ -594,11 +594,11 @@ impl Kernel {
     /// registry bookkeeping failures other than already-removed records.
     pub fn stop(&self, id: &BundleId) -> Result<(), KernelError> {
         let outcome = self.stop_locked(id);
-        if outcome.is_ok() {
-            // R4: a stop releases a provider's services, so the tail drains
-            // the monitor that saw the unregistrations (depth-guarded).
-            self.dm_drain();
-        }
+        // R4: a stop releases a provider's services, and a failed stop (the
+        // crash-reap path) still drops the run's proxies — drain the monitor
+        // that saw the unregistrations either way (depth-guarded, and a
+        // no-op when no presence edge was emitted).
+        self.dm_drain();
         outcome
     }
 
