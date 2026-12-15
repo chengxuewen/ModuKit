@@ -14,6 +14,7 @@
 | adoption-closeout | active | [PLAN.md](adoption-closeout/PLAN.md) | v12 (2026-12-14): WP1-WP6 executed; open: the Windows naming/scaffold run and the maintainer review of `docs/architecture.md` + the reference state-gap analysis |
 | agent-governance-borrow | active | [PLAN.md](agent-governance-borrow/PLAN.md) | v5: GB-1..GB-13 landed (GB-13 = D117, the OpenDIADS round two); open: GB-2 phase B (needs a maintainer D-word), GB-4/5/6/11/12 trigger-gated |
 | pixi-dualtrack | active (closeout unrecorded) | [PLAN.md](pixi-dualtrack/PLAN.md) | T1 (toolchain escape hatch, `docs/env.md`) and T2 (failure hints in `modukit.sh`/`pixi.sh`) are on disk; T3's reference-profile lesson is not found; the plan carries no closeout line |
+| panel-correctness-pass | armed (not started) | [PLAN.md](panel-correctness-pass/PLAN.md) + [HEARING.md](panel-correctness-pass/HEARING.md) | v2 (2026-12-15): five-role panel + ten adjudications (B,A,A,B,B,B,B,A,A,B; D121) + a four-role plan-review round folded (HEARING §7); doc-revision pre-work DONE gate-green (uncommitted); code lanes D (defects TDD, order H1->H4->H5->H3) / O (split O1-O8, O2 attach hearing first) / B armed-not-started, H hearings gated on creditors |
 
 ## Archived rounds (delivered; kept verbatim)
 
