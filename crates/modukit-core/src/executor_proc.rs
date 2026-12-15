@@ -148,6 +148,42 @@ fn kill_wait_child(child: &mut Child) {
     let _ = child.wait();
 }
 
+/// Linux orphan guard (D5/M11): arm PR_SET_PDEATHSIG = SIGKILL in the forked
+/// child before exec, then re-check getppid to close the fork->prctl race.
+///
+/// Note the kernel's thread semantics: the signal fires when the spawning
+/// THREAD exits, not when the process does. The production host spawns from
+/// its main thread; a test or worker thread that spawns and exits would kill
+/// its children early while the process lives.
+#[cfg(target_os = "linux")]
+fn arm_parent_death_signal(parent_pid: u32) -> io::Result<()> {
+    use std::os::raw::{c_int, c_ulong};
+
+    const PR_SET_PDEATHSIG: c_int = 1;
+    const SIGKILL: c_int = 9;
+
+    unsafe extern "C" {
+        fn prctl(option: c_int, ...) -> c_int;
+        fn getppid() -> c_int;
+        fn _exit(status: c_int) -> !;
+    }
+
+    // SAFETY: pre_exec runs in the child after fork and before exec; prctl,
+    // getppid and _exit are async-signal-safe libc calls.
+    let rc = unsafe { prctl(PR_SET_PDEATHSIG, SIGKILL as c_ulong) };
+    if rc != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    // If the parent died between fork and prctl, the signal will never fire;
+    // refuse to exec so no orphan escapes the race.
+    // SAFETY: getppid is async-signal-safe.
+    if unsafe { getppid() } != parent_pid as c_int {
+        // SAFETY: _exit is async-signal-safe; never run destructors in the child.
+        unsafe { _exit(127) };
+    }
+    Ok(())
+}
+
 /// Kill + reap a table entry unless the crash-watch already reaped it.
 pub(crate) fn kill_and_reap(p: &mut LiveProc) {
     if p.status.is_some() {
@@ -252,6 +288,20 @@ impl Executor for ProcessExecutor {
                 .stdin(Stdio::from(OwnedFd::from(child_end)))
                 .stdout(Stdio::null())
                 .stderr(Stdio::null());
+            // D5/M11: Linux orphan guard for BOTH the runner and the
+            // no-runner stand-in path (same spawn site). SAFETY: the closure
+            // only calls async-signal-safe libc functions between fork/exec.
+            #[cfg(target_os = "linux")]
+            {
+                use std::os::unix::process::CommandExt;
+
+                let parent_pid = std::process::id();
+                // SAFETY: see above; pre_exec is unsafe because it runs in
+                // the forked child before exec.
+                unsafe {
+                    cmd.pre_exec(move || arm_parent_death_signal(parent_pid));
+                }
+            }
             // The retry loop stays inside this block so the F1 invariant
             // holds: the builder - with the injected child_end - is dropped
             // before the handshake read whether the first attempt or the
