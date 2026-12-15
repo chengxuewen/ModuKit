@@ -401,3 +401,20 @@
 - **Solution**: before writing a rewrite, print `repr()` of one real line and `[repr(c) for c in line.split('|')]`; write the matcher against that output. Keep the rewrite in a file (`/tmp/x.py`) rather than a heredoc when the pattern contains backticks or backslashes - heredoc quoting still lets a stray escape through.
 - **Verification**: the insertion reported the intended anchor line, and `check-provenance.py` then read the same rows and found 49 adopted rows - a second independent parser agreeing is the proof the shape was understood.
 - **Forbidden**: "the file must be wrong" as a first hypothesis; re-running the same failing matcher with cosmetic changes; anchoring on a table header sentence when row data disagrees with it.
+
+## PIT-53: adjudication presentation piled jargon - user corrected "speak plainly" (2026-12-14)
+
+- **Symptom**: Adjudication 10's first presentation stacked finding-codes (M2/M8/M9/M11/M12/M13)
+  plus sync_channel / top-ranked / pdeathsig / catch_unwind; the user replied "speak plainly".
+- **Root cause**: the panel's technical findings were carried verbatim into the adjudication
+  instead of being translated; adjudication-walkthrough rule 4 requires every paragraph to
+  survive being read aloud to a colleague outside the compiler/CMake domain.
+- **Solution**: re-presented the SAME option set in plain terms with analogies (config timeouts
+  ignored, dependency monitor drops messages and picks the wrong primary/backup, the wall
+  duplicates messages and can drop stop/handshake frames, orphan proof only tests well-behaved
+  children, the crash firewall guards one direction); code identifiers kept only in Sources.
+- **Verification**: the user ruled B on the plain re-presentation; rule 4 already exists in the
+  skill - this entry is a recurrence guard, not a new rule.
+- **Forbidden**: carrying panel jargon (finding codes, function/type names) into
+  Details/Options/Impact/Recommendation; staging an adjudication paragraph that cannot be read
+  aloud plainly.

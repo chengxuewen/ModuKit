@@ -109,6 +109,11 @@ security decision.
 
 ModuKit is a single-machine framework with carrier-transparent reach. Three statements: (1) every machine's host is fully sovereign - it installs/runs/supervises its own bundles and keeps working through network partitions (autonomy IS partition resilience); (2) cross-machine service access rides the carrier (zenoh discovery/transport) with call syntax identical to local - distance is a deployment fact (D14); (3) fleet orchestration (what ships where, version consistency, rolling updates) is the orchestrator's job (vehicle SM / K8s-class); ModuKit's two cooperation surfaces are the deploy manifest (packaging unit) and the idempotent install protocol (D28 - safe to replay). No logical multi-machine host, no placement scheduler, no split-brain semantics - refused as identity-level scope.
 
+**Scope cross-ref (D120, 2026-12-14)**: orchestration ruling A confirms this boundary —
+intra-host lifecycle orchestration (boot DAG, failover D47, control panel D44) is ModuKit's;
+cross-machine service reach rides the Stage-5 carrier (statement 2); fleet placement
+scheduling stays external (statement 3). The identity refusal above stands unchanged.
+
 ## 7. Deliberately not in year 1
 
 ProcessExecutor implementation, the shadow-runner binary, cgroup/rlimit supervision,

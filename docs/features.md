@@ -12,7 +12,7 @@ the [tutorials](tutorials/README.md).
 | Capability | Run it | Read it | Use it |
 |---|---|---|---|
 | Install protocol (D28: stage/verify/commit, tamper RED) | `demo stage1` | [modules 05](modules/05-manifest-and-deployment.md) | every band's host demo; tutorial 02 |
-| Eight-state lifecycle + FAILED edge (D3) | `demo stage1` | [module 03](modules/03-lifecycle-state-machine.md) | embed verbs `install/resolve/start/state/stop/uninstall` (25-verb face, all bands) |
+| Eight-state lifecycle + FAILED edge (D3) | `demo stage1` | [module 03](modules/03-lifecycle-state-machine.md) | embed verbs `install/resolve/start/state/stop/uninstall` (26-verb face, all bands) |
 | exe placement + supervisor + crash/revive budget | `demo stage2` | [module 01](modules/01-bundle-placement-model.md) §4 | `exe` manifests + the `sup_*` verbs |
 | ORPHAN-PROOF (SIGKILL census, zero strays) | `demo stage2` / `demo stage4-m2` | [module 01](modules/01-bundle-placement-model.md) | automatic; the census is the proof |
 
@@ -27,7 +27,7 @@ the [tutorials](tutorials/README.md).
 | requires version ranges | manifest grammar; resolve RED on miss | [module 05](modules/05-manifest-and-deployment.md) §3 | manifest `version = ">=1.2,<2"` |
 | DM-lite: on_down drives lifecycle (block/restart-self/fail-self) | (resolve + presence grammar; monitor in `dm.rs`) | [module 02](modules/02-service-model.md) §5 | manifest `on_down`; Rust `dm.rs` |
 | ConfigAdmin hot lane (D29; S3-2 + K4/K5 landing) | rides `demo wave2-config` (install -> default -> set -> event -> uninstall) | [module 05](modules/05-manifest-and-deployment.md) §6 | Rust `set_config/get_config`; manifest `config_live` + `[config]` defaults |
-| v4 runtime context for C/C++ bundles (D115) | ring test `host_v4::tests::v4_context_survives_start_and_releases_at_stop` | [module 01](modules/01-plugin-placement-model.md) §3 | bundle-side `acquire_context` -> log / register with properties / find / call / get_config | <!-- vocab:plugin:allow file name -->
+| v4 runtime context for C/C++ bundles (D115) | ring test `host_v4::tests::v4_context_survives_start_and_releases_at_stop` | [module 01](modules/01-bundle-placement-model.md) §3 | bundle-side `acquire_context` -> log / register with properties / find / call / get_config |
 
 ## Communication and time
 

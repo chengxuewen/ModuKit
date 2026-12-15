@@ -1349,3 +1349,125 @@
 - **Open**: the reverse check covers the skills band only; a non-skill port that forgets
   its row is caught by the forward and donor checks but not by a reverse sweep. Widening it
   needs a defined donor scope, which this ruling does not invent.
+
+## D120: Architecture scope clarified - governance runtime, two-layer determinism, ops-first sequencing (2026-12-14)
+
+- **Context**: maintainer scope correction - ModuKit is not merely a "node-level" bundle
+  loader; it owns service governance, orchestration, ops/topology/tracing, and a controllable
+  deterministic data-communication layer. Four adjudications walked one by one
+  (user-adjudicated one by one, A/C/A/A).
+- **Decision**:
+  1) Orchestration = intra-host tail-add (boot DAG, failover D47, control panel D44);
+     cross-machine service reach rides the Stage-5 zenoh carrier (planned); fleet placement
+     scheduling stays with the external orchestrator (`modules/01:110` identity refusal stands).
+  2) Determinism is two-layer: logical replay determinism (step clock D20 HAVE, recorder D16
+     drawn) + bounded outbox (D108/D110 HAVE) on the bus, soft-RT; zero-copy predictable latency
+     on the bus is DRAWN not have - the bus byte-copies today (bus.rs clones per subscriber;
+     core has no modukit-transport dependency; pool/descriptor unintegrated; iceoryx2 vendor-shm
+     lives in the transport crate, not on the bus production path). Hard-RT bounded latency/ordering lives in
+     a system-layer real-time plane OUTSIDE the bundle bus (VSOA pattern: SylixOS hard-RT under
+     the soft bus). Clock sync (PTP/gPTP/EtherCAT DC/PROFINET PTCP/TSN) is system-layer, per the
+     D20 re-review trigger "interface to platform time-sync, stays outside kernel". The
+     system-layer boundary HEARING is authorized but NOT held; D3 "no hard RT" STANDS until that
+     hearing (D83 break-by-hearing).
+  3) Ops/topology/tracing = single-host faces tail-add first (D32 watch/graph/live-topology,
+     D44 ctl/CLI, D16 recorder/Foxglove, DAP); cross-node observability is sink topology
+     (designed, not identity-refused), OTLP/Prometheus P2 sink gated on a real fleet/collector
+     need; distributed trace-context is absent and waits for a real consumer.
+  4) Sequencing: ops faces + D8 update verb land first (foundational kernel-gaps/bundle-pack
+     already executed); the #2 hearing runs as independent deliberation; Stage-5 carrier opens
+     on a real cross-machine creditor + D84 80; trigger-gated items (D47/D40/D34/D20-PTP) open
+     on real need.
+- **Source**: four adjudications this session; VSOA first-hand (docs.acoinfo.com/vsoa,
+  acoinfo.com/product/system/sylixos, cloudnative_architecture - fetched 2026-12-14); EtherCAT
+  DC (docs.etherlab.org IgH 3.5), PROFINET IRT/PTCP (ethercat.org
+  Industrial_Ethernet_Technologies.pdf), IEEE 1588/gPTP/TSN (tsn.readthedocs.io, arxiv
+  2211.14138/2306.03691) - fetched 2026-12-14; repo anchors `modules/01:110`,
+  `modules/03:70-71,94-95,103`, `modules/06:90-91`, `modules/10:92,146`, D3/D19/D20/D83/D87.
+- **Surface reading**: no product surface moves. D3 text unchanged; `modules/01:110` identity
+  refusal unchanged; v1 frozen surfaces (D87) untouched. The ruling clarifies scope and names a
+  hearing trigger; it does not amend the availability grade.
+- **Consequences**: `docs/architecture.md` 6/11/12 + `modules/01/03/06/10` carry D120
+  cross-refs; high-water D119->D120 synced across AGENTS/status/architecture prose.
+- **Open**: #2 system-layer hard-RT boundary hearing NOT held (D3 re-review trigger,
+  `modules/03:94-95`); D20 PTP-interface trigger gated; Stage-5 carrier needs creditor;
+  cross-node OTLP P2 gated; distributed trace-context absent; zero-copy-on-bus DRAWN not have
+  (M3: pool/descriptor unintegrated, bus byte-copies today, Stage5+ integration); Linux hard-RT
+  UNPROVEN (M4: OS substrate + latency/ordering budget belong to the not-yet-held hearing,
+  SylixOS->Linux transfer unmeasured); D47/D40/D34 by real need;
+  closeout tails (Windows naming/scaffold run, architecture + state-gap maintainer review).
+- **Corrections (lesson-memory)**: (a) state-gap 3 cited as "armed NOT STARTED" was stale -
+  kernel-gaps/bundle-pack executed 2026-12-11 (plans/README live table); (b) the prior "B
+  internally contradictory" framing overstated - C is viable, VSOA exemplifies the two-layer split (vendor-self-reported live fetch, SylixOS->Linux cross-substrate transfer unproven; hard-RT on Linux belongs to the not-yet-held hearing);
+  (c) the "node-level runtime" label undersold the governance/orchestration/ops surfaces the
+  repo already draws.
+
+## D121: Expert-panel correctness pass + trigger discipline (2026-12-14)
+
+- **Context**: five-role isolated expert panel (R1 correctness, R2 evidence/devil's-advocate,
+  R3 ABI/portability/tailorability, R4 ops/robustness/security, R5 extensibility/scenario/long-term)
+  reviewed the architecture post-D120; eight adjudications walked one by one
+  (user-adjudicated one by one). Panel verdict: bones correct and honestly gated, but the
+  identity outruns the shipped surface, plus real code defects and doc-truth holes. D120 is
+  internally consistent (R1) and stands; the problems are as-built/prose drift, not D120 conflicts.
+- **Decision (eight rulings)**: 1) B - D120 truth correction EXECUTED (zero-copy-on-bus
+  have->drawn, bus byte-copies today; VSOA proves->exemplifies, cross-substrate unproven; M3/M4
+  open items added). 2) A - correctness/security defects FIRST: H1 v4 dead door -> H4 crash
+  presence -> H5 bus rung -> H3 namespace guard, TDD (failing fixture first for H4/H5); H2 install
+  probe into the first-untrusted hearing; then ops faces per D120 ruling 4, bridge after.
+  3) A - H2 severity HIGH (conditional: exe rung + shipped script bundles already cross the trust
+  boundary the probe ignores); untrusted-trigger wording must name the install probe explicitly
+  alongside signing/capability-hard-check/trust-veto/quotas as ONE piece; deadline before first
+  untrusted bundle. 4) B - gate blind-spot fix (C0 observe red) + cheap truth now; file rename as
+  an independent careful sweep pass completing D111 S4. 5) B - modules/04:42 false prose corrected
+  (by-id stops at the registry); CALL service-id frozen-wire hearing gated on a real multi-service
+  exe-child by-id consumer. 6) B - system-layer hard-RT boundary hearing gated on an industrial
+  motion-control creditor; D20 PTP interface gated. 7) B - Windows honest wording now (native
+  kernel not compilable, PAL project required); PAL gated on a Windows creditor / after ops faces;
+  macOS explicitly out. 8) A - UI K2 demotion stands + trigger made fireable (name the concrete
+  beachhead UI demand + owner, so the HMI beachhead is not starved by its own discipline).
+- **Panel HIGH findings (evidence)**: H1 v4 runtime-context door unreachable through the real dl
+  handshake (`executor.rs:227-259` no v4 arm; `host_v4.rs:533-544` FakeExecutor bypasses validate;
+  R1 ran `unknown_major_4` live = passes asserting rejection; commit 1014949 touched no executor.rs;
+  `modukit_bundle.h:279-281` promises majors 1..4). H2 install-time dlopen probe runs untrusted
+  native code in the installer, forces Dl kind regardless of declared exe, RTLD_NODELETE residency
+  (`bundle.rs:358-365`, `executor.rs:121-123,136-147`). H3 `org.modukit.*` reserved namespace has no
+  enforcement; shipped py/js script bundles can impersonate platform services (`registry.rs:162-199`,
+  `executor_proc.rs:659-680`). H4 exe crash leaves dead child services advertised, on_down never
+  fires at crash (`proc_supervisor.rs:184-192`, `executor_proc.rs:548-555,627`). H5 cross-rung bus
+  asymmetric: publish migrates to supervisor bus, subscribe always dl ambient -> mixed-placement bus
+  partitioned (`embed.rs:305-313,330`, `embed_sup.rs:43,56,83`). H6 kernel Unix-hardwired, zero
+  cfg(windows) in core/runtime/transport, cannot compile on Windows (`proc_wire.rs:16`,
+  `executor_proc.rs:20,228`, `bus_wire.rs:25`, `seam.rs:11`, `fdpass.rs:23`).
+- **Surface reading**: no frozen surface moved (D87); D120 rulings stand (truth-corrected by #1);
+  D3 text unchanged. The defects are as-built/prose drift, not identity conflicts.
+- **Consequences**: architecture.md 7/11/12 + modules/04/05/10 + README/env carry the panel
+  corrections; high-water D120->D121. Defect code volume (H1/H3/H4/H5) is TDD, not yet executed.
+- **Open**: defect code volume (TDD, failing fixture first); gate-blind-spot + rename COUPLED pass
+  approach pending (rename file->bundle makes append-only decisions.md Reference anchors dead paths
+  - discovered complication, needs a ruling: rename + anchor re-check notes vs revert 7 links to
+  the actual plugin filename); hearings gated (H2 first-untrusted, CALL by-id consumer, hard-RT
+  industrial creditor, Windows PAL creditor, K2 beachhead UI demand); ops faces + D8 update need a
+  plan-of-record + DoD after defects (D120 ruling 4, R2 F7); bridge after ops (Foxglove-ws D61
+  cheapest); M3 zero-copy-on-bus integration Stage5+; remaining panel MED/LOW dispositions pending
+  (M2 timeouts, M7 trust enforcement, M8 DM lossy channel, M9 wall pump, M11 pdeathsig, M12 panic
+  wall callback direction, M13 one-per-rung prose, stale counts).
+- **Corrections (lesson-memory)**: panel found D120 "zero-copy have" / "VSOA proves" overclaims
+  (fixed by #1); the prior features overview overstated edge-ledger D18 / counters D21 / resource
+  books D22 / boot-DAG as shipped - they are DRAWN (edge_ledger.rs records presence/transition not
+  caller-service-method; no CountersTick/ResourceTick; start_level parsed not consumed; host hosts
+  ONE manifest). Demo legs verified genuinely falsifiable (19 standing, 17 sabotage levers,
+  plugin-door replays RED inline); parity gates verified real multi-layer self-tested (R3 ran live).
+- **Follow-up (2026-12-14, Adjudication 9 ruled A, EXECUTED)**: gate blind-spot fixed
+  (`check-doc-refs.sh` awk no longer skips `../` relative links; PATH+LINK first-segment guards
+  resolve against the file dir; C0 red->green observed: 5 dead links exposed pre-rename, then
+  391 checked 0 dead, self-test OK). D111 S4 rename completed (`git mv
+  01-plugin-placement-model.md -> 01-bundle-placement-model.md`; features.md:30 link updated,
+  vocab marker removed; all live links resolve). decisions.md append-only Reference anchors left
+  as historical snapshots (not gate-scanned, never rewritten per anchor-drift protocol).
+- **Follow-up (2026-12-14, Adjudication 10 ruled B)**: HIGH defects first (#2 A); MED
+  (M2 timeouts inert, M8 DM lossy channel + lookup/acquire selection mismatch, M9 wall pump
+  duplicate/reorder + outbox sheds control frames, M12 panic-wall callback direction) into the
+  v2 ops wave with test scenarios; cheap fold-ins to the defect volume (M11 pdeathsig one-liner,
+  M13 one-per-rung prose, stale counts); M12 rated LOW + the single-direction asymmetry to be
+  documented as deliberate (dl trusted tier, abort is not UB).

@@ -39,9 +39,15 @@ never the message shape** — shape divergence is what would make 01's switchabi
 - Buffers above a threshold travel as **fd / shared-memory handles** passed via the transport
   abstraction, not byte-copy through the control channel (the stage-2 SHM decision sheet in
   `docs/reference/00-overview.md` §2 attaches here).
-- Every call carries the registration id + method id; streams/callbacks are modeled as
-  registered service references (consumer side) rather than raw function pointers, keeping
-  cross-boundary calls symmetric.
+- Every call carries the registration id + method id **at the registry/embed door** (D113/D114
+  by-id addressing); streams/callbacks are modeled as registered service references (consumer
+  side) rather than raw function pointers, keeping cross-boundary calls symmetric.
+  **Cross-wall caveat (D121 panel M10)**: the exe wire CALL frame carries seq+method+bytes, NOT a
+  service/registration id (`proc_wire.rs:43-47`); the runner dispatches to the top-ranked service,
+  so multi-service exe children converge on one author channel — by-id addressing stops at the
+  registry, it does not cross the wall. Adding service-id to CALL is a frozen-wire hearing
+  (D83/D87), gated on a real multi-service exe-child by-id consumer; a new wire kind + HELLO caps
+  negotiation is the preferred tail-add shape over payload redefinition.
 - **Synchronous boundary, explicit asynchronous** (D6): contract methods either return
   `Result<T>` directly (short work) or a **job token** (long work, 02 §4). No language-level
   `async`/`await` crosses the boundary — a C ABI has no runtime to await on. Per-language

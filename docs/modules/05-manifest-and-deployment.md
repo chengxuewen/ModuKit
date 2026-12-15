@@ -135,7 +135,7 @@ Verification ladder, each rung owned by a trigger, not by taste:
 | Rung | Defends against | Arrives |
 |---|---|---|
 | content-hash + ledger cross-check | corruption, drift | **year 1** (tens of lines on the resolve path) |
-| signature chain | malice | trigger: first untrusted-tier bundle (joins D1/D7 trust axis) |
+| signature chain | malice | trigger: first untrusted-tier bundle (joins D1/D7 trust axis; D121: the trigger must name the install-probe fix + capability hard-check + trust veto + quotas as ONE piece, not signing alone) |
 | repository/OTA semantics | fleet logistics | trigger: production OTA need — split then: platform updater (A/B, swupdi class — general knowledge) vs `modukit-cli` packaging |
 
 **The manifest is the trust root, stated plainly.** `modukit.toml` carries the
@@ -154,6 +154,11 @@ consequences follow directly and are not defects to engineer around:
 - `id`/`version` are the exception: D7's install-time cross-check
   (`bundle.rs` `cross_check`) dlopens the artifact and compares the descriptor,
   so tampering with those two fields is caught regardless of the checklist;
+  **D121 panel H2 caveat**: this probe dlopens IN the installer process and runs ELF
+  initializers/C++ static constructors regardless of the bundle's declared placement (forces Dl
+  kind, `bundle.rs:358-365`; RTLD_NODELETE keeps code resident) — it defeats exe isolation at the
+  install door. Fix shape (hearing, before first untrusted bundle): probe in a disposable child,
+  or read the descriptor without dlopen; the same fix addresses the macOS dyld static-init hazard;
 - therefore, **until the signature rung lands, a bundle's safety equals the
   trustworthiness of its distribution channel** — say so, rather than implying
   protection that does not exist.

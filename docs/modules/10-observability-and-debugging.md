@@ -92,6 +92,13 @@ is visible, never silent). Visibility is trust-tier filtered like all events (§
 OTLP export, when a real fleet/collector need arrives (P2), becomes a sink-subscriber of
 this ring: the OpenTelemetry world consumes B; B never depends on it.
 
+**Ops sequencing cross-ref (D120, 2026-12-14)**: ruling A lands the single-host ops faces
+first (D32 watch/graph/live-topology, D44 ctl/CLI, D16 recorder/Foxglove, DAP) — drawn but
+mostly unlanded (state-gap §4.7). Cross-node OTLP/Prometheus stays P2 sink-gated on a real
+fleet/collector need (the trigger above stands); distributed trace-context is absent and waits
+for a real consumer. The kernel constitution (never depends on OTel, zero bespoke protocol)
+holds in all cases.
+
 ## 6. Two ledgers, one analyzer (D18)
 
 The kernel keeps one live ledger: `(caller bundle, service, method) -> {count, last-use}`,
@@ -117,8 +124,9 @@ The analyzer is a §1-class consumer (CLI `graph` exporting dot/mermaid/json, or
 `declared` = the manifest ledger (design view, drawable without running);
 `observed` = the edge ledger (live reality); `diff` = the two ledgers' delta
 (orphans, undeclared use, dead declarations) - **the default view**, the daily
-rot detector. Year 1 ships a minimal analyzer bin (dot export over the existing
-Snapshot/ledger, tens of lines); the full `modukit graph` subcommand rides the
+rot detector. Year 1 DRAWS a minimal analyzer bin (dot export over the existing
+Snapshot/ledger, tens of lines) — not yet landed (D121 panel: no graph/analyzer bin exists in
+crates, CLI has no `graph`); the full `modukit graph` subcommand rides the
 Stage-2 CLI wagon (D23 wheel). `--diff` as a CI gate is a configuration, not a
 mechanism (D18 already left the stance).
 

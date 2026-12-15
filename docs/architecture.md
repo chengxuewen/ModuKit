@@ -16,6 +16,12 @@ ModuKit is a modular bundle host framework: in-process and multi-process bundle 
 type-safe service registry, one C ABI as the sole cross-language exit, and optionally a
 multi-process UI composition / zero-copy / WebRTC extension stack (whitepaper §1).
 
+Beyond bundle loading, the kernel owns service governance (registry C+, lifecycle, control
+panel D44), orchestration (boot DAG, failover D47), observability (ring D19, edge ledger D18,
+counters D21), and a deterministic clock (D20) — a single-host service-governance runtime
+(D120). Cross-machine service reach rides the Stage-5 carrier; fleet orchestration stays
+external (`modules/01:110`).
+
 The beachhead that shapes the first years is a family of projects starting with
 an in-vehicle / large-screen HMI (Linux-primary, desktop-style form factor; UI modules,
 business logic and device access all intended to be bundles), later tool-class products and a
@@ -118,6 +124,19 @@ promises, no functional-safety certification surface; watchdog/ASIL integration 
 layer neighbor, not a kernel feature. Deep dive:
 [modules/03-lifecycle-state-machine.md](modules/03-lifecycle-state-machine.md). (D3)
 
+**Determinism scope (D120)**: two layers. Logical replay determinism (step clock D20 HAVE,
+recorder D16 drawn) + bounded outbox (D108/D110 HAVE) live on the bus — soft-RT. Zero-copy
+predictable latency on the bus is DRAWN not have: the bus byte-copies today (core has no
+modukit-transport dependency; iceoryx2 D76 vendor-shm lives in the transport crate, not on the
+bus production path). Hard-RT bounded latency/ordering belongs to a
+system-layer real-time plane OUTSIDE the bundle bus (VSOA pattern: SylixOS hard-RT under the
+soft bus); `dl` native code cannot be preempted (`modules/03:103`), so hard-RT cannot ride the
+bundle bus. Clock sync (PTP/gPTP/EtherCAT DC/PROFINET PTCP/TSN) is system-layer per the D20
+re-review trigger (interface to platform time-sync, stays outside kernel). The system-layer
+boundary hearing is authorized but NOT held; D3 "no hard RT" stands until it (D83
+break-by-hearing). Cross-machine service reach rides the Stage-5 carrier; fleet orchestration
+stays external (`modules/01:110`).
+
 ## 7. Trust tiers -> placement mapping
 
 Replaces the whitepaper §6.4 prose (delta §9):
@@ -129,6 +148,17 @@ Replaces the whitepaper §6.4 prose (delta §9):
 | Untrusted third-party | vendors, marketplace | `exe` minimum, `wasm` default | sandbox, resource caps, switchability preconditions enforced by the host, not advised |
 
 Host policy may force a *more* isolated placement, never a less isolated one.
+
+**Enforcement status (D121 panel)**: the tier→placement mapping is doctrine, not yet enforced
+code. No trust field in the manifest, no exe→dl veto, no capability hard-check, no resource
+caps/wasm/seccomp — an exe child runs with the host user's full rights (the wall bounds blast
+radius, not authority). Two holes are open on ALREADY-SHIPPED surfaces and must not wait for the
+untrusted trigger: the install-time dlopen probe runs native code in the installer regardless of
+declared placement (H2, `bundle.rs:358-365`), and `org.modukit.*` reserved namespace has no
+registration guard, so shipped py/js script bundles can impersonate platform services (H3,
+`registry.rs:162-199`). The full enforcement bundle (signing + capability hard-check + trust veto +
+quotas + install-probe fix) lands as ONE piece before the first untrusted bundle; the trigger
+wording must name the install probe explicitly, not signing alone.
 
 ## 8. Workspace and crate plan
 
@@ -326,6 +356,8 @@ them. Re-review trigger recorded in D5.
 | D117 | agent-governance port, round two | 2026-12-14 (benchmark port of `.refinfo/OpenDIADS`, no scope cut): six role cards each carrying one acceptance command (`.agents/agents/`), three orchestration-intent maps (`.agents/teams/`), three shell docs (`.agents/shell/`), and five gates with planted-defect self-tests - `agent-lint.py`, `check-ruling-evidence.sh` (floor D117), `check-doc-recon.sh`, `check-entry.sh`, `check-license.sh`; round one's "role tree has no substrate" discard superseded; donor batch/quota, digest, commit-shape and dependency gates stay unported (already owned or inapplicable) |
 | D118 | docs/ keeps living docs, rounds move to docs/plans | 2026-12-14 (maintainer directive, shape from `.refinfo/ms_rtc/docs`): `docs/` root carries living documents only; every round of record is `docs/plans/<slug>/PLAN.md` with its `HEARING.md` beside it, delivered rounds move to `docs/plans/_archive/` by `git mv` (never deleted), `docs/plans/README.md` is the status table and the old-flat-path map, and a dated analysis lands in `docs/reference/` as an audit row |
 | D119 | port ledger gate + deny dependency | 2026-12-14 (repo-audit F2/F3): `scripts/check-provenance.py` binds `docs/reference/visiaengine.md` to the tree three ways (destinations exist, donor sides resolve under the clone, VisiaEngine-sourced skills are registered); `cargo-deny` becomes a declared tools-feature dependency so the deny leg runs instead of skipping on a stale offline rationale |
+| D120 | architecture scope clarified | 2026-12-14 (four adjudications A/C/A/A, user-adjudicated one by one): ModuKit is a single-host service-governance runtime (orchestration/governance/ops/tracing/deterministic clock), not merely a bundle loader; orchestration intra-host tail-add + Stage-5 carrier reach, fleet external; determinism two-layer (soft-RT bus replay/zero-copy + system-layer hard-RT plane outside bus, VSOA pattern), system-layer boundary hearing authorized NOT held, D3 stands; ops faces first, cross-node sink P2 gated; see §6/§12 + modules/01/03/06/10 |
+| D121 | expert-panel correctness pass + trigger discipline | 2026-12-14 (five-role isolated panel, eight adjudications user-adjudicated one by one): bones correct and honestly gated, but identity outruns the shipped surface + real defects (H1 v4 dead door, H2 install probe defeats exe isolation, H3 reserved namespace unenforced, H4 crash presence lie, H5 bus rung asymmetry, H6 Windows no-compile) + doc-truth holes; defects-first (TDD), hearings gated on triggers (H2 first-untrusted / CALL by-id consumer / hard-RT industrial creditor / Windows PAL creditor / K2 beachhead UI demand); D120 stands truth-corrected; see §7/§12 + D121 open items |
 
 _(Index note: D53 carries no ruling - reserved during the 2026-10-12 doc-audit F1 discussion, tombstoned in the ledger; see `.agents/memorys/decisions.md`.)_
 
@@ -365,6 +397,21 @@ per D11, only backend/vendor selection remains open).
 8. **Parent-to-child bus push (D108/D110)** — COMPLETE 2026-11-03. The general
    publish hook, bounded wall outbox, and HOST PUSH proof are accepted; the authority
    remains `docs/plans/_archive/wave-3-parent-push/PLAN.md` and `docs/modules/06-topics-and-bus.md` §8.
+9. **Scope sequencing (D120, 2026-12-14)** — ops faces (D32 watch/graph/live-topology,
+   D44 ctl/CLI, D16 recorder/Foxglove, DAP) + D8 update verb land first; the system-layer
+   hard-RT boundary hearing (D120 ruling 2) runs as independent deliberation; Stage-5 carrier
+   opens on a real cross-machine creditor + D84 80; trigger-gated items (D47/D40/D34/D20-PTP)
+   open on real need. Cross-node OTLP/Prometheus stays P2 sink-gated; distributed trace-context
+   absent, waits for a real consumer.
+10. **Panel correctness pass (D121, 2026-12-14)** — defects on shipped surfaces FIRST (TDD,
+    failing fixture first): H1 v4 dead door (`executor.rs` validate has no v4 arm) → H4 crash
+    proxy teardown → H5 bus rung selector → H3 namespace prefix guard; H2 install probe into the
+    first-untrusted hearing. Then ops faces + D8 update per item 9 (need a plan-of-record + DoD).
+    Hearings gated on real creditors: CALL service-id (frozen wire, multi-service exe-child by-id
+    consumer), system-layer hard-RT boundary (industrial motion-control), Windows PAL (Windows
+    creditor), UI K2 (concrete beachhead UI demand — the trigger must be fireable, the HMI
+    beachhead is its own creditor). Bridge (Foxglove-ws D61) after ops, as the interop doctrine's
+    first execution proof.
 
 ## 13. Module documentation index
 

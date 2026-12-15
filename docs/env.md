@@ -83,6 +83,14 @@ both `modukit_core.lib`; the package installs the static one as
 `modukit_core_static.lib`, so `ModuKit::core` (static) and `ModuKit::embed`
 (DLL + import lib) never collide.
 
+**Native Windows kernel status (D121 panel H6)**: the packaging/build face is Windows-ready
+(win-64 pixi, bootstrap.bat, the naming above), but modukit-core/-runtime/-transport are
+Unix-hardwired (zero cfg(windows); UnixStream::pair / SCM_RIGHTS / memfd) and do NOT compile on
+native Windows yet — a PAL project is required (socketpair→named-pipe/AF_UNIX shim,
+fdpass→HANDLE duplication, memfd→CreateFileMapping, event_fd→IOCP), gated on a Windows creditor.
+Demo legs run under WSL. macOS is not a pixi platform; the dl-tier dyld static-init hazard is
+recorded unfixed by ruling.
+
 ## Tasks
 
 | Task | What it does |

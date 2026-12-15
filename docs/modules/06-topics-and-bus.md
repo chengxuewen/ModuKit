@@ -90,6 +90,14 @@ the first real topic-storm incident.
 Also deliberately not: DDS worldviews; per-publisher sequencing guarantees; persistent/durable queues; topics for
 RPC; QoS vocabulary borrowed from any vendor (the kernel owns the list, bridges translate).
 
+**Determinism cross-ref (D120, 2026-12-14)**: ruling C clarifies the bus carries logical
+replay determinism (clock HAVE, recorder drawn) + bounded outbox (HAVE), soft-RT;
+zero-copy-on-bus is DRAWN (bus byte-copies today; iceoryx2 vendor-shm in the transport crate,
+not on the bus production path).
+The "deliberately not" list above stands — hard-RT sequencing/deadline guarantees belong to a
+system-layer real-time plane outside the bus, not to the bus QoS vocabulary. Cross-node
+observability is sink topology (modules/07 §5), not a bus feature.
+
 ## 7. As built (2026-10-19, S2 shipped)
 
 > SUPERSEDED (2026-11-03): this 2026-10-19 snapshot predates the v2 bus/clock

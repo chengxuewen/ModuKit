@@ -94,6 +94,14 @@ External safety monitors that want "HMI alive" heartbeats read the same event st
 boot-time deadlines — those belong to system layers (D3 rationale; if a hard boot-deadline
 requirement ever lands on ModuKit, that is a D3 re-review trigger, not a kernel feature).
 
+**Determinism cross-ref (D120, 2026-12-14)**: ruling C draws the two-layer split — logical
+replay determinism (D20 step clock + D16 recorder) on the bus is soft-RT and have/drawn;
+hard-RT bounded latency/ordering belongs to a system-layer real-time plane OUTSIDE the bundle
+bus (VSOA pattern: SylixOS hard-RT under the soft bus). The D3 re-review trigger above anchors
+the authorized-but-NOT-held system-layer boundary hearing; D3 "no hard RT" stands until it.
+`dl` native code cannot be preempted (§5 below), so hard-RT cannot ride the bundle bus. Clock
+sync (PTP/gPTP/EtherCAT DC/PROFINET PTCP/TSN) is system-layer per the D20 trigger.
+
 ## 5. Blocking and timeouts (the honest asymmetry, D6)
 
 Contract calls are synchronous at the boundary (04 §2), so a bundle may block inside a call:
