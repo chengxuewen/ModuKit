@@ -40,8 +40,8 @@ extern "C" {
 #endif
 
 /* Host-side ABI major; mirrors `abi::ABI_VERSION` (u32 = 1, 04 §3: one
- * integer compare is the whole negotiation). The guard requires the
- * descriptor's abi_version to EQUAL this exactly - no range, no
+ * integer compare is the whole negotiation). Each published major (the v1
+ * constant here plus V2/V3/V4 below) is matched exactly - no range, no
  * "newer accepted". */
 #define MODUKIT_ABI_VERSION 1u
 
@@ -122,7 +122,8 @@ typedef struct modukit_host_abi_v1 {
  *   1. the entry symbol resolves and init() returns non-NULL
  *      (missing symbol or NULL descriptor -> refused at RESOLVING,
  *       never a partial start);
- *   2. abi_version == MODUKIT_ABI_VERSION exactly (else ABI_MISMATCH);
+ *   2. abi_version is one of the published host majors 1..=4, exact match
+ *      only - no range, no newer accepted (else ABI_MISMATCH);
  *   3. size >= the host's compiled sizeof(modukit_bundle_abi_v1)
  *      (else DESCRIPTOR_TOO_SMALL; a larger size is legal only as a
  *       D83 tail-add extension);
@@ -131,7 +132,7 @@ typedef struct modukit_host_abi_v1 {
  * static bytes inside the bundle's own image, valid while the library
  * stays mapped; the host copies what it reads during the guards. */
 typedef struct modukit_bundle_abi_v1 {
-    /* abi::BundleAbiV1.abi_version - set to MODUKIT_ABI_VERSION (guard 2). */
+    /* abi::BundleAbiV1.abi_version - the declared major 1..=4 (guard 2). */
     uint32_t abi_version;
     /* abi::BundleAbiV1.size - the bundle's compiled
      * sizeof(modukit_bundle_abi_v1); set exactly that (guard 3). */
@@ -235,8 +236,9 @@ typedef struct modukit_host_abi_v2 {
  * answers negated SCHEMA_INVALID and schedules nothing; there is NO
  * cancel verb (D99 §3) - the kernel releases a bundle's tokens at
  * stop/uninstall by its own authority law, and a fired job rings on the
- * per-bundle bus topic `org.modukit.timer.<bundle-id>` (payload token
- * u64 LE ++ label UTF-8, Lossy(16) - read it with the mailbox verbs). */
+ * per-bundle bus topic `org.modukit.timer.<bundle-id>` (payload
+ * gen u64 LE ++ token u64 LE ++ label UTF-8, LOSSY_RING 64 - read it with
+ * the mailbox verbs). */
 typedef int32_t (*modukit_timer_schedule_fn_t)(void *user, uint64_t deadline_ns,
                                                const char *job_label,
                                                uint64_t *out_token);

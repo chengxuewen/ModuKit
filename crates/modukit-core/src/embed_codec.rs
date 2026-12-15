@@ -374,14 +374,15 @@ pub(crate) fn copy_out(bytes: &[u8], out: *mut u8, cap: usize, out_len: *mut usi
     n
 }
 
-/// The FFI panic wall: a Rust panic NEVER unwinds into C frames (there is
-/// no catch_unwind precedent elsewhere in the repo — this boundary is the
-/// first one with Rust code behind a C symbol — so the discipline lands
-/// The FFI panic wall: a Rust panic NEVER unwinds into C frames (there is
-/// no catch_unwind precedent elsewhere in the repo — this boundary is the
-/// first one with Rust code behind a C symbol — so the discipline lands
-/// here). A caught panic answers CONTRACT_VIOLATION (the honest
-/// "kernel refused" family for a kernel-side bug; see NEG_KERNEL_BUG).
+/// The FFI panic wall: a Rust panic NEVER unwinds into C frames. A caught
+/// panic answers CONTRACT_VIOLATION (the honest "kernel refused" family for
+/// a kernel-side bug; see NEG_KERNEL_BUG).
+///
+/// Directional scope (D121 M12, deliberate): only the embed direction is
+/// wrapped. Host-table callbacks into `dl` bundle code (`start`, `stop`,
+/// service calls) are unguarded - `dl` is the trusted tier, so a bundle
+/// panic may abort the host process by design; `exe` bundles are isolated
+/// in a child process.
 pub(crate) fn guard(f: impl FnOnce() -> i32) -> i32 {
     panic::catch_unwind(AssertUnwindSafe(f)).unwrap_or(NEG_KERNEL_BUG)
 }

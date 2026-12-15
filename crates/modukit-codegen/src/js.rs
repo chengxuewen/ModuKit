@@ -18,9 +18,9 @@
 //!   header lines, mirrors the enums as frozen objects, and the error table
 //!   with codes as data. No async, no sugar beyond names (D6).
 //!
-//! Both rungs ride the face since M2 (D102 §3): the 16 rung-0 verbs and the 8
-//! `modukit_sup_*` exe-rung verbs come from the same header sweep - the rung
-//! split is data computed from the header, never a hardcoded count.
+//! Both rungs ride the face since M2 (D102 §3): the 18 rung-0 verbs (today)
+//! and the 8 `modukit_sup_*` exe-rung verbs come from the same header sweep -
+//! the rung split is data computed from the header, never a hardcoded count.
 //!
 //! Integer crossing note: napi 2.16 implements no `u64`/`usize` conversion
 //! (ambiguous against JS numbers), so every 64-bit crossing rides `i64` both
@@ -37,9 +37,9 @@ use std::fmt::Write as _;
 use crate::embed::{CVerb, enum_class_name, parse_enums, parse_verbs};
 use crate::error::CodegenError;
 
-/// All 24 header verbs, both rungs (D102 §3 M2): the exe-rung `modukit_sup_*`
-/// verbs join the rung-0 verbs at the same emission site - the rung split is
-/// derived from the header, never a hardcoded list.
+/// All header verbs (26 today), both rungs (D102 §3 M2): the exe-rung
+/// `modukit_sup_*` verbs join the rung-0 verbs at the same emission site -
+/// the rung split is derived from the header, never a hardcoded list.
 fn embed_verbs(header_text: &str) -> Vec<CVerb> {
     parse_verbs(header_text)
 }

@@ -70,8 +70,8 @@ bash scripts/demo-wave2-clock.sh
 
 A v3 bundle schedules one absolute-deadline job (`timer_schedule`, D99);
 the kernel fires it on the clock's own authority law and rings the per-
-bundle topic `org.modukit.timer.<bundle-id>` (payload: token u64 LE ++
-label UTF-8, `Lossy(16)`). The schedule call is quoted from
+bundle topic `org.modukit.timer.<bundle-id>` (payload: `gen` u64 LE ++
+`token` u64 LE ++ `label` UTF-8, `LOSSY_RING` 64). The schedule call is quoted from
 `test-bundles/rs/timerv3/src/lib.rs:100-106`:
 
 ```rust

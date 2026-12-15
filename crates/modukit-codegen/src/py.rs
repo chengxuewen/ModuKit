@@ -8,7 +8,7 @@
 //! parallel-surface drift D63 forbids.
 //!
 //! Output: `modukit_embed.py` - the GENERATED ctypes floor over the full
-//! 25-verb face (16 rung-0 + 8 `modukit_sup_*` + S1 find_services, D100 R1):
+//! header verb face (26 verbs today: 18 rung-0 + 8 `modukit_sup_*`; D100 R1):
 //! - module-level class mirrors of the header's five C enums (values verbatim,
 //!   the `MODUKIT_` prefix drops inside the class scope, like the C++ enum
 //!   classes),

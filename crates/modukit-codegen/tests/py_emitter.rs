@@ -73,7 +73,7 @@ fn emitted_prototypes_equal_all_26_verbs() {
     );
     let sup_count = all.iter().filter(|n| n.starts_with("modukit_sup_")).count();
     assert_eq!(sup_count, 8, "sup verb count moved (8 at M2)");
-    // Rung-0 subset pin (the M1 assertion, kept): the 16 non-sup verbs.
+    // Rung-0 subset pin (the M1 assertion, kept): the 18 non-sup verbs.
     let rung0: Vec<&String> = all
         .iter()
         .filter(|n| !n.starts_with("modukit_sup_"))

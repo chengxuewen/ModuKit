@@ -4,10 +4,11 @@
 //! `scripts/check-embed-parity.sh`; the generated C++ wrapper
 //! (`modukit_embed.hpp`) forwards its methods to the free symbols below.
 //!
-//! DESIGN DECISIONS (settled here — the contract absorbed all sixteen
-//! verbs; no header amendment was needed):
+//! DESIGN DECISIONS (settled here — the contract absorbed the full header
+//! verb face, 26 verbs today across both rungs; no header amendment was
+//! needed):
 //!
-//! 1. ONE AMBIENT KERNEL PER PROCESS. The contract carries no handle
+//! 1. ONE AMBIENT KERNEL FOR THIS (DL) RUNG. The contract carries no handle
 //!    parameter and no create/destroy verbs (the wrapper's RAII note
 //!    points a D83 tail-add as where ownership would grow), so the face
 //!    binds ONE process-global kernel built by `Kernel::new()` — the
@@ -53,7 +54,8 @@
 //!    The old `modukit_host_embed_v1` bookkeeping struct was deleted by
 //!    D115 - a declared surface with no access verb teaches a capability
 //!    that does not exist. Embedding consumers call the free symbols; a
-//!    host owns the one ambient kernel per process (D115 ruling 4).
+//!    host owns one ambient kernel per rung (D115 ruling 4 as clarified:
+//!    the dl rung's kernel lives here, the exe rung's in `embed_sup.rs`).
 //! 7. SERVICE LOOKUP (D113, 2026-12-14): `service_call` addresses the
 //!    canonical id the caller named through the registry's by-id acquire
 //!    (`acquire_by_service_id`), so several native providers may be live at

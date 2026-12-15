@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Wave-2 JS volume M2 sup-rung gate (D102 plan §3-M2): regenerate the two
-# generated faces through the codegen door (they now carry all 24 verbs incl.
-# the 8 sup_*), build the kernel cdylib + the shadow runner + the napi addon,
+# generated faces through the codegen door (they now carry all 26 verbs = 18
+# rung-0 + 8 sup_*), build the kernel cdylib + the shadow runner + the napi addon,
 # then run the JS sup walk (examples/js/host_sup_demo.js, a one-for-one mirror
 # of examples/cpp/host_sup_demo.cc): sup_install -> dial -> READY walk, the
 # FIDELITY stanza over sup_service_call (the tri-language byte constant), then

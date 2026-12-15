@@ -16,10 +16,11 @@
 //!   refuses (documented in the emitted banner too),
 //! - one RAII `Kernel` handle class + one forwarding method per verb.
 //!
-//! `kernel_new`/`kernel_free` are NOT HostEmbedV1 verbs (there are exactly
-//! 16, and the parity gate pins that): the embedding kernel is ambient in
-//! the process, so the handle owns only the ABI handshake probe. If a D83
-//! tail-add introduces create/destroy verbs, the ctor/dtor grows there.
+//! `kernel_new`/`kernel_free` are NOT HostEmbedV1 verbs (the parity/emitter
+//! gates pin the header verb set: 26 today = 18 rung-0 + 8 `modukit_sup_*`):
+//! the embedding kernel is ambient per rung, so the handle owns only the ABI
+//! handshake probe. If a D83 tail-add introduces create/destroy verbs, the
+//! ctor/dtor grows there.
 
 use std::fmt::Write as _;
 

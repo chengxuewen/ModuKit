@@ -41,16 +41,17 @@ Citations (legend to keep rows short):
   (C++ service skeleton + `Dispatch` byte door, lane #3 face A).
 
 - `generated` Python embed floor = `crates/modukit-codegen/testdata/golden/modukit_embed.py`
-  (enum mirrors + one ctypes prototype per verb across both rungs - the 16
-  rung-0 verbs since M1 and the 8 `modukit_sup_*` verbs since M2; emitter
+  (enum mirrors + one ctypes prototype per verb across both rungs - 26 verbs
+  today, 18 rung-0 + 8 `modukit_sup_*`; the rung-0 demo walks 16 of the 18;
+  emitter
   `crates/modukit-codegen/src/py.rs`, D100 R2-A; proof chain:
   `examples/py/host_demo.py` + `scripts/demo-wave2-py.sh` (rung-0) and
   `examples/py/host_sup_demo.py` + `scripts/demo-wave2-py-sup.sh` (sup).
 - `generated` JS embed bridge + facade = `crates/modukit-codegen/testdata/golden/
   `modukit_embed_bridge.rs` + `modukit_embed.js` (one napi forwarder per verb across
   both rungs over the dlopened C door + the CommonJS facade with enum/error mirrors -
-  the 16 rung-0 verbs since M1 and the 8 `modukit_sup_*` exe-rung verbs since M2, the
-  python line's shape; emitter `crates/modukit-codegen/src/js.rs`, D102 R2-A; proof
+  26 verbs today, 18 rung-0 + 8 `modukit_sup_*`; the rung-0 demo walks 16 of the 18,
+  the python line's shape; emitter `crates/modukit-codegen/src/js.rs`, D102 R2-A; proof
   chain: `examples/js/pin_test.js` + `examples/js/host_demo.js` +
   `scripts/demo-wave2-js.sh` (rung-0) and `examples/js/host_sup_demo.js` +
   `scripts/demo-wave2-js-sup.sh` (sup)).
@@ -151,8 +152,9 @@ names (`HOST3_ABI_FIELDS` in `embed_abi.rs`);
 in the parity gate). Rust column: `abi.rs` table + `host_v3.rs` door
 trampolines over the kernel's `Clock` (`clock.rs`), with the due bell
 posted at the ONE due-funnel `wiring.rs::post_jobs` onto the per-bundle
-topic `org.modukit.timer.<bundle-id>` (token LE ++ label, `Lossy(16)`,
-late-join replay pinned) and the authority-law token release at
+topic `org.modukit.timer.<bundle-id>` (`gen` u64 LE ++ `token` u64 LE ++
+`label` UTF-8, `LOSSY_RING` 64, late-join replay pinned) and the
+authority-law token release at
 stop/uninstall (`kernel.rs`). The seven prefix rows repeat here because
 they are HostAbiV3's fields too - the C++ `generated` column rides the
 same v2 trampolines. C++ `generated` =

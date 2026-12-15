@@ -1234,6 +1234,14 @@
 - **Open**: the shadow runner's hard-coded `echo` self-check (D114 note)
   stays open; the v4 context gives a dl bundle no say over it.
   *(Closed by D116, 2026-12-14.)*
+- **Clarification (2026-12-15, D6/M13, append-only)**: ruling 4's "one
+  ambient kernel per process" is scoped **one ambient kernel per rung**.
+  The shipped embed face runs two ambient kernels by design - the dl rung
+  kernel in `embed.rs` and the exe rung Supervisor in `embed_sup.rs`
+  (`contracts/modukit_embed.h` block "TWO RUNGS, TWO AMBIENT KERNELS").
+  A second kernel inside a single rung (or per verb face) still reopens
+  the ruling; the original wording above and its `docs/modules/01`
+  citation stay as the historical ruling text.
 
 ## D116: The exe start door verifies the wire, not a method name (2026-12-14)
 

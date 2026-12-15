@@ -212,7 +212,7 @@ struct DlopenPlugin {
     _lib: Library,
     desc: *const BundleAbiV1,
     name: String,
-    /// The ABI major the descriptor declared at the handshake (1 or 2).
+    /// The ABI major the descriptor declared at the handshake (1..=4).
     abi_major: u32,
 }
 

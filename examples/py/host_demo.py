@@ -9,7 +9,8 @@ in libmodukit_core.so (the M0 cdylib). Fixture leg: the same real C++ bundle
 .so the cpp M1 demo drives (argv[2]).
 
 Word list, one line per verb, in one honest chain (a 16-verb rung-0 walk over 11
-scenes - the rung-0 face is 17 post-S1, exactly like the cpp demo):
+scenes - the rung-0 face is 18 today after S1 find_services and D115 event_fd,
+exactly like the cpp demo):
     embed_abi_version -> install -> resolve -> start -> state
     -> service_call (EchoRequest/EchoReply over the demo contract)
     -> bus_publish -> bus_subscribe -> bus_recv -> bus_unsubscribe

@@ -101,6 +101,13 @@ Trust tier (architecture.md §7) sets the floor:
 - untrusted third-party -> `exe` minimum, `wasm` default;
 - `dl` is permitted only for reviewed internal code.
 
+**Panic wall is one-directional (D121 M12, deliberate):** the embed FFI edge
+(`embed_codec::guard`) catches kernel panics so they never unwind into host
+C frames; host-table callbacks into `dl` bundle code (`start`, `stop`,
+service calls) are deliberately unguarded because `dl` is the trusted tier -
+a bundle panic may abort the host process, and `exe` placement isolates it
+in a child process instead of hiding the trust choice.
+
 Switch direction is policed: `dl -> exe` (more isolated) is free at deploy time;
 `exe -> dl` is vetoed by the host — reducing isolation is not a deployment decision, it is a
 security decision.

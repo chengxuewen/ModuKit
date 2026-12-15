@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Wave-2 Python volume M2 sup-rung gate (D100 plan §3-M2): regenerate the
-# generated ctypes floor through the codegen door (it now carries all 24
-# verbs incl. the 8 sup_*), build the M0 cdylib and the shadow runner, then
+# generated ctypes floor through the codegen door (it now carries all 26
+# verbs = 18 rung-0 + 8 sup_*), build the M0 cdylib and the shadow runner, then
 # run the Python sup walk (examples/py/host_sup_demo.py, a one-for-one
 # mirror of examples/cpp/host_sup_demo.cc): sup_install -> dial -> READY
 # walk, the FIDELITY stanza over sup_service_call, then the SIGKILL-orphan

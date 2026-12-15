@@ -51,7 +51,7 @@ fn all_verbs(header: &str) -> Vec<String> {
         .collect()
 }
 
-/// The rung-0 subset (the 16 non-sup verbs), kept as an independent assertion
+/// The rung-0 subset (the 18 non-sup verbs), kept as an independent assertion
 /// alongside the full-set pin: the exe rung must never drop or leak the rung-0
 /// set even after the M2 widening.
 fn rung0_verbs(header: &str) -> Vec<String> {
