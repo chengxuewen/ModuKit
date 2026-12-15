@@ -10,7 +10,9 @@
 > **Rev 2026-12-15**: a second four-role panel reviewed the PLAN itself; its
 > corrections are folded into `PLAN.md` v2 (record §7). A third four-role panel
 > reviewed the O sub-plan; ten rulings were drawn one by one and written back
-> into `PLAN.md` v4 + §11 (record §8).
+> into `PLAN.md` v4 + §11 (record §8). A fourth four-role panel re-reviewed the
+> plan; four rulings were drawn and written back into `PLAN.md` v5 + §11 second
+> pass (record §9).
 
 ## 1. Panel roster and verdict
 
@@ -182,3 +184,43 @@ the restart window and modules/03:57 wording fix.
 Preserved disagreement (unchanged): the attach strict-vs-loose reading remains a maintainer
 call (`PLAN.md` "O sequencing"). Evidence caliber: all findings in-repo first-hand; no
 online verification was run this round.
+
+## 9. Plan re-review and adjudication (2026-12-15)
+
+A second four-role isolated panel (R1 correctness/consistency, R2 evidence/devil's-advocate,
+R3 ABI/contract, R4 ops/executability) re-reviewed `PLAN.md` after the ten-ruling write-back.
+Verdicts: all four approve-with-corrections. They agreed the §10 spine is sound and the
+ruling transcription matches in every place; the failures were the write-back leaving stale
+text behind.
+
+Findings (all re-verified by the lead):
+
+- HIGH: §6 still carried ~45 lines of pre-adjudication O prose that contradicted §10 in
+  eight places (`watch` back in O1, CALL edges / `exe-origin-first` / `CountersTick`, no
+  O5a/mcap, `burst` clock, wrapper-hook recipe without its limit, restart window deferred,
+  deploy-list grammar). Fixed: §6 is now a pointer to §10.
+- HIGH: the STATUS header said v2 / only the first ten rulings (and missed §11/D122); fixed
+  to v5 naming both ten-ruling walks and the four-ruling re-review.
+- HIGH/MED: O1 had no invocation grammar / executor / fixture provenance; O7's
+  `modukit-bundle update` cannot drive a live kernel; §2/§8 promised export-gate pieces
+  from O4/O5 that §10 removed; §1's D2/D4 labels were mis-attached after the reorder and
+  cited D121 ruling 2 wrongly; §9 still said UNCOMMITTED.
+- MED/LOW: H-call creditor vs CALL-edge attribution path mismatch and unstated gate
+  bookkeeping (frame census 14, golden regen, Section E row); O5a missing fdset name,
+  manifest/stamp gate targets and the clock-domain field; O3 script-bundle fixture source;
+  restart-window parameter home; D122-vs-PLAN D8 wording; mcap headless tool unprovisioned;
+  private `proc_supervisor` path; `vendor_lock.rs` path/lines; hypothetical "old gate"
+  wording.
+
+Four design questions were walked one by one and ruled **A,A,A,A** (PLAN §11 second pass):
+
+1. O7 driver - an in-process fixture drives stop -> install -> start; `modukit-bundle
+   update` stays offline staging; the online trigger waits on O2.
+2. O1 grammar + executor - positional manifest paths; `modukit status <manifest>`,
+   `modukit graph [--view V] <manifest>...`; `Supervisor` (exe) only.
+3. Restart-window parameter - optional `[restart] window` manifest field (D83 tail-add,
+   ledger record when landed).
+4. H-call creditor split - H-call keeps the exe cross-wall by-id call plus gate
+   bookkeeping; new H-call-edge carries the CALL edge family (dl v4 context).
+
+Evidence caliber: all findings in-repo first-hand; no online verification this round.

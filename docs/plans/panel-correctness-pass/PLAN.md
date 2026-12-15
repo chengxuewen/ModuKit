@@ -1,13 +1,15 @@
 # Panel correctness pass - plan of record
 
-> STATUS: PLAN OF RECORD v2, 2026-12-15 (v1 2026-12-14 + the plan-review panel's
-> corrections, `HEARING.md` §7). **ARMED, NOT STARTED** (maintainer: plan
-> first, no work). The ten adjudications are in `HEARING.md` beside this file
-> (B,A,A,B,B,B,B,A,A,B; ledger D121). The doc-revision pre-work is DONE and
-> gate-green (D120 truth correction, D121, architecture §6/§7/§11/§12, modules
-> 01/03/04/05/06/10 prose, README/env Windows wording + lever names, features/AGENTS
-> counts, check-doc-refs blind-spot fix, D111 S4 rename). The CODE lanes below are
-> not started; no lane opens without the maintainer's go order.
+> STATUS: PLAN OF RECORD v5, 2026-12-15 (v1 2026-12-14; v2 folded the plan-review
+> panel, `HEARING.md` §7; v3-v4 folded the O sub-plan and its ten adjudications,
+> `HEARING.md` §8 + §11; v5 folds the second review of the plan and its four
+> rulings, `HEARING.md` §9). **ARMED, NOT STARTED** (maintainer: plan first, no
+> work). Two ten-ruling walks are recorded: the D121 review (B,A,A,B,B,B,B,A,A,B;
+> `HEARING.md` §3; ledger D121) and the O sub-plan review (A,A,B,A,A,A,A,A,A,A;
+> `PLAN.md` §11; `HEARING.md` §8), plus a four-ruling re-review (A,A,A,A;
+> `HEARING.md` §9). The doc-revision pre-work is DONE, gate-green and COMMITTED
+> (`fbeb963`/`ced7c7f`/`b141468`/`ac31f89`/`b4613ac`; D122 minted). The CODE lanes
+> below are not started; no lane opens without the maintainer's go order.
 
 ## 0. Why this plan
 
@@ -25,21 +27,22 @@ static-init hazard recorded unfixed) - all identity refusals or system-layer nei
 
 Four lanes. D (defects) first; O (ops wave) after D; B (bridge) after O; H (hearings)
 gated independently on named triggers. D moves no D87-frozen v1 layout (byte-identity
-holds); within D, D1/D3/D5 are defect repairs completing already-declared contracts, while
-D2 (register_service acceptance) and D4 (bus routing) are HEARING-AUTHORIZED SEMANTIC
-FIXES (D121 ruling 2), not pure tail-add - D83's own text calls a semantic change on an
-unchanged signature a breakage, which is why they carry a hearing. O needs its own
-plan-of-record + DoD refinement before execution: §10 carries it (adjudicated 2026-12-15,
-§11); O2 additionally needs its hearing first. H opens only when its creditor appears.
+holds); within D, D1 (v4 door), D2 (crash presence) and D5 (pdeathsig) are defect repairs
+completing already-declared contracts, while D3 (H5 bus rung routing) and D4 (H3
+namespace guard: register acceptance) are semantic changes on an unchanged signature
+(D83 calls that a breakage) - they are authorized as defects-first fixes by D121 ruling 2,
+not as pure tail-adds. O's plan-of-record + DoD live in §10 (adjudicated 2026-12-15, §11,
+and re-reviewed with four more rulings, HEARING §9); O2 additionally needs its hearing
+first. H opens only when its creditor appears.
 
 ## 2. Lanes
 
 | Lane | Content | Landing | Gate | Depends | Trigger |
 |---|---|---|---|---|---|
 | D defects | H1 v4 guard+fixture; H3 namespace guard; H4 crash proxy teardown; H5 bus rung selector; M11 pdeathsig; M13 prose + stale counts + M12 doc | core/runtime/transport + tests + emitter | failing-fixture-first observed; check.sh; parity (v4 door reachable); coverage 80 | none | maintainer go (#2 A) |
-| O ops wave (§10 sub-plan, adjudicated §11) | **O1 read-only monitors** (`modukit status` + `modukit graph --view declared|observed|diff` in `modukit-cli`; declared read from manifest files; zero kernel growth; `watch` bell-gated OUT); **O2 attach + control panel** (HEARING FIRST; DoD conditional; D17/D44 tension; 0 code for control); **O3 boot DAG** (manifest directory, `start_level` ordering, reverse shutdown; exe script bundles only); **O4 ledger/counters** (existing getters/fields only; CALL edges -> H under a creditor); **O5a header prerequisites** then **O5b recorder D16** (mcap after its D-entry + baseline amendment; headless file check in gate); **O6 replay** (pacing knob vs kernel clock domain; measurable DoD); **O7 D8 update verb** (stop -> RESOLVED -> install -> resolve -> start; modules/03:189 fix owed); **O8 MED fixes** (+ restart budget window, modules/03:57 fix; M8, M2, M9, M12-if-defined, QoS fold) | core/runtime/cli + demo legs | O1: two new legs in check.sh; O2: hearing + conditional gates; all: §10 per-sub-lane DoD | D (O1); D + hearing (O2); no O1->O3 wait | maintainer go |
+| O ops wave (§10 sub-plan, adjudicated §11) | **O1 read-only monitors** (`modukit status <manifest>` + `modukit graph [--view V] <manifest>...` in `modukit-cli`; declared read from manifest files; Supervisor exe only; zero kernel growth; `watch` bell-gated OUT); **O2 attach + control panel** (HEARING FIRST; DoD conditional; D17/D44 tension; 0 code for control); **O3 boot DAG** (manifest directory, `start_level` ordering, reverse shutdown; exe script bundles only); **O4 ledger/counters** (existing getters/fields only; CALL edges -> H-call-edge (§7)); **O5a header prerequisites** then **O5b recorder D16** (mcap after its D-entry + baseline amendment; headless file check in gate); **O6 replay** (pacing knob vs kernel clock domain; measurable DoD); **O7 D8 update verb** (stop -> RESOLVED -> install -> resolve -> start; in-process fixture drives; bundle CLI staging only; online trigger waits on O2; modules/03:189 fix owed); **O8 MED fixes** (+ restart budget window, modules/03:57 fix; M8, M2, M9, M12-if-defined, QoS fold) | core/runtime/cli + demo legs | O1: two new legs in check.sh; O2: hearing + conditional gates; all: §10 per-sub-lane DoD | D (O1); D + hearing (O2); no O1->O3 wait | maintainer go |
 | H hearings | H-untrusted (signing + capability hard-check + trust veto + quotas + H2 install-probe fix, ONE piece); H-call (CALL service-id, new wire kind + HELLO caps preferred); H-hardrt (system-layer boundary, OS substrate + latency/ordering budget + D20 PTP); H-windows (PAL project); H-ui (K2 compositor) | per-hearing | each held + recorded when its trigger fires | none | named creditors (§7) |
-| B bridge | one bridge end-to-end: Foxglove-ws (D61) cheapest, doubles as ops face; type-mapping + QoS translation; export/import gating (unlanded kernel work - the D61 "zero kernel changes" rationale assumed D26/D44 gates that do not exist yet) | a bridge bundle + demo leg | bridge demo leg in check.sh; interop doctrine proven | O4/O5 mapping + export-gate pieces (NOT the whole recorder: the D61 live bridge and the D16 recorder are SIBLING bus consumers - the bridge does not feed the recorder; B after O is risk ordering, not a data-flow dependency) | maintainer go after O |
+| B bridge | one bridge end-to-end: Foxglove-ws (D61) cheapest, doubles as ops face; type-mapping + QoS translation; export/import gating (unlanded kernel work - the D61 "zero kernel changes" rationale assumed D26/D44 gates that do not exist yet) | a bridge bundle + demo leg | bridge demo leg in check.sh; interop doctrine proven | O5b record model/mapping (NOT the whole recorder: the D61 live bridge and the D16 recorder are SIBLING bus consumers - the bridge does not feed the recorder; B after O is risk ordering, not a data-flow dependency); B's export gating rides the unlanded D26 seam (no export gate exists, §10 O5) | maintainer go after O |
 
 ## 3. Order
 
@@ -71,7 +74,10 @@ may run parallel to D/O execution (hearing is deliberation, not code).
   can attach to a RUNNING host and press ctl buttons through the landed gates, IF refused
   O2 closes with that D-entry; O3-O8 per §10. "Attach" means live control of an
   already-running process, not today's boot-and-read `--ops`; nothing in the repo supports
-  it today (see §10 O2).
+  it today (see §10 O2). Re-review rulings: O1 takes positional manifest paths and boots
+  the exe-only `Supervisor`; O7 is driven by an in-process fixture (CLI stages only; the
+  online trigger waits on O2); the restart window is an optional `[restart] window`
+  manifest field; the CALL edge family sits under a new H-call-edge hearing.
 - H: each hearing held when its trigger fires, recorded as a D-entry / HEARING.md.
 - B: one bridge runs end-to-end as a standing demo leg, proving the bridge-only
   interop doctrine (M14) before a real OEM creditor arrives.
@@ -157,67 +163,14 @@ may run parallel to D/O execution (hearing is deliberation, not code).
   document the single-direction panic wall as deliberate (dl trusted tier, abort is not UB;
   `embed_codec.rs:386` guards the embed direction, host-table callbacks are unguarded).
 
-## 6. Lane O detail (needs sub-plan + DoD before opening; split into O1-O8)
+## 6. Lane O detail - SUPERSEDED by §10
 
-O is the D120 ruling-4 "ops faces + update first" volume and absorbs the MED dispositions
-(ruling 10). It is the largest lane and is NOT executable as one unit - the plan-review
-panel found its DoD named mechanisms that do not exist. Sub-lanes:
-
-- O1 read-only monitors: `modukit status/watch/graph` (D32) over the shipped introspect
-  trio + ledger + counters (`wiring.rs`, `counters.rs`, `edge_ledger.rs`). Genuinely zero
-  kernel growth, zero privilege - the donor shape holds (Celix shell_tui is an ordinary
-  bundle on public APIs, `.refinfo/celix/bundles/shell/shell_tui`; VSOA vcl/vcx are ordinary
-  protocol clients - live fetch, unpinned). Opens right after D.
-- O2 attach + control panel: HEARING FIRST. No attach-to-a-running-host mechanism exists
-  (`host.rs:11` hosts exactly one manifest; `--ops` boots a FRESH kernel, runs one read-only
-  command, exits; `debug_reader.rs:4-6` "does not attach to a running host"; no listener
-  socket). An out-of-process tool cannot reach in-process services without a new host-side
-  admin surface - which sits in tension with D17 "no back doors" and D44 "no second control
-  channel". The D44 gates (D37 identity, D26 `org.modukit.control` - 0 code hits, D35 ring
-  audit of denied actions) are all unlanded. The hearing decides the attach surface ONCE -
-  it becomes the permanent admin channel for every future tool; deciding it under pressure
-  inside a mega-lane risks exactly the second control channel D44 forbids.
-- O3 boot DAG: multi-bundle host boot + deploy-level bundle list + reverse-order shutdown
-  (`modules/03` §7). `start_level` is parsed and consumed nowhere; the kernel doors exist
-  (`tests/two_bundle.rs` proves multi-bundle dependency-driven advance) - this is a HOST
-  rework, not "consume a field".
-- O4 ledger/counters/resources: edge-ledger CALL edges need caller identity across the ABI,
-  which the kernel cannot attribute for dl-origin calls today (`edge_ledger.rs:11-14`); ride
-  the D1 v4 per-bundle context (`host_v4.rs:316-319`), exe-origin-first (wire origin is
-  attributable). D21 latency fields/CountersTick, D22 ResourceTick fold here.
-- O5 recorder (D16): mcap writer; adoption health check owed (`modules/09:64-67`); opens in
-  Foxglove Studio per D17.
-- O6 replay: virtual publisher + dial under step/burst (`modules/09` §3) - at least as big
-  as the recorder; split so the mcap check and the dial authority stay honest.
-- O7 D8 update verb. O8 MED fixes.
-
-O8 MED fixture mechanisms (feasible WITHOUT a load framework - name the recipe per MED):
-- M8 DM lossy channel: `registry.rs:93` EVENT_QUEUE=64, `:113-116` try_send drops on Full
-  silently - emit 65+ events without draining, assert the missed DM transition (deterministic).
-  Selection mismatch: `lookup` picks first-in-id-order (`:295-302`) while `acquire` picks
-  top-ranked (`:213,234`) - two registrations of one id with different rankings is RED today.
-  The sub-plan names which sub-defect (channel drop vs snapshot-then-subscribe gap,
-  `dm.rs:53-65`) it fixes.
-- M2 timeouts: constants at `executor_proc.rs:48-63`, manifest `start_timeout` parsed and
-  inert - a script runner that sleeps before HELLO/START-ack (script-door infra exists, D107)
-  + a short manifest timeout.
-- M9 wall pump: the hook fires after the topics lock drops (`bus.rs:270-281`), so hook order
-  != publish order; `pump_topic`'s belt double-delivers under concurrent publishers. Use a
-  wrapper hook + barrier (`set_publish_hook` is pub, `bus.rs:288`) - forced interleaving, NOT
-  a stress loop (edit-safety #30 flake discipline). Control-frame shed: `Outbox.push` evicts
-  oldest regardless of kind (`bus_wire.rs:99-120`) - fill with data frames, assert a queued
-  STOP survives (deterministic unit test).
-- M12 callback wall: D6 already documents the LOW asymmetry; O8 lists it ONLY if a code
-  change is defined (host-table callback `catch_unwind`), else it is done by D6 - no double
-  bookkeeping.
-
-Remaining LOW dispositions: restart budget lifetime-cumulative (`proc_supervisor.rs:311-322`)
-- a systemd-style window (StartLimitIntervalSec, model knowledge) is a policy change, defer;
-bus QoS overwritten per publish (`bus.rs:208`) - cheap, fold into O8; dl uninstall from
-ACTIVE - `modules/03` §2 legalizes RESOLVED/FAILED/INSTALLED only, defer and name the
-ruling; ABBA lock order - the prior panel's finding carried NO file:line and the plan-review
-lens could not reproduce a cycle from `bus_wire.rs` - pin the lock pair before folding, or
-drop it (constraints.md #5 evidence standard).
+This section is kept only as a pointer: the O1-O8 sub-plan, its per-sub-lane landing, gate
+and DoD, and the ten rulings live in §10 and §11. The pre-adjudication prose that stood
+here was RETRACTED by the 2026-12-15 write-back (it named CALL edges in O4, the
+`exe-origin-first` order, `CountersTick`/`ResourceTick`, `watch` in O1, the `burst` clock,
+the wrapper-hook recipe without its limit, and deferred the restart window - all opposite
+to what §10 now says). Do not implement from this section; read §10.
 
 ## 7. Lane H triggers (named, gated - never pre-pulled; the MAINTAINER declares a trigger fired)
 
@@ -232,7 +185,18 @@ drop it (constraints.md #5 evidence standard).
   child-declared only - no parent->child caps channel exists, so a host->child new kind
   needs caps gating or an old child answers nothing but a typed timeout). The HEARING is
   the maintainer's governance choice for the addressing-semantics decision under D92
-  creditor discipline - not something D83 mechanically demands for a new kind.
+  creditor discipline - not something D83 mechanically demands for a new kind. Gate
+  bookkeeping the tail-add touches: `check-wire-parity.sh:78` pins the frame census at 14
+  (`-ne 14`); the wire goldens need regen; and the capability-ledger Section E `MSG_*` row
+  is pinned name AND value both directions (`check-capability-ledger.sh:117-155`).
+- H-call-edge: first real "who calls whom" observability consumer (the CALL edge family
+  moved out of O4 by §11 ruling 1; re-review ruling 4 split it off H-call). The
+  attributable path is the dl v4 context (`RuntimeContext.bundle`, `host_v4.rs:57`); the
+  wire MSG_CALL is host -> child only (`proc_wire.rs:44-45`), so this creditor is NOT the
+  exe cross-wall one. Adding the edge family touches frozen `modukit_event_kind`
+  (`contracts/modukit_embed.h:102-110`), a codec arm (`embed_codec.rs:130-137`) and golden
+  regen; the event enum is unchecked by `check-embed-parity.sh` today (the script checks
+  the host tables only).
 - H-hardrt: first industrial motion-control creditor. Defines the system-layer real-time
   plane boundary (OS substrate: PREEMPT_RT/linuxptp/TSN on Linux, or a certified-OS
   neighbor; latency/ordering budget; D20 PTP interface). Hard-RT never rides the bundle
@@ -249,7 +213,7 @@ drop it (constraints.md #5 evidence standard).
 
 ## 8. Lane B detail
 
-After O lands the shared mapping/export-gate pieces (O4/O5), build ONE bridge end-to-end -
+After O lands the recorder (O5b) and its record model, build ONE bridge end-to-end -
 Foxglove-ws (D61) is cheapest and doubles as an ops face. It proves the bridge-only interop
 doctrine (M14:
 zero bridges exist today, so the doctrine is a design claim, not a tested property),
@@ -267,9 +231,9 @@ in view).
   every today-claim verified 2026-12-15) and §11 records the ten one-by-one rulings
   (A,A,B,A,A,A,A,A,A,A). O2 still opens only after its attach/control hearing; O1 opens
   right after D.
-- The doc-revision pre-work is DONE and gate-green on this working tree, but UNCOMMITTED -
-  a fresh clone does not see it; commit the pre-work + this plan before handing D to a
-  fresh engineer.
+- The doc-revision pre-work is DONE, gate-green and COMMITTED (`fbeb963` / `ced7c7f` /
+  `b141468`); the O sub-plan, its ten rulings and the D122 ledger entry are committed too
+  (`37014e2` / `ac31f89` / `b4613ac`). The working tree is clean.
 - D120 stands (truth-corrected); D3 "no hard RT" unchanged; v1 frozen surfaces untouched.
   D2/D4 are hearing-authorized semantic fixes (D121 ruling 2), not tail-add.
 - Hearings H are gated on creditors; the system-layer hard-RT boundary hearing is
@@ -282,9 +246,14 @@ in view).
   (sibling consumers), MED fixture recipes named, H triggers carry a declarer, M13
   reconciled with D115 ruling 4 instead of rewriting it, count semantics (16/18/25/26)
   fixed per site, macOS out + Windows-after-ops carried in.
-- "Ten adjudications" = the eight D121 core rulings + rulings 9/10 (follow-ups);
-  D121/architecture prose says "eight rulings" for the core - both are correct, label
-  carefully.
+- "Ten adjudications" names TWO different walks: the D121 review (HEARING §3) = eight core
+  rulings + follow-ups 9/10, and the O sub-plan review (§11, A,A,B,...). Name the round
+  whenever the phrase is used. D121/architecture prose says "eight rulings" for the core -
+  both are correct.
+- Re-review (2026-12-15, four roles, HEARING §9; all four approve-with-corrections) found
+  the write-back had left §6 and the header/§9 stale; §6 is now a pointer to §10 and the
+  header is v5. Four design questions were walked (A,A,A,A; §11 second pass): O7's driver,
+  O1's argv grammar + executor, the restart window parameter, the H-call creditor split.
 - Format lesson PIT-53: adjudication presentations must be plain language.
 ## 10. O sub-plan (O1-O8: landing, gate, DoD) - written 2026-12-15, adjudicated 2026-12-15
 
@@ -292,9 +261,10 @@ This section REPLACES §4's PROVISIONAL O DoD line by line. Every "today" claim 
 verified against the tree on 2026-12-15; where the earlier prose named a mechanism the code
 does not have, the correction is stated in place (PIT-45: a plan whose mechanism is fiction
 is a defect, not a draft). A four-role review panel audited the first draft (HEARING §8);
-ten adjudications were walked one by one and drawn **A,A,B,A,A,A,A,A,A,A** (§11). O still
-does not open on this section alone - it needs the maintainer go order, and O2 needs its
-hearing first.
+ten adjudications were walked one by one and drawn **A,A,B,A,A,A,A,A,A,A** (§11). A second
+four-role review of the whole plan (HEARING §9) closed with four more rulings (A,A,A,A; §11
+"second pass") - all folded below. O still does not open on this section alone - it needs
+the maintainer go order, and O2 needs its hearing first.
 
 ### O0. Verified starting truth (do not re-derive)
 
@@ -336,22 +306,30 @@ hearing first.
 - **No export gate exists in code** (0 hits for export_gate/export-gated/export_allowed);
   D16's "default nothing" allowlist has no machinery today.
 
-### O1. Read-only monitors (`modukit status`, `modukit graph`) - adjudications 4, 5
+### O1. Read-only monitors (`modukit status`, `modukit graph`) - adjudications 4, 5; re-review 2
 
 - **Owner (adj 4-A)**: both commands live in `modukit-cli` as `modukit status` and
   `modukit graph` (the names D44/D32 already give them). `modukit-cli` depends on
-  `modukit-core` and `Supervisor` lives in core (`proc_supervisor.rs:26,107`), so the CLI
-  can boot a host itself; the ~60-line boot/one-shot flow is copied from `host.rs` with a
-  "same source as host.rs" comment. `modukit-runtime` has no `[lib]` and `run_ops` is a
-  bin-private fn (`host.rs:200`) - the CLI does not call it.
+  `modukit-core`; `Supervisor` is re-exported at the public path
+  `modukit_core::executor::Supervisor` (`executor.rs:27`; the module `proc_supervisor`
+  itself is private, `lib.rs:59`). The ~60-line boot/one-shot flow is copied from `host.rs`
+  with a "same source as host.rs" comment. `modukit-runtime` has no `[lib]` and `run_ops`
+  is a bin-private fn (`host.rs:200`) - the CLI does not call it.
+- **Invocation grammar (re-review 2-A)**: `modukit status <manifest.toml>` (ONE positional
+  manifest path); `modukit graph [--view declared|observed|diff] <manifest.toml>...` (one
+  or more positional paths; default view `diff`). `declared` reads the files without
+  booting (D32 "drawable without running"); `observed`/`diff` boot a `Supervisor` (exe
+  only) over the given manifests. dl bundles are NOT served by O1 (executor is exe only; a
+  dl branch can be added later). Fixtures: py/js script bundles (the `modukit new py/js`
+  scaffold path, `demo-cli.sh:145-165`); scaffolded manifests carry no requires/provides
+  (`scaffold.rs`), so the graph fixture writes its own manifests with requires/provides.
 - **Landing**: `status` = one-screen snapshot over the shipped trio/ledger/counters
   (state, services, topics with drop counters - NOT "jobs": the trio carries no jobs).
-  `graph --view declared|observed|diff`: declared = the manifest files (adj 5-A: the CLI
-  reads the manifest paths/directory it is given through the public
-  `Manifest::from_toml_str` - D32's own "drawable without running"); observed = the edge
-  ledger/registry; `diff` default. For a meaningful diff the CLI installs the given
-  manifests itself (kernel `install` takes one manifest at a time; `tests/two_bundle.rs`
-  proves the multi-install), so **O1 does NOT wait on O3**.
+  `graph --view declared|observed|diff`: declared = the manifest files read through the
+  public `Manifest::from_toml_str` (adj 5-A); observed = the edge ledger/registry; `diff`
+  default. For a meaningful diff the CLI installs the given manifests itself (kernel
+  `install` takes one manifest at a time; `tests/two_bundle.rs` proves the multi-install),
+  so **O1 does NOT wait on O3**.
 - **Shape constraint**: zero kernel growth, zero new ABI verb, zero new privilege, no new
   public item in any kernel crate. If a command needs what the trio cannot serve, that is a
   wrong command, not a missing back door (D17 constitution, verbatim).
@@ -417,10 +395,12 @@ hearing first.
   `edge_ledger.rs:27-37`), and adding one is a new event family + a tail-add to the frozen
   `modukit_event_kind` enum (`contracts/modukit_embed.h:102-110`) + a codec arm
   (`embed_codec.rs:130-137`) + golden regen - an order of magnitude bigger than "surface
-  fields", and `modukit_event_kind` / `modukit_runtime_context_v1` are gate-invisible today
-  (`check-embed-parity.sh:128-131`).
-- **CALL edges move to H** under a named creditor (the first real "who calls whom"
-  consumer; the schema is known then). Note for that day: MSG_CALL is host -> child only
+  fields", and the event enum is unchecked by `check-embed-parity.sh` today (the script
+  checks the host tables only; `:128-131` is the HostAbiV4 block with the hand-written C++
+  context note).
+- **CALL edges move to H-call-edge (§7)** under a named creditor (the first real "who
+  calls whom" consumer; the schema is known then). Note for that day: MSG_CALL is host ->
+  child only
   (`proc_wire.rs:44-45`, sole sender `proc_proxy.rs:92`), the exe runner builds no v4
   table (`modukit-runtime/src/main.rs` 0 hits), so the attributable path is the dl v4
   context `RuntimeContext.bundle` (`host_v4.rs:57`) - NOT "exe-origin-first".
@@ -439,23 +419,31 @@ its own gate. The three-part header D16 names has no source on a real host today
 - fdset: `Kernel::set_contract_ledger` (`kernel.rs:222`) has NO production caller
   (`host.rs` never calls it; only `tests/contract_ledger_fdset.rs:51` and
   `examples/rs/stage1_demo.rs:157` do) and `introspect.rs:281-289` says "Empty until the
-  seam is fed" - the host boot must feed it. Gate: a booted real host's
-  `LedgerDump::contract_ledger()` is non-empty and byte-equal to the contracts fdset.
+  seam is fed" - the host boot must feed it. Name the file: the seam test pins
+  `contracts/org.modukit.runtime.proto.fdset` (`contract_ledger_fdset.rs:32`). Gate: a
+  booted real host's `LedgerDump::contract_ledger()` is non-empty and byte-equal to it.
 - manifest snapshot: `Manifest` derives no `Serialize` (`manifest.rs:96-115`); the host
-  reads the TOML text at boot and drops it (`host.rs:104-127`) - keep the raw text or add
-  serialization. Gate: the recorded header carries the exact manifest.
-- host/ABI stamps: D36 `host_id` has 0 code hits - define the stamp (host id + ABI version).
+  reads the TOML text at boot (`host.rs:104-112`) and drops it - keep the raw text at boot
+  and expose it on the ledger dump (or add serialization). Gate: the recorded header
+  carries the exact manifest, byte-compared to the file.
+- host/ABI stamps: D36 gives the default host id (machine hostname); `host_id` has 0 code
+  hits - O5a names where it is read from, plus the ABI version.
+- clock domain in force (`real|sim|step`, `modules/09:55`): O6 relies on it being in the
+  header - O5a stores it too (today it is not recorded anywhere).
 
-O5a DoD: a real host boot exposes all three header parts non-empty and correct.
+O5a DoD: a real host boot exposes all four header parts (fdset, manifest, host/ABI stamps,
+clock domain) non-empty and correct.
 
 **O5b - recorder proper (adj 2-A)** - after O5a:
 
 - **Dependency (adj 2-A)**: mcap is the container D16 names and modules/09 puts first; it
   is NOT in the workspace and D78 said "no mcap dependency enters" until its re-activation
   trigger fires (real cross-process traffic + tooling demanding records - both true today).
-  Land the paperwork FIRST: a D-entry firing that trigger (minted 2026-12-15 as **D122**), the `APPROVED_CRATES_IO`
-  baseline amendment (`vendor_lock.rs:29-52`; any new crates.io package reds the workspace
-  test with "slipped"), a `deny.toml` license line, and an exact pin (D25). The own-TL
+  Land the paperwork FIRST: a D-entry firing that trigger (minted 2026-12-15 as **D122**),
+  the `APPROVED_CRATES_IO` baseline amendment
+  (`crates/modukit-transport/tests/vendor_lock.rs:29-49`; the "slipped" assertion is at
+  `:186-190` and reds the workspace test on any new crates.io package), a `deny.toml`
+  license line, and an exact pin (D25). The own-TL
   fallback container stays the fallback triggered by a failed adoption health check
   (`modules/09:64-72`) - never the first choice.
 - **Landing**: a bus subscriber producing mcap with the O5a header, records as delivered
@@ -463,10 +451,10 @@ O5a DoD: a real host boot exposes all three header parts non-empty and correct.
   gate exists** (O0): the recorder takes an explicit topic allowlist (default none - D16's
   "default nothing"); mirroring the D61 bridge export gates arrives with B.
 - **Gate**: `demo-ops-record` records a fixture session and asserts the O5a header parts,
-  the record count and the gap stats, and validates the file HEADLESSLY (the mcap
-  tooling's file-check command, verified at adoption) so the gate can fail. The Foxglove
-  Studio open is MANUAL evidence recorded in this round's ledger (HEARING §8), never a
-  gate.
+  the record count and the gap stats, and validates the file HEADLESSLY by parsing it back
+  with the mcap crate's own reader (the DoD reader - no separate CLI tool is assumed) so
+  the gate can fail. The Foxglove Studio open is MANUAL evidence recorded in this round's
+  ledger (HEARING §8), never a gate.
 - **DoD**: the file validates headlessly and round-trips through the mcap crate's own
   reader; Foxglove open recorded as manual evidence, or the fallback container adopted
   with a reason.
@@ -477,7 +465,8 @@ O5a DoD: a real host boot exposes all three header parts non-empty and correct.
   axes, not one: **pacing** is a replay-layer knob (`realtime` wall pacing | `burst`
   bus-max, feeds the contract suite | `step` one message at a time); the **kernel clock
   domain** is the shippable three (`Real|Sim|Step`, `clock.rs:53-61`) and the file header
-  records which was in force. No `burst` clock variant is added to the kernel.
+  records which was in force (the header field is O5a's, see O5a). No `burst` clock
+  variant is added to the kernel.
 - **Sizing note**: D16 and the plan-review panel both say this is at least as big as O5.
   Two gates so neither half can fake the other: (a) burst feeds the contract suite as
   fixtures; (b) realtime/step pacing under the dial.
@@ -488,7 +477,7 @@ O5a DoD: a real host boot exposes all three header parts non-empty and correct.
   explicitly NOT"). "Indistinguishable from live" is struck as a criterion - it was
   literally false (capture_ts survives, wall time does not).
 
-### O7. D8 update verb - adjudication 7 (A)
+### O7. D8 update verb - adjudication 7 (A); re-review 1 (A)
 
 - **Landing (adj 7-A)**: the legal stop-based path the state table actually has: stop ->
   RESOLVED -> install the new artifact (allowed over RESOLVED, `kernel.rs:326-331`) ->
@@ -499,14 +488,22 @@ O5a DoD: a real host boot exposes all three header parts non-empty and correct.
   "existing §2 edges" via `ACTIVE -> STOPPING -> ... -> STARTING`; there is NO
   `Stopping -> Starting` edge - the sentence is false against its own table. Correct it in
   the same landing.
-- **Entry point**: none exists today (`modukit-bundle` has pack/install/uninstall/verify;
-  no update). Add `modukit-bundle update <dir>` driving the stop -> install -> start steps.
-- **Gate**: a demo leg asserting, per update, exactly one Unregistered->Registered pair AND
-  that the loaded version actually changed (the old gate passed on a plain restart).
+- **Entry point (re-review 1-A)**: none exists today (`modukit-bundle` has
+  pack/install/uninstall/verify; no update). `modukit-bundle` is an OFFLINE tool over the
+  install tree and cannot touch a running host. Split: (a) `modukit-bundle update <dir>`
+  stages the new artifact for the NEXT host boot (the dl path); (b) the in-kernel sequence
+  stop -> RESOLVED -> install -> resolve -> start is exercised by an IN-PROCESS fixture
+  (a Rust test/harness over `Supervisor`/`Kernel`), which is the gate. The online trigger
+  for a running host waits on O2's admin channel (its hearing decides it); O7 does not
+  create a second control channel (D44).
+- **Gate**: an in-process fixture asserting, per update, exactly one
+  Unregistered->Registered pair AND that the loaded version actually changed (a gate
+  asserting only the pair would pass on a plain restart); the CLI staging path covered by
+  a test too.
 - **DoD**: pair + version-change assertions stand for dl and exe; no new lifecycle state
   and no new edge exists.
 
-### O8. MED fixes (fixture recipes from §6, now scheduled) - adjudication 10 (A)
+### O8. MED fixes (fixture recipes, now scheduled) - adjudication 10 (A); re-review 3 (A)
 
 Each MED becomes one failing test first, then the fix.
 
@@ -520,11 +517,14 @@ Each MED becomes one failing test first, then the fix.
   STOP-survives-a-full-queue assertion.
 - **M12**: only if a code change is defined; otherwise D6's documentation closes it.
 - **Bus QoS overwritten per publish** (`bus.rs:208`): cheap, folds here.
-- **Scheduled now (adj 10-A)**: restart budget becomes a time-window reset (systemd-style
-  window, not lifetime-cumulative; attempts never reset today,
-  `proc_supervisor.rs:313,322`); and fix the self-contradicting `modules/03:57` row ("any"
-  from-column vs "from RESOLVED/FAILED/INSTALLED direct" - the code allows any ->
-  UNINSTALLED, `lifecycle.rs:62-64`, `kernel.rs:688-696`).
+- **Scheduled now (adj 10-A)**: restart budget becomes a time-window reset (attempts older
+  than the window stop counting; attempts never reset today,
+  `proc_supervisor.rs:313,322`). The window is an optional `[restart] window = "..."`
+  field in the manifest grammar (re-review 3-A; a D83 tail-add needing a ledger record
+  when landed; `RawRestart` `manifest.rs:258-290`; default value named there). Also fix
+  the self-contradicting `modules/03:57` row ("any" from-column vs "from
+  RESOLVED/FAILED/INSTALLED direct" - the code allows any -> UNINSTALLED,
+  `lifecycle.rs:62-64`, `kernel.rs:688-696`).
 - **Still deferred (only this one)**: ABBA lock order (unreproduced - pin the lock pair or
   drop it, constraints.md #5).
 - **DoD**: each scheduled fix has a test that was RED before it; the one deferred item
@@ -559,11 +559,32 @@ all 14 findings re-verified against the tree by the lead).
 | 9 | O2 positioning | **A** | DoD conditional on the hearing; §4 clause made conditional |
 | 10 | O8 deferred items | **A** | restart budget time-window reset + modules/03:57 wording fix scheduled; ABBA stays deferred |
 
+### Second pass - re-review adjudications (2026-12-15, A,A,A,A)
+
+Review: `HEARING.md` §9 (second four-role review; all four verdicts
+approve-with-corrections). Four design questions were walked one by one:
+
+| # | Topic | Ruling | Consequence |
+|---|---|---|---|
+| 1 | O7 driver | **A** | in-process fixture drives stop -> install -> start; `modukit-bundle update` stages only; online trigger waits on O2 |
+| 2 | O1 grammar + executor | **A** | `modukit status <manifest>`, `modukit graph [--view V] <manifest>...`; Supervisor (exe) only |
+| 3 | restart window parameter | **A** | optional `[restart] window` manifest field (D83 tail-add, ledger record when landed) |
+| 4 | H-call creditor split | **A** | H-call keeps the exe cross-wall by-id call (+ gate bookkeeping); new H-call-edge carries the CALL edge family (dl v4 context) |
+
 No item was skipped or deferred by the maintainer. The one open call (attach strict vs
-loose) is recorded in "O sequencing" above - it is not one of the ten.
+loose) is recorded in "O sequencing" above - it is not one of the rulings.
 
 ## 12. Change log
 
+- 2026-12-15 v5: second four-role review (HEARING §9) folded + four rulings (A,A,A,A;
+  §11 second pass): O7 driven by an in-process fixture (CLI stages only; online trigger
+  waits on O2), O1 argv grammar fixed (positional manifest paths, Supervisor exe only),
+  restart window is an optional `[restart] window` manifest field, H-call split
+  (H-call-edge for the CALL edge family + gate bookkeeping on H-call). Text fixes: §6
+  replaced by a pointer to §10 (pre-adjudication prose retracted), header v5 + both
+  ten-ruling walks named, §1 D2/D4 labels and provenance corrected, §9 UNCOMMITTED fixed,
+  §2/§8 export-gate dependency corrected, O5a names fdset + clock-domain field + stamp
+  source, vendor_lock path/lines, Supervisor public path, hypothetical-gate wording.
 - 2026-12-15 v4: four-role review of §10 (HEARING §8) and ten one-by-one adjudications
   written back (A,A,B,A,A,A,A,A,A,A; §11): O4 shrinks (CALL edges to H), O5 splits
   O5a header prerequisites before O5b with the mcap paperwork first, O1 lives in
