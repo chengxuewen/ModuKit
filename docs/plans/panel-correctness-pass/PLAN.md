@@ -1,15 +1,16 @@
 # Panel correctness pass - plan of record
 
-> STATUS: PLAN OF RECORD v5, 2026-12-15 (v1 2026-12-14; v2 folded the plan-review
+> STATUS: PLAN OF RECORD v6, 2026-12-15 (v1 2026-12-14; v2 folded the plan-review
 > panel, `HEARING.md` §7; v3-v4 folded the O sub-plan and its ten adjudications,
-> `HEARING.md` §8 + §11; v5 folds the second review of the plan and its four
-> rulings, `HEARING.md` §9). **ARMED, NOT STARTED** (maintainer: plan first, no
-> work). Two ten-ruling walks are recorded: the D121 review (B,A,A,B,B,B,B,A,A,B;
-> `HEARING.md` §3; ledger D121) and the O sub-plan review (A,A,B,A,A,A,A,A,A,A;
-> `PLAN.md` §11; `HEARING.md` §8), plus a four-ruling re-review (A,A,A,A;
-> `HEARING.md` §9). The doc-revision pre-work is DONE, gate-green and COMMITTED
-> (`fbeb963`/`ced7c7f`/`b141468`/`ac31f89`/`b4613ac`; D122 minted). The CODE lanes
-> below are not started; no lane opens without the maintainer's go order.
+> `HEARING.md` §8 + §11; v5 folded the second review of the plan and its four
+> rulings, `HEARING.md` §9; v6 records the attach-reading ruling B, `HEARING.md`
+> §10). **IN EXECUTION** (maintainer go order given; D lane and O1 landed; O2
+> closed by ruling B; next O3). Two ten-ruling walks are recorded: the D121 review
+> (B,A,A,B,B,B,B,A,A,B; `HEARING.md` §3; ledger D121) and the O sub-plan review
+> (A,A,B,A,A,A,A,A,A,A; `PLAN.md` §11; `HEARING.md` §8), plus a four-ruling
+> re-review (A,A,A,A; `HEARING.md` §9) and the attach ruling (B; `HEARING.md`
+> §10). The doc-revision pre-work is DONE, gate-green and COMMITTED
+> (`fbeb963`/`ced7c7f`/`b141468`/`ac31f89`/`b4613ac`; D122 minted).
 
 ## 0. Why this plan
 
@@ -40,15 +41,16 @@ first. H opens only when its creditor appears.
 | Lane | Content | Landing | Gate | Depends | Trigger |
 |---|---|---|---|---|---|
 | D defects | H1 v4 guard+fixture; H3 namespace guard; H4 crash proxy teardown; H5 bus rung selector; M11 pdeathsig; M13 prose + stale counts + M12 doc | core/runtime/transport + tests + emitter | failing-fixture-first observed; check.sh; parity (v4 door reachable); coverage 80 | none | maintainer go (#2 A) |
-| O ops wave (§10 sub-plan, adjudicated §11) | **O1 read-only monitors** (`modukit status <manifest>` + `modukit graph [--view V] <manifest>...` in `modukit-cli`; declared read from manifest files; Supervisor exe only; zero kernel growth; `watch` bell-gated OUT); **O2 attach + control panel** (HEARING FIRST; DoD conditional; D17/D44 tension; 0 code for control); **O3 boot DAG** (manifest directory, `start_level` ordering, reverse shutdown; exe script bundles only); **O4 ledger/counters** (existing getters/fields only; CALL edges -> H-call-edge (§7)); **O5a header prerequisites** then **O5b recorder D16** (mcap after its D-entry + baseline amendment; headless file check in gate); **O6 replay** (pacing knob vs kernel clock domain; measurable DoD); **O7 D8 update verb** (stop -> RESOLVED -> install -> resolve -> start; in-process fixture drives; bundle CLI staging only; online trigger waits on O2; modules/03:189 fix owed); **O8 MED fixes** (+ restart budget window, modules/03:57 fix; M8, M2, M9, M12-if-defined, QoS fold) | core/runtime/cli + demo legs | O1: two new legs in check.sh; O2: hearing + conditional gates; all: §10 per-sub-lane DoD | D (O1); D + hearing (O2); no O1->O3 wait | maintainer go |
+| O ops wave (§10 sub-plan, adjudicated §11) | **O1 read-only monitors** (`modukit status <manifest>` + `modukit graph [--view V] <manifest>...` in `modukit-cli`; declared read from manifest files; Supervisor exe only; zero kernel growth; `watch` bell-gated OUT); **O2 attach + control panel** (CLOSED 2026-12-15 by attach ruling B: loose reading, merged into O1; no hearing; live control deferred to a future creditor); **O3 boot DAG** (manifest directory, `start_level` ordering, reverse shutdown; exe script bundles only); **O4 ledger/counters** (existing getters/fields only; CALL edges -> H-call-edge (§7)); **O5a header prerequisites** then **O5b recorder D16** (mcap after its D-entry + baseline amendment; headless file check in gate); **O6 replay** (pacing knob vs kernel clock domain; measurable DoD); **O7 D8 update verb** (stop -> RESOLVED -> install -> resolve -> start; in-process fixture drives; bundle CLI staging only; online trigger waits on O2; modules/03:189 fix owed); **O8 MED fixes** (+ restart budget window, modules/03:57 fix; M8, M2, M9, M12-if-defined, QoS fold) | core/runtime/cli + demo legs | O1: two new legs in check.sh; O2: hearing + conditional gates; all: §10 per-sub-lane DoD | D (O1); D + hearing (O2); no O1->O3 wait | maintainer go |
 | H hearings | H-untrusted (signing + capability hard-check + trust veto + quotas + H2 install-probe fix, ONE piece); H-call (CALL service-id, new wire kind + HELLO caps preferred); H-hardrt (system-layer boundary, OS substrate + latency/ordering budget + D20 PTP); H-windows (PAL project); H-ui (K2 compositor) | per-hearing | each held + recorded when its trigger fires | none | named creditors (§7) |
 | B bridge | one bridge end-to-end: Foxglove-ws (D61) cheapest, doubles as ops face; type-mapping + QoS translation; export/import gating (unlanded kernel work - the D61 "zero kernel changes" rationale assumed D26/D44 gates that do not exist yet) | a bridge bundle + demo leg | bridge demo leg in check.sh; interop doctrine proven | O5b record model/mapping (NOT the whole recorder: the D61 live bridge and the D16 recorder are SIBLING bus consumers - the bridge does not feed the recorder; B after O is risk ordering, not a data-flow dependency); B's export gating rides the unlanded D26 seam (no export gate exists, §10 O5) | maintainer go after O |
 
 ## 3. Order
 
 D first (defects on shipped surfaces are today's embarrassment/security holes).
-Then O: O1 (read-only monitors) may open right after D; O2 (attach + control
-panel) opens only after its hearing; O3-O8 per the O sub-plan. B after O is risk
+Then O: O1 (read-only monitors) may open right after D; O2 closed 2026-12-15
+by attach ruling B (loose reading, merged into O1; no hearing); O3-O8 per the
+O sub-plan. B after O is risk
 ordering (shared type-mapping/export-gate machinery lands once), NOT a data-flow
 dependency - the D61 live bridge and the D16 recorder are sibling bus consumers
 (D61(a): the recorder stays ours, foxglove-sdk never enters the recording path).
@@ -70,11 +72,10 @@ may run parallel to D/O execution (hearing is deliberation, not code).
   O1-O8, each today-claim verified against the tree. §10 supersedes this bullet. O1 -
   `modukit status` + `modukit graph --view diff` in `modukit-cli` over the shipped trio/
   ledger/counters with zero kernel growth (`watch` stays D32-bell-gated, OUT of O1); O2 -
-  CONDITIONAL (adj 9-A): the hearing is the deliverable; IF attach is approved, an operator
-  can attach to a RUNNING host and press ctl buttons through the landed gates, IF refused
-  O2 closes with that D-entry; O3-O8 per §10. "Attach" means live control of an
-  already-running process, not today's boot-and-read `--ops`; nothing in the repo supports
-  it today (see §10 O2). Re-review rulings: O1 takes positional manifest paths and boots
+  CLOSED 2026-12-15 by attach ruling B (loose reading): boot-and-read is what O1 already
+  delivers; O2 collapses into O1 and no hearing is held; live control of a running host is
+  deferred to a future creditor and its own hearing; O3-O8 per §10. Re-review rulings:
+  O1 takes positional manifest paths and boots
   the exe-only `Supervisor`; O7 is driven by an in-process fixture (CLI stages only; the
   online trigger waits on O2); the restart window is an optional `[restart] window`
   manifest field; the CALL edge family sits under a new H-call-edge hearing.
@@ -342,8 +343,20 @@ the maintainer go order, and O2 needs its hearing first.
   no kernel crate gains a public item; `check-capability-ledger.sh` unchanged (no new
   verbs).
 
-### O2. Attach + control panel - HEARING FIRST; the hearing is the deliverable (adj 9-A)
+### O2. Attach + control panel - CLOSED 2026-12-15 by attach ruling B (merged into O1)
 
+**Ruling B (2026-12-15, `HEARING.md` §10):** "attach" is read LOOSELY - boot-and-read,
+which is what O1 already delivers (`modukit status` / `modukit graph`). O2 collapses into
+O1: no hearing is held, no admin channel is built, no control panel code is owed. Live
+control of an already-running host stays a future creditor-triggered lane that must open
+with its own hearing under D17/D44/D92. The original conditional text below is kept as
+the historical record.
+
+- **Why it cannot be folded into O1**: "attach" in the strict reading is live control of an
+  ALREADY-RUNNING process. Nothing in the repo supports it: `host.rs` hosts one manifest
+  and exposes no listener; `debug_reader.rs:4-6` states in its own header "does not attach
+  to a running host"; `--ops` boots a fresh kernel. Reaching an in-process service from an
+  out-of-process tool needs a NEW host-side admin surface.
 - **Why it cannot be folded into O1**: "attach" in the strict reading is live control of an
   ALREADY-RUNNING process. Nothing in the repo supports it: `host.rs` hosts one manifest
   and exposes no listener; `debug_reader.rs:4-6` states in its own header "does not attach
@@ -532,13 +545,11 @@ Each MED becomes one failing test first, then the fix.
 
 ### O sequencing
 
-O1 -> O3 -> O4 -> O5a -> O5b -> O6 -> O7 -> O8, with O2 in parallel only after its hearing
-(it shares no code with the rest). O5 before O6 is the only hard order inside O (replay
-consumes the recorder's file). O1 no longer waits on O3 (adj 5-A). O4 is small now
-(adj 1-A). **Open maintainer call**: O2-only-if-hearing is written for the STRICT reading
-of "attach" (live control of a running process). On the LOOSE reading (boot-and-read,
-i.e. today's `--ops` grown into `status`/`graph`), O2 does not exist as a lane - it
-collapses into O1 and no hearing is needed.
+O1 -> O3 -> O4 -> O5a -> O5b -> O6 -> O7 -> O8. O5 before O6 is the only hard order
+inside O (replay consumes the recorder's file). O1 no longer waits on O3 (adj 5-A). O4
+is small now (adj 1-A). **Attach reading ruled B (2026-12-15)**: the loose reading wins -
+boot-and-read is O1's delivery; O2 collapses into O1, no hearing is held, and live
+control of a running host waits for a real creditor and its own hearing under D17/D44/D92.
 
 ## 11. O sub-plan adjudications (2026-12-15, user-adjudicated one by one)
 
@@ -572,10 +583,20 @@ approve-with-corrections). Four design questions were walked one by one:
 | 4 | H-call creditor split | **A** | H-call keeps the exe cross-wall by-id call (+ gate bookkeeping); new H-call-edge carries the CALL edge family (dl v4 context) |
 
 No item was skipped or deferred by the maintainer. The one open call (attach strict vs
-loose) is recorded in "O sequencing" above - it is not one of the rulings.
+loose) was ruled by the maintainer on 2026-12-15:
+
+### Third pass - attach reading (2026-12-15, ruling B)
+
+| # | Topic | Ruling | Consequence |
+|---|---|---|---|
+| 1 | attach strict vs loose | **B** | loose reading: boot-and-read = O1; O2 collapses into O1, no hearing, no admin channel; live control deferred to a future creditor + hearing (D17/D44/D92) |
 
 ## 12. Change log
 
+- 2026-12-15 v6: attach-reading ruling B recorded (`HEARING.md` §10): loose reading wins
+  (boot-and-read = O1); O2 collapses into O1 and closes with no hearing; live control of a
+  running host deferred to a future creditor. Header updated to IN EXECUTION (D lane and
+  O1 landed, next O3); §2/§3/§4/§10/§11 updated.
 - 2026-12-15 v5: second four-role review (HEARING §9) folded + four rulings (A,A,A,A;
   §11 second pass): O7 driven by an in-process fixture (CLI stages only; online trigger
   waits on O2), O1 argv grammar fixed (positional manifest paths, Supervisor exe only),

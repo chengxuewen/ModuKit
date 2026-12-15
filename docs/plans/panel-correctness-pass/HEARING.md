@@ -224,3 +224,22 @@ Four design questions were walked one by one and ruled **A,A,A,A** (PLAN §11 se
    bookkeeping; new H-call-edge carries the CALL edge family (dl v4 context).
 
 Evidence caliber: all findings in-repo first-hand; no online verification this round.
+
+
+## 10. Attach reading adjudication (2026-12-15)
+
+The one open call from the re-review (`PLAN.md` "O sequencing"): whether O2's "attach"
+means live control of an ALREADY-RUNNING host (strict) or boot-and-read like today's
+`--ops` (loose). The maintainer walked it one by one and ruled **B**:
+
+- **Ruling B (loose reading)**: boot-and-read is what O1 already delivers (`modukit status`
+  / `modukit graph`, landed in `136306f`). O2 collapses into O1: no hearing, no admin
+  channel, no control-panel code is owed. Live control of a running host remains deferred
+  until a real operator creditor appears, and any future lane must open with its own
+  hearing under D17/D44/D92.
+- **Write-back**: `PLAN.md` v6 (§2/§3/§4 O2 clauses, §10 O2 closed + sequencing, §11
+  third pass, §12 change log); `docs/plans/README.md` row; D122 clarification appended in
+  `.agents/memorys/decisions.md`.
+
+Evidence caliber: all facts in-repo first-hand (`host.rs` no listener; `debug_reader.rs`
+does not attach; O1 commit `136306f`). No online verification this round.

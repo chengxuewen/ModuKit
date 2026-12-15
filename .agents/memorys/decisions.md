@@ -1518,3 +1518,9 @@
   `.agents/memorys/decisions.md` D8, D16, D25, D78;
   `docs/modules/03-lifecycle-state-machine.md` §2;
   `docs/modules/09-recording-and-replay.md` §3-§4.
+- **Clarification (2026-12-15, attach ruling B, append-only)**: the O2 "attach" reading
+  was answered by the maintainer as the LOOSE reading - boot-and-read is what O1 already
+  delivers (`modukit status` / `modukit graph`). O2 collapses into O1 and closes with no
+  hearing and no admin channel; live control of an already-running host is deferred to a
+  future real creditor and its own hearing under D17/D44/D92 (`PLAN.md` §10-§11,
+  `HEARING.md` §10).
