@@ -57,6 +57,7 @@ demo-wrap-py
 demo-two-bundle
 demo-ops-status
 demo-ops-graph
+demo-host-deploy
 cargo-deny
 ctest-stage4
 cmake-smoke
@@ -374,6 +375,14 @@ if [ -f scripts/demo-ops-graph.sh ]; then
   elif echo "$dog" | grep -q "demo-ops-graph: SKIP"; then note "skip demo-ops-graph (instrument absent)";
   else note "FAIL demo-ops-graph (gate did not print PASS)"; status=1; fi
 else note "skip demo-ops-graph (no script)"; fi
+# leg: demo-host-deploy (O3): multi-manifest host boot DAG + reverse stop +
+# provider-failed parking + --ops over a multi-bundle host.
+if [ -f scripts/demo-host-deploy.sh ]; then
+  dhd=$(bash scripts/demo-host-deploy.sh 2>/dev/null)
+  if echo "$dhd" | grep -q "demo-host-deploy: PASS"; then note "ok demo-host-deploy";
+  elif echo "$dhd" | grep -q "demo-host-deploy: SKIP"; then note "skip demo-host-deploy (instrument absent)";
+  else note "FAIL demo-host-deploy (gate did not print PASS)"; status=1; fi
+else note "skip demo-host-deploy (no script)"; fi
 # leg: cargo-deny (wave-2 benchmark plan T3.4): license+bans audit against
 # deny.toml. The tool is a declared pixi dependency since F2 (2026-12-14), so a
 # missing binary means a stale env, not an offline box - skip loudly with the fix.

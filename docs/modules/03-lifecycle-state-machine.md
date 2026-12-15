@@ -64,6 +64,12 @@ Restart budget exhaustion parks in `FAILED` and emits an event — an operator-v
 - **start levels**: integer in manifest; boot proceeds level by level, parallel within a level.
 - **dependency edges** (02 §2) add ordering inside/between levels; the host computes a tiered
   DAG and starts it. A cycle at resolve = install-time error.
+- **As built (O3, 2026-12-15)**: `modukit-host <deploy-dir>` reads every immediate `*.toml`
+  manifest in the directory (single-manifest path unchanged), boots in Kahn order over the
+  declared `requires`/`provides` edges with `(start_level, bundle id)` as the ready-queue
+  priority, and stops started bundles in reverse start order on SIGTERM/SIGINT. A bundle
+  whose provider failed parks `RESOLVED` rather than starting; `--ops` remains usable over
+  the multi-bundle host. No composite executor: the deploy DAG is exe-only.
 - **consumer policy at boot**: `wait` (the default) parks the *dependent* on the `Resolved`
   tier (resolved-but-not-started) — the boot graph reports who waits on whom, and the presence
   edge advances it; `failfast` fails the dependent.

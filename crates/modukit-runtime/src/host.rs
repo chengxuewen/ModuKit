@@ -2,14 +2,16 @@
 //! the S2-M1 E1 escalation finding whose named home is the host loop here).
 //!
 //! ```text
-//! modukit-host <manifest.toml> [--clock=step|real]
+//! modukit-host <manifest.toml | deploy-dir> [--clock=step|real]
 //! ```
 //!
 //! Boots `Supervisor` with the `exe` executor pair (`with_clock` wires
 //! `ProcessExecutor::paired()` + the kernel-side registry door for REGISTER
 //! proxies — that IS the production pair constructor; no separate wiring
-//! exists), installs/resolves/starts the ONE manifest bundle (V0 hosts
-//! exactly one manifest — nothing more), then runs the documented host
+//! exists). A single manifest file keeps the original one-bundle path; a
+//! directory of `*.toml` manifests (O3 boot DAG) installs them all, orders
+//! boot by `start_level` plus declared requires/provides edges, and stops in
+//! reverse start order on SIGTERM/SIGINT. Then runs the documented host
 //! loop: `drive_until_idle` each pass. On a Real clock the loop parks on
 //! `IDLE_PARK` between passes (the loop's wall-time surface: due-job
 //! posting and crash re-watch ride the cadence); on Step the loop turns
@@ -24,13 +26,17 @@
 //! note. Exit codes: 2 usage, 3 manifest read/parse, 4 install, 5 resolve,
 //! 6 start.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use modukit_core::clock::{Clock, ClockDomain};
+use modukit_core::error::KernelError;
 use modukit_core::executor::Supervisor;
 use modukit_core::identity::BundleId;
+use modukit_core::kernel::Kernel;
+use modukit_core::lifecycle::BundleState;
 use modukit_core::manifest::Manifest;
 
 /// Real-clock idle park between supervisor passes (the host-loop contract's
@@ -54,7 +60,7 @@ unsafe extern "C" {
 }
 
 fn usage() -> ! {
-    eprintln!("usage: modukit-host <manifest.toml> [--clock=step|real]");
+    eprintln!("usage: modukit-host <manifest.toml | deploy-dir> [--clock=step|real]");
     std::process::exit(2)
 }
 
@@ -76,11 +82,12 @@ fn parse_args() -> (String, ClockDomain, Option<String>) {
             ops = Some(rest.to_string());
         } else if arg == "--help" {
             println!(
-                "modukit-host <manifest.toml> [--clock=step|real] [--ops=lb|query:<filter>|dm]"
+                "modukit-host <manifest.toml | deploy-dir> [--clock=step|real] [--ops=lb|query:<filter>|dm]"
             );
-            println!("  Supervise ONE exe-placement bundle: install, resolve, start,");
-            println!("  then drive the supervisor loop (crash-watch, D3 restarts,");
-            println!("  due-job posting) until SIGTERM/SIGINT: graceful stop, exit 0.");
+            println!("  Supervise one exe bundle, or a directory of *.toml manifests:");
+            println!("  install, resolve, start (boot DAG by start_level + deps), then");
+            println!("  drive the supervisor loop (crash-watch, D3 restarts, due-job");
+            println!("  posting) until SIGTERM/SIGINT: reverse stop order, exit 0.");
             println!("  --ops: READ-ONLY diagnose mode - boot, run one command over the");
             println!("  live state, print, graceful stop, exit 0 (lb = bundles, query =");
             println!("  property-filter over services, dm = dependency report). Mutating");
@@ -102,6 +109,9 @@ fn parse_args() -> (String, ClockDomain, Option<String>) {
 }
 
 fn run(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
+    if Path::new(path).is_dir() {
+        return run_deploy_dir(path, domain, ops);
+    }
     let text = match std::fs::read_to_string(Path::new(path)) {
         Ok(text) => text,
         Err(err) => {
@@ -190,6 +200,222 @@ fn run(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
             1
         }
     }
+}
+
+/// One manifest loaded from a deploy directory (O3 boot DAG).
+struct HostEntry {
+    manifest: Manifest,
+    id: BundleId,
+    start_level: i32,
+}
+
+fn load_deploy_dir(path: &str) -> Result<Vec<HostEntry>, String> {
+    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(path)
+        .map_err(|e| format!("read directory {path}: {e}"))?
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path())
+        .filter(|file| {
+            file.is_file() && file.extension().and_then(|ext| ext.to_str()) == Some("toml")
+        })
+        .collect();
+    files.sort();
+    if files.is_empty() {
+        return Err(format!("no *.toml manifests in directory {path}"));
+    }
+    let mut entries = Vec::new();
+    for file in files {
+        let text =
+            std::fs::read_to_string(&file).map_err(|e| format!("read {}: {e}", file.display()))?;
+        let mut manifest =
+            Manifest::from_toml_str(&text).map_err(|e| format!("parse {}: {e}", file.display()))?;
+        if Path::new(&manifest.entry.artifact).is_relative() {
+            let base = file.parent().unwrap_or_else(|| Path::new(""));
+            manifest.entry.artifact = base
+                .join(&manifest.entry.artifact)
+                .to_string_lossy()
+                .into_owned();
+        }
+        let id = manifest.id.clone();
+        let start_level = manifest.start_level;
+        entries.push(HostEntry {
+            manifest,
+            id,
+            start_level,
+        });
+    }
+    Ok(entries)
+}
+
+/// Kahn topological order over declared requires/provides edges, with
+/// `(start_level, bundle id)` as the deterministic ready-queue priority.
+/// Dependencies win when they conflict with a level; cycles fall back to
+/// `(start_level, id)` for the remaining nodes (the kernel still governs the
+/// actual resolve/start outcome).
+fn boot_order(entries: &[HostEntry]) -> Vec<usize> {
+    let mut providers: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (i, entry) in entries.iter().enumerate() {
+        for provides in &entry.manifest.provides {
+            providers
+                .entry(provides.service.as_str().to_string())
+                .or_default()
+                .push(i);
+        }
+    }
+    let mut dep_count = vec![0usize; entries.len()];
+    let mut dependents: Vec<Vec<usize>> = vec![Vec::new(); entries.len()];
+    for (i, entry) in entries.iter().enumerate() {
+        let mut deps: BTreeSet<usize> = BTreeSet::new();
+        for requires in &entry.manifest.requires {
+            if let Some(indices) = providers.get(requires.service.as_str()) {
+                for &provider in indices {
+                    if provider != i && deps.insert(provider) {
+                        dependents[provider].push(i);
+                    }
+                }
+            }
+        }
+        dep_count[i] = deps.len();
+    }
+    let key = |i: usize| (entries[i].start_level, entries[i].id.as_str().to_string());
+    let mut ready: Vec<usize> = (0..entries.len()).filter(|&i| dep_count[i] == 0).collect();
+    let mut done = vec![false; entries.len()];
+    let mut order = Vec::with_capacity(entries.len());
+    while let Some(pos) = ready
+        .iter()
+        .enumerate()
+        .min_by_key(|&(_, &i)| key(i))
+        .map(|(pos, _)| pos)
+    {
+        let i = ready.remove(pos);
+        if done[i] {
+            continue;
+        }
+        done[i] = true;
+        order.push(i);
+        for &dependent in &dependents[i] {
+            dep_count[dependent] = dep_count[dependent].saturating_sub(1);
+            if dep_count[dependent] == 0 {
+                ready.push(dependent);
+            }
+        }
+    }
+    if order.len() < entries.len() {
+        let mut rest: Vec<usize> = (0..entries.len()).filter(|&i| !done[i]).collect();
+        rest.sort_by_key(|&i| key(i));
+        order.extend(rest);
+    }
+    order
+}
+
+fn capture_active(
+    kernel: &Kernel,
+    entries: &[HostEntry],
+    order: &[usize],
+    started: &mut Vec<BundleId>,
+    seen: &mut BTreeSet<String>,
+) {
+    for &i in order {
+        let entry = &entries[i];
+        if seen.contains(entry.id.as_str()) {
+            continue;
+        }
+        if matches!(kernel.state(&entry.id), Ok(BundleState::Active)) {
+            println!("modukit-host: ACTIVE bundle={}", entry.id);
+            seen.insert(entry.id.as_str().to_string());
+            started.push(entry.id.clone());
+        }
+    }
+}
+
+fn shutdown_deploy(sup: &Supervisor, started: &[BundleId], installed: &[BundleId]) -> i32 {
+    let mut rc = 0;
+    for id in started.iter().rev() {
+        match sup.kernel().stop(id) {
+            Ok(()) => println!("modukit-host: stopped bundle={id}"),
+            Err(err) => {
+                eprintln!("modukit-host: graceful stop failed: {err}");
+                println!("modukit-host: stopped bundle={id}");
+                rc = 1;
+            }
+        }
+    }
+    for id in installed.iter().rev() {
+        let _ = sup.kernel().uninstall(id);
+    }
+    rc
+}
+
+fn run_deploy_dir(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
+    let entries = match load_deploy_dir(path) {
+        Ok(entries) => entries,
+        Err(err) => {
+            eprintln!("modukit-host: {err}");
+            return 3;
+        }
+    };
+    let order = boot_order(&entries);
+    let sup = Supervisor::with_clock(Clock::new(domain));
+    let mut installed: Vec<BundleId> = Vec::new();
+    for &i in &order {
+        let entry = &entries[i];
+        if let Err(err) = sup.kernel().install(entry.manifest.clone()) {
+            eprintln!("modukit-host: install {}: {err}", entry.id);
+            for id in installed.iter().rev() {
+                let _ = sup.kernel().uninstall(id);
+            }
+            return 4;
+        }
+        installed.push(entry.id.clone());
+    }
+    let mut started: Vec<BundleId> = Vec::new();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    for &i in &order {
+        let id = &entries[i].id;
+        match sup.kernel().resolve(id) {
+            Ok(()) => {
+                if let Err(err) = sup.kernel().start(id) {
+                    eprintln!("modukit-host: start bundle={id}: {err}");
+                }
+            }
+            Err(KernelError::DependencyMissing { service }) => {
+                eprintln!("modukit-host: parked bundle={id} (missing dependency {service})");
+            }
+            Err(err) => {
+                eprintln!("modukit-host: resolve bundle={id}: {err}");
+            }
+        }
+        capture_active(sup.kernel(), &entries, &order, &mut started, &mut seen);
+    }
+
+    if let Some(cmd) = ops {
+        let out = run_ops(sup.kernel(), &cmd);
+        print!("{out}");
+        return shutdown_deploy(&sup, &started, &installed);
+    }
+
+    while RUNNING.load(Ordering::Relaxed) {
+        let driven = sup.drive_until_idle(8);
+        let report = &driven.report;
+        if !report.posted.is_empty()
+            || !report.crashed.is_empty()
+            || !report.revived.is_empty()
+            || !report.parked.is_empty()
+        {
+            println!(
+                "modukit-host: pass passes={} posted={:?} crashed={:?} revived={:?} deferred={:?} parked={:?}",
+                driven.passes,
+                report.posted,
+                report.crashed,
+                report.revived,
+                report.deferred,
+                report.parked
+            );
+        }
+        if domain == ClockDomain::Real {
+            std::thread::sleep(IDLE_PARK);
+        }
+    }
+    shutdown_deploy(&sup, &started, &installed)
 }
 
 /// The three READ-ONLY ops commands (S4; the celix shell shape, bounded).
