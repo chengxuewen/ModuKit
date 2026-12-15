@@ -55,6 +55,8 @@ demo-cli
 demo-wrap-c
 demo-wrap-py
 demo-two-bundle
+demo-ops-status
+demo-ops-graph
 cargo-deny
 ctest-stage4
 cmake-smoke
@@ -358,6 +360,20 @@ if [ -f scripts/demo-two-bundle.sh ]; then
   elif echo "$dtb" | grep -q "demo-two-bundle: SKIP"; then note "skip demo-two-bundle (instrument absent)";
   else note "FAIL demo-two-bundle (gate did not print PASS)"; status=1; fi
 else note "skip demo-two-bundle (no script)"; fi
+# leg: demo-ops-status (O1): modukit status against a scaffolded exe bundle.
+if [ -f scripts/demo-ops-status.sh ]; then
+  dos=$(bash scripts/demo-ops-status.sh 2>/dev/null)
+  if echo "$dos" | grep -q "demo-ops-status: PASS"; then note "ok demo-ops-status";
+  elif echo "$dos" | grep -q "demo-ops-status: SKIP"; then note "skip demo-ops-status (instrument absent)";
+  else note "FAIL demo-ops-status (gate did not print PASS)"; status=1; fi
+else note "skip demo-ops-status (no script)"; fi
+# leg: demo-ops-graph (O1): declared/observed/diff views over two manifests.
+if [ -f scripts/demo-ops-graph.sh ]; then
+  dog=$(bash scripts/demo-ops-graph.sh 2>/dev/null)
+  if echo "$dog" | grep -q "demo-ops-graph: PASS"; then note "ok demo-ops-graph";
+  elif echo "$dog" | grep -q "demo-ops-graph: SKIP"; then note "skip demo-ops-graph (instrument absent)";
+  else note "FAIL demo-ops-graph (gate did not print PASS)"; status=1; fi
+else note "skip demo-ops-graph (no script)"; fi
 # leg: cargo-deny (wave-2 benchmark plan T3.4): license+bans audit against
 # deny.toml. The tool is a declared pixi dependency since F2 (2026-12-14), so a
 # missing binary means a stale env, not an offline box - skip loudly with the fix.

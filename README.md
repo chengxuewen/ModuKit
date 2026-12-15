@@ -25,7 +25,10 @@ pixi run modukit new c my-bundle   # scaffold a project (c | cpp | py | js); bui
   your first bundle (C/C++/Python/JS bands), the bus, the process wall,
   embedding from your language, script bundles. The one-command path
   (`modukit new`, `doctor`, `version`) is chapter 01's quickstart; the
-  standing proof is `bash scripts/demo-cli.sh`.
+  read-only monitors `modukit status <manifest>` and
+  `modukit graph [--view declared|observed|diff] <manifest>...` read a live
+  exe host; standing proofs are `bash scripts/demo-cli.sh` and the
+  `demo-ops-*` legs.
 - **See everything it can do**: the [capability ledger](docs/capability-ledger.md)
   (verb/capability map; counts live there, never in prose).
 - **Deep dives**: the [module docs](docs/modules/00-overview.md) and the book

@@ -52,8 +52,9 @@ dual-placement suite — this is the determinism layer, not the honesty layer.
 
 ## 4. Tool faces by stage (all downstream, none privileged)
 
-- **Year 1 (D44)**: `modukit status` - one-screen snapshot over the §1 services (tens of
-  lines of formatting); `modukit ctl start|stop|restart|reap <bundle>` - manual lifecycle
+- **Year 1 (D44)**: `modukit status <manifest.toml>` - one-screen snapshot over the §1
+  services (landed in `modukit-cli`, O1 2026-12-15: exe-only Supervisor, zero kernel
+  growth); `modukit ctl start|stop|restart|reap <bundle>` - manual lifecycle
   through the control panel (03 §8; gates: D37 identity, D26 `org.modukit.control`,
   ring-landed audit D35).
 - **TUI (D32 bell)**: `modukit watch` - live htop-style tree of states/resources/topology
@@ -124,11 +125,11 @@ The analyzer is a §1-class consumer (CLI `graph` exporting dot/mermaid/json, or
 `declared` = the manifest ledger (design view, drawable without running);
 `observed` = the edge ledger (live reality); `diff` = the two ledgers' delta
 (orphans, undeclared use, dead declarations) - **the default view**, the daily
-rot detector. Year 1 DRAWS a minimal analyzer bin (dot export over the existing
-Snapshot/ledger, tens of lines) — not yet landed (D121 panel: no graph/analyzer bin exists in
-crates, CLI has no `graph`); the full `modukit graph` subcommand rides the
-Stage-2 CLI wagon (D23 wheel). `--diff` as a CI gate is a configuration, not a
-mechanism (D18 already left the stance).
+rot detector. `modukit graph [--view declared|observed|diff] <manifest>...` landed in
+`modukit-cli` (O1, 2026-12-15): `declared` reads manifest files without booting,
+`observed`/`diff` boot the exe-only Supervisor and read the registry/edge ledger (zero
+kernel growth). A minimal dot-export analyzer bin remains unlanded; `--diff` as a CI gate
+is a configuration, not a mechanism (D18 already left the stance).
 
 **Live view = trigger-gated (D32)**: an animated graph (edges light up per event,
 thickness from D21 counters) is NOT built now. Trigger: bundle count > 20 or a
