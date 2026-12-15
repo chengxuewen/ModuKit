@@ -126,8 +126,13 @@ impl Default for StateMachine {
     }
 }
 
+/// Default time window for the restart budget (D123, O8): attempts older
+/// than this stop counting. One hour matches the systemd-style rate window
+/// posture without inventing a per-manifest requirement.
+pub const DEFAULT_RESTART_WINDOW: Duration = Duration::from_secs(3600);
+
 /// Restart policy from the manifest `restart{}` block (05 §2, D3):
-/// `{ none | on-failure, max_retries, backoff, cooldown }`.
+/// `{ none | on-failure, max_retries, backoff, cooldown, window }`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RestartPolicy {
     /// Never restart (`policy = "none"` or no `restart{}` block).
@@ -137,6 +142,8 @@ pub enum RestartPolicy {
         max_retries: u32,
         backoff: Backoff,
         cooldown: Duration,
+        /// Attempts older than this window stop counting (D123).
+        window: Duration,
     },
 }
 

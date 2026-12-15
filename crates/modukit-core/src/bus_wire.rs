@@ -101,17 +101,28 @@ impl Outbox {
             sheds.fetch_add(1, Ordering::Relaxed);
             return;
         }
+        let is_control = frame.get(5) == Some(&proc_wire::MSG_STOP);
         while self.bytes + frame.len() > WALL_OUTBOX_CAP {
-            let Some(old) = self.frames.pop_front() else {
+            let victim = self.frames.iter().enumerate().find_map(|(index, queued)| {
+                // Never shed a control frame or a partially written head:
+                // dropping either tears the stream or loses teardown.
+                let protected = index == 0 && self.head_written > 0;
+                let control = queued.get(5) == Some(&proc_wire::MSG_STOP);
+                (!protected && !control).then_some(index)
+            });
+            let Some(index) = victim else {
+                break;
+            };
+            let Some(old) = self.frames.remove(index) else {
                 break;
             };
             self.bytes -= old.len();
-            if self.frames.is_empty() {
+            if index == 0 {
                 self.head_written = 0;
             }
             sheds.fetch_add(1, Ordering::Relaxed);
         }
-        if self.bytes + frame.len() <= WALL_OUTBOX_CAP {
+        if is_control || self.bytes + frame.len() <= WALL_OUTBOX_CAP {
             self.bytes += frame.len();
             self.frames.push_back(frame);
         } else {
@@ -851,6 +862,23 @@ mod tests {
         }
         assert!(sheds.load(Ordering::Relaxed) >= 1);
         assert!(outbox.bytes <= WALL_OUTBOX_CAP);
+    }
+
+    /// O8 M9: a control frame (STOP) queued behind full data must survive
+    /// later data pressure - shedding it would silently drop teardown.
+    #[test]
+    fn stop_control_frame_survives_outbox_pressure() {
+        let mut outbox = Outbox::default();
+        let sheds = AtomicU64::new(0);
+        outbox.push(vec![1u8; WALL_OUTBOX_CAP], &sheds);
+        let stop = proc_wire::encode_frame(proc_wire::MSG_STOP, &[]);
+        outbox.push(stop.clone(), &sheds);
+        outbox.push(vec![2u8; WALL_OUTBOX_CAP], &sheds);
+        outbox.push(vec![3u8; WALL_OUTBOX_CAP], &sheds);
+        assert!(
+            outbox.frames.iter().any(|f| f == &stop),
+            "the STOP control frame must never be shed by data pressure"
+        );
     }
 
     #[test]

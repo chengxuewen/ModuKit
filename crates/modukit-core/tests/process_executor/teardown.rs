@@ -1,5 +1,5 @@
-//! Teardown paths: graceful STOP message, the hung-peer kill at the named
-//! constant, and the dial timeout guard killing a silent child.
+//! Teardown paths: graceful STOP message, the hung-peer kill at the stop
+//! timeout bound, and the dial timeout guard killing a silent child.
 
 use super::*;
 
@@ -30,7 +30,7 @@ fn stop_message_drives_graceful_teardown_no_kill_needed() {
 }
 
 #[test]
-fn hung_peer_is_killed_after_named_timeout_constant() {
+fn hung_peer_is_killed_after_the_default_stop_timeout() {
     // Arrange
     let Some(dir) = build_standins("hung") else {
         return;
@@ -53,8 +53,8 @@ fn hung_peer_is_killed_after_named_timeout_constant() {
         BundleState::Failed
     );
     assert!(
-        waited <= STOP_KILL_GRACE * 3,
-        "teardown waited {waited:?}; the kill timeout constant is {STOP_KILL_GRACE:?}"
+        waited <= Duration::from_secs(3),
+        "teardown waited {waited:?}; the default manifest stop_timeout is 2s"
     );
     assert_no_zombie_children();
 }

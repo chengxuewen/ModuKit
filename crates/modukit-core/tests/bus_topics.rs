@@ -291,6 +291,62 @@ fn publish_hook_fires_outside_the_topics_lock() {
 /// D108 A1/A4: a deferred-QoS publish still fires the hook (the pump itself
 /// is a no-op there - subscribe refuses, so no proxy receiver can exist), and
 /// the hook sees the exact triple the publish carried.
+/// O8 QoS fold: the first publish declaration of a topic is its contract;
+/// a later publish with a different QoS must not rewrite the topic's QoS or
+/// shrink an existing subscriber's ring.
+#[test]
+fn first_declared_qos_sticks_across_later_publishes() {
+    let bus = Bus::new();
+    let t = topic("com.example.qos.sticky");
+    bus.publish(&t, QoS::Lossy(2), b"a".to_vec());
+    let mut rx = bus.subscribe(&t).expect("lossy topic subscribes");
+    assert_eq!(rx.try_recv().as_deref(), Some(&b"a"[..]));
+    bus.publish(&t, QoS::Lossy(2), b"b".to_vec());
+    bus.publish(&t, QoS::Lossy(2), b"c".to_vec());
+    bus.publish(&t, QoS::LatestValue, b"d".to_vec());
+    assert_eq!(
+        bus.topic_qos(&t),
+        Some(QoS::Lossy(2)),
+        "a later publish must not overwrite the topic's QoS declaration"
+    );
+    assert_eq!(rx.try_recv().as_deref(), Some(&b"c"[..]));
+    assert_eq!(rx.try_recv().as_deref(), Some(&b"d"[..]));
+}
+
+/// O8 M9: on a bare Bus (no supervisor hook wrapper), the publish hook fires
+/// once per publish in publisher order. NOTE: `set_publish_hook` replaces the
+/// slot, so a wrapper hook cannot coexist with the supervisor's own hook -
+/// this asserts the bare-bus contract only.
+#[test]
+fn bare_bus_hook_sees_each_publish_once_in_order() {
+    let bus = Arc::new(Bus::new());
+    let t = topic("com.example.hook.order");
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen_hook = Arc::clone(&seen);
+    bus.set_publish_hook(Arc::new(move |_t, _q, v| {
+        seen_hook.lock().unwrap().push(v[0]);
+    }));
+    let barrier = Arc::new(std::sync::Barrier::new(2));
+    let worker = {
+        let bus = Arc::clone(&bus);
+        let t = t.clone();
+        let barrier = Arc::clone(&barrier);
+        thread::spawn(move || {
+            barrier.wait();
+            for i in 0..32u8 {
+                bus.publish(&t, QoS::LatestValue, vec![i]);
+            }
+        })
+    };
+    barrier.wait();
+    worker.join().expect("publisher");
+    assert_eq!(
+        *seen.lock().unwrap(),
+        (0..32u8).collect::<Vec<_>>(),
+        "hook must see every publish exactly once in publisher order"
+    );
+}
+
 #[test]
 fn publish_hook_fires_for_deferred_qos_too() {
     let bus = Arc::new(Bus::new());

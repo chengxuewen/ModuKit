@@ -287,6 +287,8 @@ struct RawRestart {
     backoff: Option<String>,
     #[serde(default)]
     cooldown: Option<String>,
+    #[serde(default)]
+    window: Option<String>,
 }
 
 fn default_restart_policy() -> String {
@@ -383,6 +385,10 @@ impl RawManifest {
                     cooldown: match &rs.cooldown {
                         Some(c) => parse_duration(c)?,
                         None => Duration::from_secs(0),
+                    },
+                    window: match &rs.window {
+                        Some(w) => parse_duration(w)?,
+                        None => crate::lifecycle::DEFAULT_RESTART_WINDOW,
                     },
                 },
                 other => return Err(ManifestError::BadRestartPolicy(other.to_string())),

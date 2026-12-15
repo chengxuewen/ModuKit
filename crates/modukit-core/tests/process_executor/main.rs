@@ -25,6 +25,8 @@ mod lifecycle;
 mod reserved_namespace;
 mod restart;
 mod teardown;
+mod timeouts;
+mod window;
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -33,7 +35,7 @@ use std::time::{Duration, Instant};
 
 use modukit_core::clock::{Clock, ClockDomain};
 use modukit_core::error::KernelError;
-use modukit_core::executor::{DIAL_TIMEOUT, Revive, STOP_KILL_GRACE, Supervisor};
+use modukit_core::executor::{DIAL_TIMEOUT, Revive, Supervisor};
 use modukit_core::identity::BundleId;
 use modukit_core::lifecycle::BundleState;
 use modukit_core::manifest::Manifest;
@@ -158,6 +160,9 @@ fn main() {
         }
         match kind {
             START => {
+                if stem.contains("slow-start") {
+                    std::thread::sleep(std::time::Duration::from_millis(2000));
+                }
                 if stem.contains("register") {
                     let service = if stem.contains("reserved") {
                         "org.modukit.snapshot"
@@ -177,6 +182,9 @@ fn main() {
             STOP => {
                 if stem.contains("hung") {
                     continue; // never cooperates: the kill path exercises
+                }
+                if stem.contains("slow-stop") {
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
                 }
                 let _ = sock.write_all(&frame(ACK, &0i32.to_le_bytes()));
                 let _ = sock.flush();
@@ -275,6 +283,8 @@ fn build_standins(tag: &str) -> Option<PathBuf> {
         "ver-liar",
         "crasher",
         "hung",
+        "slow-start",
+        "slow-stop",
         "register-crasher",
         "register-reserved",
         "dependent",

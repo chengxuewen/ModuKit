@@ -1524,3 +1524,32 @@
   hearing and no admin channel; live control of an already-running host is deferred to a
   future real creditor and its own hearing under D17/D44/D92 (`PLAN.md` §10-§11,
   `HEARING.md` §10).
+
+## D123: O8 MED fixes and the restart-budget time window (2026-12-15)
+
+- **Decision**: O8 landed the scheduled MED fixes with red-first fixtures:
+  1) **Restart budget window (D83 tail-add)**: `[restart] window = "<duration>"` is an
+     optional manifest field; attempts older than the window stop counting
+     (`DEFAULT_RESTART_WINDOW = 1h` in `lifecycle.rs`; `RestartPolicy::OnFailure` carries
+     `window`, `Supervisor::revive` prunes attempt timestamps). The `modules/03` `any ->
+     UNINSTALLED` row now states the guard the code actually has (uninstall allowed from
+     any state).
+  2) **M8 DM lossy channel selection**: `DependencyMonitor` reconciles its available set
+     against a registry snapshot at the end of every drain, so a bounded-stream overflow
+     cannot lose a presence transition; `Registry::lookup` uses the same ranking-then-
+     registration-order tie-break as `acquire` (metadata and handle agree).
+  3) **M2 manifest timeouts**: `ProcPlugin` reads `start_timeout` / `stop_timeout` from the
+     manifest for its exe control-socket read bounds (constants remain the fallback).
+  4) **M9 outbox control-frame survival**: the wall outbox never sheds a STOP frame or a
+     partially written head; data frames are shed instead.
+  5) **QoS declaration stickiness**: a topic's first declared QoS stays the contract across
+     later publishes (`TopicState::qos_declared`), so a subscriber's ring capacity cannot
+     be rewritten by a stray publisher.
+- **Rationale**: O8 adjudication 10-A scheduled the restart window and the `modules/03:57`
+  wording fix; the remaining MEDs were the four test-scenario fixes named by the panel
+  (PLAN §10 O8). Each new behavior was observed red before its fix.
+- **Reference**: `docs/plans/panel-correctness-pass/PLAN.md` §10 O8, §11 ruling 10;
+  `docs/modules/03-lifecycle-state-machine.md` §2/§5; `docs/modules/05-manifest-and-deployment.md`;
+  `crates/modukit-core/src/{dm.rs,registry.rs,bus.rs,bus_wire.rs,executor_proc.rs,proc_supervisor.rs,manifest.rs,lifecycle.rs}`;
+  fixtures `crates/modukit-core/tests/process_executor/{timeouts.rs,window.rs}` and the
+  unit tests in `dm.rs`, `registry.rs`, `bus_wire.rs`, `tests/bus_topics.rs`.

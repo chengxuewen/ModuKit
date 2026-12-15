@@ -41,6 +41,7 @@ pub trait DmHandler {
 
 /// Watches presence and dispatches dependency transitions to a handler.
 pub struct DependencyMonitor {
+    registry: Registry,
     rx: Receiver<ServiceEvent>,
     dependents: BTreeMap<BundleId, Vec<RequiredDep>>,
     available: BTreeSet<ServiceId>,
@@ -58,6 +59,7 @@ impl DependencyMonitor {
             .collect();
         let rx = registry.subscribe();
         Self {
+            registry: registry.clone(),
             rx,
             dependents: BTreeMap::new(),
             available,
@@ -75,6 +77,10 @@ impl DependencyMonitor {
     }
 
     /// Pump pending presence events, dispatching only real transitions.
+    /// The bounded event stream may have dropped events under a backlog
+    /// (registry EVENT_QUEUE is a lossy advisory window), so after the
+    /// stream drains the monitor reconciles against the registry snapshot
+    /// and dispatches any transition the stream lost.
     pub fn drain(&mut self, handler: &mut dyn DmHandler) {
         while let Ok(event) = self.rx.try_recv() {
             match event {
@@ -90,6 +96,22 @@ impl DependencyMonitor {
                 }
                 ServiceEvent::Modified { .. } => {} // presence unchanged
             }
+        }
+        let actual: BTreeSet<ServiceId> = self
+            .registry
+            .snapshot()
+            .into_iter()
+            .map(|s| s.service_id)
+            .collect();
+        let lost: Vec<ServiceId> = self.available.difference(&actual).cloned().collect();
+        let gained: Vec<ServiceId> = actual.difference(&self.available).cloned().collect();
+        for service in lost {
+            self.available.remove(&service);
+            self.notify(handler, &service, false);
+        }
+        for service in gained {
+            self.available.insert(service.clone());
+            self.notify(handler, &service, true);
         }
     }
 
@@ -211,5 +233,32 @@ mod tests {
             rec.lost.is_empty(),
             "forgotten bundle gets no notifications"
         );
+    }
+
+    #[test]
+    fn event_overflow_does_not_lose_a_presence_transition() {
+        let r = Registry::new();
+        let nav = r.register(Arc::new(Svc), props("com.acme.Nav")).unwrap();
+        let mut mon = DependencyMonitor::new(&r);
+        mon.register_dependent(
+            BundleId::new("com.acme.consumer".into()),
+            vec![dep("com.acme.Nav")],
+        );
+        // Overflow the bounded per-subscriber event window (64) with
+        // undrained noise before the real loss, then lose Nav without
+        // draining in between.
+        let filler = r.register(Arc::new(Svc), props("com.acme.Filler")).unwrap();
+        for _ in 0..80 {
+            r.modify_props(filler, props("com.acme.Filler")).unwrap();
+        }
+        r.unregister(nav).unwrap();
+        let mut rec = Recorder::default();
+        mon.drain(&mut rec);
+        assert_eq!(
+            rec.lost.len(),
+            1,
+            "the missed DM transition must still fire from the truth snapshot"
+        );
+        assert_eq!(rec.lost[0].1, "com.acme.Nav");
     }
 }

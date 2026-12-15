@@ -4,14 +4,14 @@
 
 ## OVERVIEW
 
-ModuKit — modular plugin host framework & polyglot extension toolkit (Rust core, C ABI as the only cross-language exit). **Stages 1-3 are CLOSED** (D88/D91; the UI-composition tier stays demoted until a real beachhead demand, D89-K2); **STAGE-4 INFRA volume: C/C++ bindings line shipped M1+M2** 2026-10-20, ruled in as D93/D94 (M3 service-call door landed 2026-10-21), volume ACCEPTED AND CLOSED 2026-10-21 (D95); wave-2: v2 bus LANDED (D96) + debug-reader minimal face LANDED (D97) + closeout LANDED (D98: reader gate leg, cold-census coverage - core debt cleared) + CLOCK HEARING DRAWN (D99, T1+T2 LANDED 2026-10-22) + PYTHON VOLUME ACCEPTED (D100/D101, 2026-10-23; pinned coverage boundary) + JS VOLUME ACCEPTED (D102/D103; napi bridge, tri-language fidelity; eleven-leg gate) + BENCHMARK VOLUME ACCEPTED (D104/D105; debts plan §7) + PLUGIN-DOOR HEARING DRAWN (D106 2026-10-23: wire-native C,A,A,A; plan armed) + PLUGIN-DOOR VOLUME ACCEPTED (D107 2026-10-27) + PARENT-PUSH ACCEPTED (D108/D110 2026-11-03: general wall hook, bounded outbox, HOST PUSH proven) + VE-PARITY B0-B8 COMPLETE (D109; host plan rev 9, ve-parity plan rev 17; counts not frozen here - live sources: `ls -d .agents/skills/*/`, `.agents/rules/{common,rust}/*.md`) + AGENT-GOVERNANCE PORT ROUND TWO (D117, 2026-12-14: six role cards, three team maps, shell triad, five gates with planted-defect self-tests). Working code: `crates/modukit-core / -runtime / -transport / -codegen / -js / -bundle (+ -bundle-identity helper) / -cli` + `bindings/cpp` + `bindings/py` + `bindings/js` + contracts C originals (test totals volatile — live in the plans of record; v1 surfaces frozen STABLE per D87). Design baseline whitepaper v1.0 + adjudicated architecture (`docs/architecture.md` + `docs/modules/00-11`); decision ledger `.agents/memorys/decisions.md` at D1-D122 (D53 reserved), index architecture.md §11. **Terminology (D111, 2026-11-25): the managed unit is ONE word - `bundle`** (`plugin` retires from user-facing vocabulary; <!-- vocab:plugin:allow D111 names the ruling --> `service` unchanged; `module` quarantined to docs/language units); unification waves in docs/plans/_archive/bundle-unification/PLAN.md. Kernel v0 parked outside repo.
+ModuKit — modular plugin host framework & polyglot extension toolkit (Rust core, C ABI as the only cross-language exit). **Stages 1-3 are CLOSED** (D88/D91; the UI-composition tier stays demoted until a real beachhead demand, D89-K2); **STAGE-4 INFRA volume: C/C++ bindings line shipped M1+M2** 2026-10-20, ruled in as D93/D94 (M3 service-call door landed 2026-10-21), volume ACCEPTED AND CLOSED 2026-10-21 (D95); wave-2: v2 bus LANDED (D96) + debug-reader minimal face LANDED (D97) + closeout LANDED (D98: reader gate leg, cold-census coverage - core debt cleared) + CLOCK HEARING DRAWN (D99, T1+T2 LANDED 2026-10-22) + PYTHON VOLUME ACCEPTED (D100/D101, 2026-10-23; pinned coverage boundary) + JS VOLUME ACCEPTED (D102/D103; napi bridge, tri-language fidelity; eleven-leg gate) + BENCHMARK VOLUME ACCEPTED (D104/D105; debts plan §7) + PLUGIN-DOOR HEARING DRAWN (D106 2026-10-23: wire-native C,A,A,A; plan armed) + PLUGIN-DOOR VOLUME ACCEPTED (D107 2026-10-27) + PARENT-PUSH ACCEPTED (D108/D110 2026-11-03: general wall hook, bounded outbox, HOST PUSH proven) + VE-PARITY B0-B8 COMPLETE (D109; host plan rev 9, ve-parity plan rev 17; counts not frozen here - live sources: `ls -d .agents/skills/*/`, `.agents/rules/{common,rust}/*.md`) + AGENT-GOVERNANCE PORT ROUND TWO (D117, 2026-12-14: six role cards, three team maps, shell triad, five gates with planted-defect self-tests). Working code: `crates/modukit-core / -runtime / -transport / -codegen / -js / -bundle (+ -bundle-identity helper) / -cli` + `bindings/cpp` + `bindings/py` + `bindings/js` + contracts C originals (test totals volatile — live in the plans of record; v1 surfaces frozen STABLE per D87). Design baseline whitepaper v1.0 + adjudicated architecture (`docs/architecture.md` + `docs/modules/00-11`); decision ledger `.agents/memorys/decisions.md` at D1-D123 (D53 reserved), index architecture.md §11. **Terminology (D111, 2026-11-25): the managed unit is ONE word - `bundle`** (`plugin` retires from user-facing vocabulary; <!-- vocab:plugin:allow D111 names the ruling --> `service` unchanged; `module` quarantined to docs/language units); unification waves in docs/plans/_archive/bundle-unification/PLAN.md. Kernel v0 parked outside repo.
 
 ## STRUCTURE
 
 ```text
 ├── README.md / SKILL.md      # front door / skills registry
 ├── docs/whitepaper.md        # v1.0 canon - crate names §2.3, roadmap §8 (superseded by §9/§10/§12)
-├── docs/architecture.md      # adjudicated baseline (§9 deltas, §11 decision index D1-D122, §12 roadmap (amended at D95 2026-10-21))
+├── docs/architecture.md      # adjudicated baseline (§9 deltas, §11 decision index D1-D123, §12 roadmap (amended at D95 2026-10-21))
 ├── docs/modules/             # 00-11 deep dives (placement, service model, lifecycle, codegen,
 │                             #   manifest, bus, transport, walkthrough, record, observability, media base)
 ├── docs/plans/               # ROUNDS OF RECORD (2026-12-14): one round = one directory = PLAN.md
@@ -61,7 +61,7 @@ ModuKit — modular plugin host framework & polyglot extension toolkit (Rust cor
 | Task | Location | Notes |
 |---|---|---|
 | What ModuKit is / naming authority | `docs/whitepaper.md` | §2.3 canonical; §8 roadmap superseded by architecture §12 |
-| Current architecture + deltas | `docs/architecture.md` + `docs/modules/` | §11 = decision index D1-D122; §9 = whitepaper deltas; §12 = roadmap |
+| Current architecture + deltas | `docs/architecture.md` + `docs/modules/` | §11 = decision index D1-D123; §9 = whitepaper deltas; §12 = roadmap |
 | Who owns which surface / who signs what | `.agents/agents/` (roles) + `.agents/teams/` (routing, delivery-review, agent-infrastructure) | each role opens with its one acceptance command; linted by `scripts/agents/agent-lint.py` |
 | Front-door contract, release/push discipline, doc placement | `.agents/shell/` (entry, release, docs-convention) | the entry exit codes are gate-checked by `scripts/check-entry.sh` |
 | What stage are we in, what's next | `.agents/memorys/status.md` | loaded every turn; rounds of record in `docs/plans/` (status table in its `README.md`) |
@@ -82,7 +82,7 @@ ModuKit — modular plugin host framework & polyglot extension toolkit (Rust cor
 
 - **C1**: all artifacts English; chat follows user. (CJK scan is the canonical block below — keep it synced with conventions.md verbatim.)
 - **C0**: every constraint carries a runnable check, observed red once before trusted.
-- Memory: `C{n}` / `D{n}` / five-part `PIT-{n}`; high-water today D122/C6/PIT-53; the prose re-sync at every mint covers high-water AND index ranges (doc-audit 2026-10-23 fixed three missed sites); numbering gate in status.md guards bounds.
+- Memory: `C{n}` / `D{n}` / five-part `PIT-{n}`; high-water today D123/C6/PIT-53; the prose re-sync at every mint covers high-water AND index ranges (doc-audit 2026-10-23 fixed three missed sites); numbering gate in status.md guards bounds.
 - **C2**: ModuKit lands on master; PolyOrch edits on dev-modukit, tests blessed on main; pin = fresh dev-modukit tip via standalone bumps.
 - **C3**: commit subject ≤60 (`type(scope): doing`), body = wrapped ` - ` bullets ≤100, ONE physical line per bullet (machine leg in check.sh; continuation lines are the recurring self-violation this leg caught x5).
 - `Cargo.lock` commits with `Cargo.toml`.
@@ -250,8 +250,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### decisions
 - full text: `.agents/memorys/decisions.md`
-- ... 97 older entries omitted (read the full file)
-- D98: wave-2 closeout - reader leg promoted into check.sh (red observed) + cold-census coverage canon, core debt CLEARED (2026-10-21)
+- ... 98 older entries omitted (read the full file)
 - D99: CLOCK hearing held - six rulings (B,A,A,A,A,A) drawn; v3 door, schedule+now, bell-on-bus, wall asymmetry named (2026-10-21)
 - D100: Python bindings hearing held - four rulings (A,A,A,A) drawn; generated-ctypes floor, full 24-verb scope, five-gate parity, core cdylib (2026-10-22)
 - D101: Python bindings volume ACCEPTED - four-point DoD green; first boundary run on the pinned recipe (2026-10-23)
@@ -276,6 +275,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D120: Architecture scope clarified - governance runtime, two-layer determinism, ops-first sequencing (2026-12-14)
 - D121: Expert-panel correctness pass + trigger discipline (2026-12-14)
 - D122: O sub-plan review - mcap dependency enters, D8 update path, replay pacing, restart window (2026-12-15)
+- D123: O8 MED fixes and the restart-budget time window (2026-12-15)
 
 ### history-archive
 - full text: `.agents/memorys/history-archive.md`

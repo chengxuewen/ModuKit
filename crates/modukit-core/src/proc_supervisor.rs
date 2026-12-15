@@ -29,11 +29,12 @@ pub struct Supervisor {
     watch: Mutex<HashMap<String, Watch>>,
 }
 
-/// Per-bundle supervision memory: D3 budget spent so far, and when the
-/// crash-watch last reaped a child (the backoff/cooldown window anchor).
+/// Per-bundle supervision memory: timestamps of D3 restart attempts still
+/// inside the budget window, and when the crash-watch last reaped a child
+/// (the backoff/cooldown window anchor).
 #[derive(Default)]
 struct Watch {
-    attempts: u32,
+    attempts: Vec<Timestamp>,
     last_crash: Option<Timestamp>,
 }
 
@@ -308,18 +309,24 @@ impl Supervisor {
                 to: "RESTART (the supervisor revives only FAILED)".to_string(),
             });
         }
+        let now = self.kernel.clock().now();
         let mut watch = self.lock_watch();
         let w = watch.entry(id.as_str().to_string()).or_default();
-        if !policy.allows_restart(w.attempts) {
+        if let RestartPolicy::OnFailure { window, .. } = &policy {
+            w.attempts
+                .retain(|attempt| now.delta_since(*attempt) < *window);
+        }
+        let attempts = u32::try_from(w.attempts.len()).unwrap_or(u32::MAX);
+        if !policy.allows_restart(attempts) {
             return Ok(Revive::Parked);
         }
         if let Some(crash_ts) = w.last_crash {
-            let waited = self.kernel.clock().now().delta_since(crash_ts);
-            if waited < window(&policy, w.attempts) {
+            let waited = now.delta_since(crash_ts);
+            if waited < window(&policy, attempts) {
                 return Ok(Revive::Deferred);
             }
         }
-        w.attempts += 1;
+        w.attempts.push(now);
         drop(watch);
         self.kernel.counters().note_process_restart();
         // The budget is spent when the attempt is MADE, not when it ends:

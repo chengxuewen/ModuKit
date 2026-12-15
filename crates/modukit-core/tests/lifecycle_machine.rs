@@ -100,6 +100,7 @@ fn restart_from_failed_requires_policy_budget() {
             max: std::time::Duration::from_secs(30),
         },
         cooldown: std::time::Duration::from_secs(5 * 60),
+        window: modukit_core::lifecycle::DEFAULT_RESTART_WINDOW,
     };
     assert!(on_failure.allows_restart(1));
     // Budget exhaustion parks in FAILED (03 §2 "stopped trying").

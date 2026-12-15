@@ -388,6 +388,8 @@ impl Executor for ProcessExecutor {
             self_id: hello.id,
             self_version: hello.version,
             run_gen,
+            start_timeout: manifest.start_timeout.unwrap_or(START_ACK_TIMEOUT),
+            stop_timeout: manifest.stop_timeout.unwrap_or(STOP_KILL_GRACE),
             live: self.live.clone(),
             proxy_rids: Vec::new(),
             // Stage-5 N2: the HELLO capability bit gates the bus talkers
@@ -451,6 +453,8 @@ struct ProcPlugin {
     self_id: String,
     self_version: String,
     run_gen: u64,
+    start_timeout: Duration,
+    stop_timeout: Duration,
     live: Control,
     /// Whether this child's HELLO declared the bus capability (D96
     /// ruling 4): speaking FORWARD without it is a lie, refused.
@@ -488,7 +492,7 @@ impl LoadedPlugin for ProcPlugin {
         p.control
             .as_mut()
             .ok_or_else(|| crashed(&self.id, "control closed"))?
-            .set_read_timeout(Some(START_ACK_TIMEOUT))
+            .set_read_timeout(Some(self.start_timeout))
             .map_err(control_io)?;
         proc_wire::write_frame(
             p.control
@@ -618,7 +622,7 @@ impl LoadedPlugin for ProcPlugin {
             .as_mut()
             .ok_or_else(|| crashed(&self.id, "control closed"))
             .and_then(|c| {
-                c.set_read_timeout(Some(STOP_KILL_GRACE))
+                c.set_read_timeout(Some(self.stop_timeout))
                     .map_err(control_io)
             })
         {

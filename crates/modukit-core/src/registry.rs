@@ -332,14 +332,16 @@ impl Registry {
     }
 
     /// Metadata lookup by canonical service id (D9); handles come from
-    /// `acquire::<S>`.
+    /// `acquire::<S>`. Selection uses the same ranking-then-registration-
+    /// order tie-break as `acquire`, so metadata and handle agree.
     #[must_use]
     pub fn lookup(&self, service_id: &ServiceId) -> Option<RegisteredService> {
         let store = lock(&self.storage);
         store
             .entries
             .values()
-            .find(|e| e.service_id == *service_id)
+            .filter(|e| e.service_id == *service_id)
+            .max_by_key(|e| (e.ranking, -e.id.value()))
             .map(view)
     }
 
@@ -610,6 +612,30 @@ mod s2_tests {
             r.modify_props(id, Properties::new()),
             Err(RegistryError::MissingServiceId)
         ));
+    }
+
+    #[test]
+    fn lookup_selects_the_same_top_ranked_provider_as_acquire() {
+        let r = Registry::new();
+        let low = r
+            .register(Arc::new(Svc), props("com.acme.Nav", 10))
+            .unwrap();
+        let high = r
+            .register(Arc::new(Svc), props("com.acme.Nav", 100))
+            .unwrap();
+        let found = r
+            .lookup(&ServiceId::new("com.acme.Nav".into()))
+            .expect("lookup finds the service");
+        assert_eq!(
+            (found.id, found.ranking),
+            (high, 100),
+            "lookup must not pick the first-in-id lower-ranked registration"
+        );
+        let acquired = r.acquire::<Svc>().expect("acquire picks a handle");
+        assert_eq!(acquired.id(), high);
+        let released = r.release(&acquired);
+        assert!(released.is_ok());
+        let _ = low;
     }
 
     #[test]

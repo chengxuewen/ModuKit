@@ -144,6 +144,7 @@ impl Receiver {
 #[derive(Default)]
 struct TopicState {
     qos: QoS,
+    qos_declared: bool,
     current: Option<Vec<u8>>,
     retention: VecDeque<Vec<u8>>,
     topic_drops: u64,
@@ -205,7 +206,11 @@ impl Bus {
     pub fn publish(&self, topic: &TopicId, qos: QoS, value: Vec<u8>) {
         let mut topics = lock_topics(self);
         let state = topics.entry(topic.clone()).or_default();
-        state.qos = qos;
+        if !state.qos_declared {
+            state.qos = qos;
+            state.qos_declared = true;
+        }
+        let qos = state.qos;
 
         // Topic-side retention for late-join.
         match qos {
@@ -335,7 +340,10 @@ impl Bus {
     /// typed refusal the in-process door answers. Declaration is what
     /// `subscribe` consults; nothing else moves.
     pub fn declare(&self, topic: &TopicId, qos: QoS) {
-        lock_topics(self).entry(topic.clone()).or_default().qos = qos;
+        let mut topics = lock_topics(self);
+        let state = topics.entry(topic.clone()).or_default();
+        state.qos = qos;
+        state.qos_declared = true;
     }
 
     /// The declared QoS of a known topic (`None` when the topic has never
@@ -361,8 +369,11 @@ impl Bus {
         }
         let mut topics = lock_topics(self);
         let state = topics.entry(topic.clone()).or_default();
-        state.qos = qos;
-        if qos == QoS::LatestValue {
+        if !state.qos_declared {
+            state.qos = qos;
+            state.qos_declared = true;
+        }
+        if state.qos == QoS::LatestValue {
             state.current = Some(value.to_vec());
             state.retention.clear();
         }

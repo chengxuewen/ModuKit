@@ -60,6 +60,7 @@ fn parses_the_documented_field_grammar() {
         max_retries,
         backoff,
         cooldown,
+        window,
     } = m.restart
     else {
         panic!(
@@ -71,6 +72,7 @@ fn parses_the_documented_field_grammar() {
     assert_eq!(backoff.min, Duration::from_secs(1));
     assert_eq!(backoff.max, Duration::from_secs(30));
     assert_eq!(cooldown, Duration::from_secs(300));
+    assert_eq!(window, modukit_core::lifecycle::DEFAULT_RESTART_WINDOW);
 
     assert_eq!(m.requires.len(), 1);
     let req = &m.requires[0];

@@ -53,11 +53,12 @@ segfaults the host, no state machine survives to record it. `exe` placement is w
 | `ACTIVE` | `STOPPING` | stop / restart / placement switch |
 | `STOPPING` | `RESOLVED` | clean stop |
 | `STOPPING` | `FAILED` | stop timeout (process placement: kill path) |
-| `FAILED` | `RESOLVING` | restart policy allows (`on-failure`, backoff, cooldown, `max_retries`) |
-| any | `UNINSTALLED` | uninstall (from `RESOLVED`/`FAILED`/`INSTALLED` direct) |
+| `FAILED` | `RESOLVING` | restart policy allows (`on-failure`, backoff, cooldown, `max_retries` within `window`) |
+| any | `UNINSTALLED` | uninstall allowed from any state |
 
 Restart budget exhaustion parks in `FAILED` and emits an event — an operator-visible
-"stopped trying", not a silent loop.
+"stopped trying", not a silent loop. Attempts older than the manifest `[restart] window`
+(default 1h, D123) stop counting, so a stabilized bundle regains budget.
 
 ## 3. Boot orchestration
 
@@ -116,6 +117,10 @@ Contract calls are synchronous at the boundary (04 §2), so a bundle may block i
 |---|---|---|
 | `dl` | none — native code cannot be preempted | review + contract rules + external watchdog; a blocked bundle blocks the host |
 | `exe` | caller abandons the correlation id; supervisor kills/restarts per §2 policy | full: timeout -> `FAILED` -> restart path |
+
+For `exe`, the START ack and STOP ack reads are bounded by the manifest `start_timeout`
+and `stop_timeout` (O8 landing; the named constants remain the fallback when a field is
+absent), and the post-timeout reap/kill grace keeps `STOP_KILL_GRACE`.
 
 The job pattern (02 §4) removes the long-tail motivation to block: short sync `submit`,
 completion by event.

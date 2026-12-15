@@ -33,7 +33,7 @@ stop_timeout: 2s                     # shutdown budget per bundle (D34): on expi
                                      #   (engine epoch), dl = mark FAILED and move on
                                      #   (in-process code cannot be killed; host never blocks
                                      #   the shutdown sequence past the budget)
-restart: { policy: on-failure, max_retries: 5, backoff: 1s..30s, cooldown: 5m }
+restart: { policy: on-failure, max_retries: 5, backoff: 1s..30s, cooldown: 5m, window: 1h }
 ```
 
 **Capability freeze (D34)**: the capability set is fixed at install time and re-evaluated on
@@ -48,7 +48,8 @@ new version under `<bundles>/<id>/<version>` with `update.pending` for the next 
 
 `restart` is honored by the supervisor; under `dl` the host is already dead when the bundle
 "crashes" (01 §4), so these fields are inert for `dl` — recorded in the state machine docs,
-not hidden.
+not hidden. The optional `window` duration (default `1h`, D123) is the time window for
+`max_retries`: attempts older than the window stop counting.
 
 ## 2.1 Team tag (D40)
 
