@@ -60,6 +60,7 @@ demo-ops-graph
 demo-host-deploy
 demo-ops-header
 demo-ops-record
+demo-ops-replay
 cargo-deny
 ctest-stage4
 cmake-smoke
@@ -402,6 +403,15 @@ if [ -f scripts/demo-ops-record.sh ]; then
   elif echo "$dor" | grep -q "demo-ops-record: SKIP"; then note "skip demo-ops-record (instrument absent)";
   else note "FAIL demo-ops-record (gate did not print PASS)"; status=1; fi
 else note "skip demo-ops-record (no script)"; fi
+# leg: demo-ops-replay (O6): record a step-clock session, replay burst and
+# step through the virtual publisher, assert identical envelopes, preserved
+# capture_ts, rewritten replay seq and preserved consumer ordering.
+if [ -f scripts/demo-ops-replay.sh ]; then
+  dorp=$(bash scripts/demo-ops-replay.sh 2>/dev/null)
+  if echo "$dorp" | grep -q "demo-ops-replay: PASS"; then note "ok demo-ops-replay";
+  elif echo "$dorp" | grep -q "demo-ops-replay: SKIP"; then note "skip demo-ops-replay (instrument absent)";
+  else note "FAIL demo-ops-replay (gate did not print PASS)"; status=1; fi
+else note "skip demo-ops-replay (no script)"; fi
 # leg: cargo-deny (wave-2 benchmark plan T3.4): license+bans audit against
 # deny.toml. The tool is a declared pixi dependency since F2 (2026-12-14), so a
 # missing binary means a stale env, not an offline box - skip loudly with the fix.

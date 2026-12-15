@@ -23,6 +23,16 @@ replay re-enters through a virtual publisher. No side channels, no kernel additi
   `org.modukit.recorder.gaps` channel. `modukit-host --verify-record=<file>` reads the
   file back headlessly through the mcap crate's own reader (gate: `demo-ops-record`).
   Manual Foxglove Studio opening is the D17 acceptance target and is not a gate.
+  **As built (O6, 2026-12-15):** `modukit-host --replay=<file> [--pacing=realtime|burst|step]`
+  reads the O5a header for the kernel clock domain and re-enters stored payload
+  envelopes through the bus as a virtual publisher. Pacing is a replay-layer knob
+  separate from `ClockDomain`: `realtime` wall-paces recorded timestamp deltas,
+  `burst` is bus-max (and advances a Step/Sim dial by the recorded deltas), `step`
+  delivers one message per turn under the dial. Payload bytes and in-payload
+  `capture_ts` stay unchanged (the bus still never inspects payloads, D42); each
+  replayed delivery gets a fresh replay-local `seq` and the recorded channel's QoS
+  is carried from the channel metadata (gate: `demo-ops-replay`, plus runtime unit
+  tests for burst/step/realtime pacing).
 - **Records store bytes as delivered**: raw waybill + payload tail, never re-encoded
   (sidecar tag-ordering lets readers skip cargo without parsing — `arrow-flight.md` §3).
 - **Gap statistics are a separate record stream** (LOSSY drops, backpressure events):

@@ -13,7 +13,7 @@
 |---|---|---|---|
 | adoption-closeout | active | [PLAN.md](adoption-closeout/PLAN.md) | v12 (2026-12-14): WP1-WP6 executed; open: the Windows naming/scaffold run and the maintainer review of `docs/architecture.md` + the reference state-gap analysis |
 | agent-governance-borrow | active | [PLAN.md](agent-governance-borrow/PLAN.md) | v5: GB-1..GB-13 landed (GB-13 = D117, the OpenDIADS round two); open: GB-2 phase B (needs a maintainer D-word), GB-4/5/6/11/12 trigger-gated |
-| panel-correctness-pass | in execution | [PLAN.md](panel-correctness-pass/PLAN.md) + [HEARING.md](panel-correctness-pass/HEARING.md) | v6 (2026-12-15): five-role panel + ten adjudications (B,A,A,B,B,B,B,A,A,B; D121) + plan-review round (§7) + O sub-plan (§10) reviewed by four roles with ten rulings (A,A,B,A,A,A,A,A,A,A; §8) + re-review by four roles with four rulings (A,A,A,A; §9, §11 second pass) + attach reading ruled B (§10, §11 third pass; O2 closed merged into O1); doc-revision pre-work COMMITTED, D122 minted; D lane and O1 landed; next O3; O2 closed; B armed-not-started, H gated on creditors |
+| panel-correctness-pass | in execution | [PLAN.md](panel-correctness-pass/PLAN.md) + [HEARING.md](panel-correctness-pass/HEARING.md) | v6 (2026-12-15): five-role panel + ten adjudications (B,A,A,B,B,B,B,A,A,B; D121) + plan-review round (§7) + O sub-plan (§10) reviewed by four roles with ten rulings (A,A,B,A,A,A,A,A,A,A; §8) + re-review by four roles with four rulings (A,A,A,A; §9, §11 second pass) + attach reading ruled B (§10, §11 third pass; O2 closed merged into O1); doc-revision pre-work COMMITTED, D122 minted; D lane and O1/O3/O4/O5a/O5b/O6 landed; next O7; O2 closed; B armed-not-started, H gated on creditors |
 
 ## Archived rounds (delivered; kept verbatim)
 

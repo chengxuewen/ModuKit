@@ -41,6 +41,7 @@ use modukit_core::lifecycle::BundleState;
 use modukit_core::manifest::Manifest;
 
 mod recorder;
+mod replay;
 
 /// The checked-in runtime contract fdset the host boots with (O5a).
 const RUNTIME_FDSET: &[u8] = include_bytes!("../../../contracts/org.modukit.runtime.proto.fdset");
@@ -69,7 +70,9 @@ fn usage() -> ! {
     eprintln!(
         "usage: modukit-host <manifest.toml | deploy-dir> [--clock=step|real] [--ops=...] [--record=<file>] [--allow-topic=<topic>]..."
     );
-    eprintln!("       modukit-host --verify-record=<file>");
+    eprintln!(
+        "       modukit-host --verify-record=<file> | --replay=<file> [--pacing=realtime|burst|step]"
+    );
     std::process::exit(2)
 }
 
@@ -80,6 +83,8 @@ struct HostArgs {
     record: Option<String>,
     allow_topics: Vec<String>,
     verify_record: Option<String>,
+    replay: Option<String>,
+    pacing: String,
 }
 
 fn parse_args() -> HostArgs {
@@ -90,6 +95,8 @@ fn parse_args() -> HostArgs {
         record: None,
         allow_topics: Vec::new(),
         verify_record: None,
+        replay: None,
+        pacing: "burst".to_string(),
     };
     for arg in std::env::args().skip(1) {
         if let Some(rest) = arg.strip_prefix("--clock=") {
@@ -118,6 +125,13 @@ fn parse_args() -> HostArgs {
                 usage();
             }
             parsed.verify_record = Some(rest.to_string());
+        } else if let Some(rest) = arg.strip_prefix("--replay=") {
+            if rest.is_empty() {
+                usage();
+            }
+            parsed.replay = Some(rest.to_string());
+        } else if let Some(rest) = arg.strip_prefix("--pacing=") {
+            parsed.pacing = rest.to_string();
         } else if arg == "--help" {
             println!(
                 "modukit-host <manifest.toml | deploy-dir> [--clock=step|real] [--ops=lb|query:<filter>|dm|header]"
@@ -136,6 +150,8 @@ fn parse_args() -> HostArgs {
             println!("  --record=<file>: write an mcap session with the O5a header; only");
             println!("  --allow-topic topics are subscribed (default nothing, D16).");
             println!("  --verify-record=<file>: headless mcap read-back report, exit 0/1.");
+            println!("  --replay=<file> [--pacing=realtime|burst|step]: replay a recorded");
+            println!("  mcap through a virtual publisher (kernel clock domain from header).");
             std::process::exit(0);
         } else if arg.starts_with("--") {
             eprintln!("modukit-host: unknown option {arg}");
@@ -146,10 +162,84 @@ fn parse_args() -> HostArgs {
             usage()
         }
     }
-    if parsed.verify_record.is_none() && parsed.manifest.is_none() {
+    if parsed.verify_record.is_none() && parsed.replay.is_none() && parsed.manifest.is_none() {
         usage();
     }
     parsed
+}
+
+fn run_replay(path: &str, pacing_text: &str) -> i32 {
+    let pacing = match replay::Pacing::parse(pacing_text) {
+        Ok(pacing) => pacing,
+        Err(err) => {
+            eprintln!("modukit-host: replay: {err}");
+            return 2;
+        }
+    };
+    let mut replay = match replay::Replay::open(Path::new(path), pacing) {
+        Ok(replay) => replay,
+        Err(err) => {
+            eprintln!("modukit-host: replay: {err}");
+            return 1;
+        }
+    };
+    let clock_domain = replay.clock_domain();
+    let kernel = Kernel::with_clock(Clock::new(clock_domain));
+    let mut receivers = BTreeMap::new();
+    for topic in replay.topics() {
+        let topic_id = match modukit_core::identity::TopicId::try_new(topic.clone()) {
+            Ok(topic_id) => topic_id,
+            Err(err) => {
+                eprintln!("modukit-host: replay: bad recorded topic {topic:?}: {err:?}");
+                return 1;
+            }
+        };
+        match kernel.bus().subscribe(&topic_id) {
+            Ok(receiver) => {
+                receivers.insert(topic, receiver);
+            }
+            Err(err) => {
+                eprintln!("modukit-host: replay subscribe {topic}: {err:?}");
+                return 1;
+            }
+        }
+    }
+    println!(
+        "replay header clock_domain={} pacing={}",
+        clock_domain_name(clock_domain),
+        replay.pacing().name()
+    );
+    loop {
+        let next = match replay.next(&kernel) {
+            Ok(next) => next,
+            Err(err) => {
+                eprintln!("modukit-host: replay: {err}");
+                return 1;
+            }
+        };
+        let Some(message) = next else {
+            break;
+        };
+        let Some(receiver) = receivers.get_mut(&message.topic) else {
+            eprintln!("modukit-host: replay: no consumer for {}", message.topic);
+            return 1;
+        };
+        let Some(observed) = receiver.try_recv() else {
+            eprintln!(
+                "modukit-host: replay: consumer saw no message for {}",
+                message.topic
+            );
+            return 1;
+        };
+        println!(
+            "replay message topic={} seq={} qos={} data_hex={}",
+            message.topic,
+            message.seq,
+            message.qos,
+            hex_encode(&observed)
+        );
+    }
+    0
 }
 
 fn run_verify_record(path: &str) -> i32 {
@@ -191,7 +281,7 @@ fn finish_recorder(recorder: Option<recorder::Recorder>, kernel: &Kernel) -> boo
     let Some(recorder) = recorder else {
         return true;
     };
-    match recorder.finish(kernel.clock().now().raw()) {
+    match recorder.finish(kernel, kernel.clock().now().raw()) {
         Ok(_) => true,
         Err(err) => {
             eprintln!("modukit-host: record finish: {err}");
@@ -272,7 +362,7 @@ fn run(
     println!("modukit-host: ACTIVE bundle={id}");
     if let Some(rec) = recorder.as_mut() {
         let now = sup.kernel().clock().now().raw();
-        if let Err(err) = rec.pump(now) {
+        if let Err(err) = rec.pump(sup.kernel(), now) {
             eprintln!("modukit-host: record pump: {err}");
         }
     }
@@ -311,7 +401,7 @@ fn run(
         }
         if let Some(rec) = recorder.as_mut() {
             let now = sup.kernel().clock().now().raw();
-            if let Err(err) = rec.pump(now) {
+            if let Err(err) = rec.pump(sup.kernel(), now) {
                 eprintln!("modukit-host: record pump: {err}");
             }
         }
@@ -596,7 +686,7 @@ fn run_deploy_dir(
     }
     if let Some(rec) = recorder.as_mut() {
         let now = sup.kernel().clock().now().raw();
-        if let Err(err) = rec.pump(now) {
+        if let Err(err) = rec.pump(sup.kernel(), now) {
             eprintln!("modukit-host: record pump: {err}");
         }
     }
@@ -629,7 +719,7 @@ fn run_deploy_dir(
         }
         if let Some(rec) = recorder.as_mut() {
             let now = sup.kernel().clock().now().raw();
-            if let Err(err) = rec.pump(now) {
+            if let Err(err) = rec.pump(sup.kernel(), now) {
                 eprintln!("modukit-host: record pump: {err}");
             }
         }
@@ -724,6 +814,9 @@ fn main() {
     let args = parse_args();
     if let Some(path) = args.verify_record.as_deref() {
         std::process::exit(run_verify_record(path));
+    }
+    if let Some(path) = args.replay.as_deref() {
+        std::process::exit(run_replay(path, &args.pacing));
     }
     let path = args.manifest.unwrap_or_else(|| usage());
     // SAFETY: see the extern declaration above — two fixed signums, one

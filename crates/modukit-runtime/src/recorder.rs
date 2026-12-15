@@ -16,6 +16,7 @@ use modukit_core::bus::Receiver;
 use modukit_core::identity::TopicId;
 use modukit_core::introspect::LedgerDump;
 use modukit_core::kernel::Kernel;
+use modukit_core::topic::QoS;
 
 /// The separate gap-statistics stream channel (D16 honest absence).
 pub const GAP_TOPIC: &str = "org.modukit.recorder.gaps";
@@ -23,7 +24,10 @@ const HEADER_METADATA: &str = "modukit.header";
 const FDSET_ATTACHMENT: &str = "org.modukit.runtime.proto.fdset";
 
 struct ChannelState {
-    channel_id: u16,
+    topic_id: TopicId,
+    /// Created lazily at the first delivered message so the channel metadata
+    /// can carry the QoS the bus actually declared at publish time.
+    channel_id: Option<u16>,
     receiver: Receiver,
     last_reported_drops: u64,
     messages: u64,
@@ -118,7 +122,6 @@ impl Recorder {
 
         let mut channels = BTreeMap::new();
         let topics: BTreeSet<String> = allowlist.iter().cloned().collect();
-        let channel_metadata: BTreeMap<String, String> = BTreeMap::new();
         for topic in topics {
             let topic_id = TopicId::try_new(topic.clone())
                 .map_err(|e| format!("bad allow-topic {topic:?}: {e:?}"))?;
@@ -126,13 +129,11 @@ impl Recorder {
                 .bus()
                 .subscribe(&topic_id)
                 .map_err(|e| format!("subscribe {topic}: {e:?}"))?;
-            let channel_id = writer
-                .add_channel(0, &topic, "application/octet-stream", &channel_metadata)
-                .map_err(|e| format!("mcap channel {topic}: {e}"))?;
             channels.insert(
                 topic,
                 ChannelState {
-                    channel_id,
+                    topic_id,
+                    channel_id: None,
                     receiver,
                     last_reported_drops: 0,
                     messages: 0,
@@ -157,12 +158,26 @@ impl Recorder {
     /// # Errors
     ///
     /// Any MCAP write error.
-    pub fn pump(&mut self, now_ns: u64) -> Result<usize, String> {
+    pub fn pump(&mut self, kernel: &Kernel, now_ns: u64) -> Result<usize, String> {
         let mut written = 0usize;
         for (topic, state) in self.channels.iter_mut() {
             while let Some(value) = state.receiver.try_recv() {
+                let channel_id = match state.channel_id {
+                    Some(id) => id,
+                    None => {
+                        let qos = kernel.bus().topic_qos(&state.topic_id).unwrap_or_default();
+                        let mut metadata = BTreeMap::new();
+                        metadata.insert("qos".to_string(), qos.to_string());
+                        let id = self
+                            .writer
+                            .add_channel(0, topic, "application/octet-stream", &metadata)
+                            .map_err(|e| format!("mcap channel {topic}: {e}"))?;
+                        state.channel_id = Some(id);
+                        id
+                    }
+                };
                 let header = MessageHeader {
-                    channel_id: state.channel_id,
+                    channel_id,
                     sequence: self.next_sequence,
                     log_time: now_ns,
                     publish_time: now_ns,
@@ -212,8 +227,8 @@ impl Recorder {
     /// # Errors
     ///
     /// Any MCAP write error.
-    pub fn finish(mut self, now_ns: u64) -> Result<RecorderSummary, String> {
-        let _ = self.pump(now_ns)?;
+    pub fn finish(mut self, kernel: &Kernel, now_ns: u64) -> Result<RecorderSummary, String> {
+        let _ = self.pump(kernel, now_ns)?;
         self.writer
             .finish()
             .map_err(|e| format!("mcap finish: {e}"))?;
@@ -247,6 +262,76 @@ pub struct VerifyReport {
     pub attachments: Vec<VerifiedAttachment>,
     pub messages: BTreeMap<String, u64>,
     pub gaps: Vec<GapRecord>,
+}
+
+/// One stored data message as the replay layer reads it back.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecordedMessage {
+    pub topic: String,
+    pub qos: QoS,
+    pub sequence: u32,
+    pub log_time: u64,
+    pub publish_time: u64,
+    pub data: Vec<u8>,
+}
+
+/// The replay-facing read-back of an MCAP file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecordedLog {
+    pub metadata: BTreeMap<String, BTreeMap<String, String>>,
+    pub messages: Vec<RecordedMessage>,
+}
+
+fn parse_qos(text: &str) -> QoS {
+    if let Some(rest) = text.strip_prefix("lossy(")
+        && let Some(n) = rest.strip_suffix(')').and_then(|n| n.parse::<u32>().ok())
+    {
+        return QoS::Lossy(n);
+    }
+    match text {
+        "keep-all" => QoS::KeepAll,
+        "bounded" => QoS::Bounded,
+        _ => QoS::LatestValue,
+    }
+}
+
+/// Read the header metadata and all stored messages in file order. The
+/// channel metadata `qos` O5b records travels back with each message so
+/// replay can re-enter the bus with the file's declared QoS.
+///
+/// # Errors
+///
+/// Unreadable file, invalid MCAP structure, or missing summary.
+pub fn read_log(path: &Path) -> Result<RecordedLog, String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("read {}: {e}", path.display()))?;
+    let summary = mcap::read::Summary::read(&bytes)
+        .map_err(|e| format!("mcap summary: {e}"))?
+        .ok_or_else(|| format!("{} carries no mcap summary", path.display()))?;
+    let mut metadata = BTreeMap::new();
+    for index in &summary.metadata_indexes {
+        let record = mcap::read::metadata(&bytes, index)
+            .map_err(|e| format!("mcap metadata record: {e}"))?;
+        metadata.insert(record.name, record.metadata);
+    }
+    let mut messages = Vec::new();
+    for message in MessageStream::new(&bytes).map_err(|e| format!("mcap message stream: {e}"))? {
+        let message = message.map_err(|e| format!("mcap message: {e}"))?;
+        let qos = message
+            .channel
+            .metadata
+            .get("qos")
+            .map(|text| parse_qos(text))
+            .unwrap_or_default();
+        messages.push(RecordedMessage {
+            topic: message.channel.topic.clone(),
+            qos,
+            sequence: message.sequence,
+            log_time: message.log_time,
+            publish_time: message.publish_time,
+            data: message.data.into_owned(),
+        });
+    }
+    Ok(RecordedLog { metadata, messages })
 }
 
 /// Parse an MCAP file with the mcap crate's reader and return its header
@@ -349,10 +434,10 @@ mod tests {
         }
         kernel.clock().advance(std::time::Duration::from_millis(7));
         recorder
-            .pump(kernel.clock().now().raw())
+            .pump(&kernel, kernel.clock().now().raw())
             .expect("pump messages");
         let summary = recorder
-            .finish(kernel.clock().now().raw())
+            .finish(&kernel, kernel.clock().now().raw())
             .expect("finish file");
         assert_eq!(summary.messages, 2);
         assert_eq!(summary.gap_records, 1);
@@ -387,6 +472,14 @@ mod tests {
                 total: 3,
             }]
         );
+        let log = read_log(&path).expect("read messages back");
+        let data: Vec<&RecordedMessage> = log
+            .messages
+            .iter()
+            .filter(|m| m.topic == "com.test.rec.topic")
+            .collect();
+        assert_eq!(data.len(), 2);
+        assert!(data.iter().all(|m| m.qos == QoS::Lossy(2)));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
