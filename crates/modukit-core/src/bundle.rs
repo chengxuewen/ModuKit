@@ -31,6 +31,10 @@ use crate::executor::{DlopenExecutor, Executor};
 use crate::identity::{BundleId, validate_reverse_dns};
 use crate::manifest::{Manifest, PlacementKind};
 
+/// D8 pending-update marker written under `<bundles>/<id>/`; its content is
+/// the version the next host boot activates.
+pub const PENDING_UPDATE_MARKER: &str = "update.pending";
+
 // The standalone failure type lives in `bundle_error` (file-size discipline).
 pub use crate::bundle_error::BundleError;
 
@@ -211,14 +215,13 @@ impl BundleInstaller {
         &self.config.objects
     }
 
-    /// Run the protocol over the staging entry `staged_name`. Identity is
-    /// read from the manifest, never the path (D35).
-    ///
-    /// # Errors
-    ///
-    /// The `BundleError` family; on any failure the install root is
-    /// untouched (verify-before-rename, D28 step order).
-    pub fn install(&self, staged_name: &str) -> Result<InstalledBundle, BundleError> {
+    /// Verify one staged bundle through the full D28/M7 ladder: checklist,
+    /// member hashes/sizes, D7 deploy <-> self-report cross-check. Nothing
+    /// under the install root is touched.
+    fn verify_staged(
+        &self,
+        staged_name: &str,
+    ) -> Result<(PathBuf, Manifest, Vec<HashEntry>, Vec<usize>), BundleError> {
         bundle_files::validate_rel(staged_name)?;
         let staged = self.config.staging.join(staged_name);
         let toml_path = staged.join("modukit.toml");
@@ -239,38 +242,34 @@ impl BundleInstaller {
                 path: artifact.clone(),
             });
         }
-        let mut big: Vec<&HashEntry> = Vec::new();
-        for entry in &entries {
+        let mut big: Vec<usize> = Vec::new();
+        for (index, entry) in entries.iter().enumerate() {
             let size = bundle_files::verify_member(&staged, entry)?;
             if size > bundle_files::OBJECT_THRESHOLD {
-                big.push(entry);
+                big.push(index);
             }
         }
 
-        // (d) duplicate identity against the installed set (D34).
-        let id_dir = self.config.bundles.join(manifest.id.as_str());
-        if id_dir.exists() {
-            return Err(BundleError::DuplicateId {
-                id: manifest.id.to_string(),
-            });
-        }
+        Ok((staged, manifest, entries, big))
+    }
 
-        // D7 cross-check: the staged artifact's self-report must agree
-        // with the deploy tier BEFORE the rename and before any call.
-        cross_check(&manifest, &staged)?;
-
+    fn commit_and_finish(
+        &self,
+        staged: &Path,
+        mut manifest: Manifest,
+        entries: Vec<HashEntry>,
+        big: Vec<usize>,
+        id_dir: &Path,
+        target: PathBuf,
+    ) -> Result<InstalledBundle, BundleError> {
         // D31 object store: > 1 MiB members become hardlinks to shared
         // objects (dedup), everything else stays a plain bundle member.
-        for entry in &big {
-            bundle_files::commit_object(&self.config.objects, &staged, entry)?;
+        for &index in &big {
+            bundle_files::commit_object(&self.config.objects, staged, &entries[index])?;
         }
-
         // (c) atomic rename staging -> install root.
-        let target = id_dir.join(&manifest.version);
-        std::fs::create_dir_all(&id_dir).map_err(|e| bundle_files::io_err(&id_dir, e))?;
-        std::fs::rename(&staged, &target).map_err(|e| bundle_files::io_err(&staged, e))?;
-
-        let mut manifest = manifest;
+        std::fs::create_dir_all(id_dir).map_err(|e| bundle_files::io_err(id_dir, e))?;
+        std::fs::rename(staged, &target).map_err(|e| bundle_files::io_err(staged, e))?;
         manifest.entry.artifact = target
             .join(&manifest.entry.artifact)
             .to_string_lossy()
@@ -282,9 +281,66 @@ impl BundleInstaller {
             manifest,
             big_files: big
                 .iter()
-                .map(|e| (e.path.clone(), e.sha256.clone()))
+                .map(|&index| (entries[index].path.clone(), entries[index].sha256.clone()))
                 .collect(),
         })
+    }
+
+    /// Run the protocol over the staging entry `staged_name`. Identity is
+    /// read from the manifest, never the path (D35).
+    ///
+    /// # Errors
+    ///
+    /// The `BundleError` family; on any failure the install root is
+    /// untouched (verify-before-rename, D28 step order).
+    pub fn install(&self, staged_name: &str) -> Result<InstalledBundle, BundleError> {
+        let (staged, manifest, entries, big) = self.verify_staged(staged_name)?;
+
+        // (d) duplicate identity against the installed set (D34).
+        let id_dir = self.config.bundles.join(manifest.id.as_str());
+        if id_dir.exists() {
+            return Err(BundleError::DuplicateId {
+                id: manifest.id.to_string(),
+            });
+        }
+        // D7 cross-check: the staged artifact's self-report must agree
+        // with the deploy tier BEFORE the rename and before any call.
+        cross_check(&manifest, &staged)?;
+        let target = id_dir.join(&manifest.version);
+        self.commit_and_finish(&staged, manifest, entries, big, &id_dir, target)
+    }
+
+    /// D8 update stage: verify a new version of an already-installed bundle
+    /// and place it under `<bundles>/<id>/<version>` with the pending marker
+    /// for the next host boot. The old version tree and the data slot stay
+    /// untouched; no running host is contacted (online control waits on O2).
+    ///
+    /// # Errors
+    ///
+    /// `NotInstalled` when the id has no install tree, `DuplicateId` when
+    /// that version already exists, otherwise the install verification
+    /// family.
+    pub fn update(&self, staged_name: &str) -> Result<InstalledBundle, BundleError> {
+        let (staged, manifest, entries, big) = self.verify_staged(staged_name)?;
+        let id_dir = self.config.bundles.join(manifest.id.as_str());
+        if !id_dir.is_dir() {
+            return Err(BundleError::NotInstalled {
+                id: manifest.id.to_string(),
+            });
+        }
+        let target = id_dir.join(&manifest.version);
+        if target.exists() {
+            return Err(BundleError::DuplicateId {
+                id: manifest.id.to_string(),
+            });
+        }
+        cross_check(&manifest, &staged)?;
+        let version = manifest.version.clone();
+        let installed = self.commit_and_finish(&staged, manifest, entries, big, &id_dir, target)?;
+        let marker = id_dir.join(PENDING_UPDATE_MARKER);
+        std::fs::write(&marker, format!("{version}\n"))
+            .map_err(|e| bundle_files::io_err(&marker, e))?;
+        Ok(installed)
     }
 
     /// (e) Uninstall: remove the install dir and the bundle's data root

@@ -184,7 +184,10 @@ show aggregates, not illusions); the monitor binary itself obeys this section's 
 
 ## 9. Update path (D8)
 
-**Status: design only - not implemented in v1 (adoption closeout ruling 5.4).**
+**Status: stop-based path landed (O7, 2026-12-15) - `modukit-bundle update` stages the
+new version with a pending marker for the next host boot; the in-process fixture
+`crates/modukit-core/tests/update_path.rs` exercises the kernel sequence for `dl` and
+`exe`. Online control of a running host stays deferred to a future hearing (D44).**
 
 The whitepaper lifecycle includes update (§4.1, `whitepaper.md:111`); year-1 semantics are
 **stop-based with a declared parallel escape hatch**:
@@ -192,7 +195,7 @@ The whitepaper lifecycle includes update (§4.1, `whitepaper.md:111`); year-1 se
 | Placement | Mechanism | States traversed |
 |---|---|---|
 | `dl` | new artifact staged (pending marker at `INSTALLED`), activated on next host boot | none for the running instance — the host restart cycle does the swap (01 §4: dlclose is not a reload strategy) |
-| `exe` | supervisor: `ACTIVE -> STOPPING -> (swap artifact) -> STARTING`, restart policy applies | existing §2 edges, no new states |
+| `exe` | the same legal stop-based path: `ACTIVE -> STOPPING -> RESOLVED`, install the new artifact over `RESOLVED`, resolve, start -> `ACTIVE` | existing §2 edges, no new states and no `STOPPING -> STARTING` edge |
 
 - Consumers observe exactly one `Unregistered -> Registered` event pair; surviving the gap is
   governed by the already-adjudicated `on_down` / `policy` fields (02 §2). No silent behavior

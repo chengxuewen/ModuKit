@@ -1,10 +1,11 @@
 //! modukit-bundle - the build-side CLI (bundle-pack-plan W2, R3 = A-prime).
 //!
-//! Three verbs, two of them thin adapters over mechanisms that already exist:
+//! Verbs, mostly thin adapters over mechanisms that already exist:
 //!
 //! ```text
 //! modukit-bundle pack <dir> --id <rdns> --version <ver> [--artifact <name>]
 //! modukit-bundle install --root <host-root> <dir> [--name <staged-name>]
+//! modukit-bundle update --root <host-root> <dir> [--name <staged-name>]
 //! modukit-bundle uninstall --root <host-root> <id>
 //! modukit-bundle verify <dir>
 //! ```
@@ -31,7 +32,7 @@ use modukit_core::pack;
 
 fn usage(code: i32) -> i32 {
     eprintln!(
-        "usage:\n  modukit-bundle pack <dir> --id <rdns> --version <ver> [--artifact <name>]\n  modukit-bundle install --root <host-root> <dir> [--name <staged-name>]\n  modukit-bundle uninstall --root <host-root> <id>\n  modukit-bundle verify <dir>"
+        "usage:\n  modukit-bundle pack <dir> --id <rdns> --version <ver> [--artifact <name>]\n  modukit-bundle install --root <host-root> <dir> [--name <staged-name>]\n  modukit-bundle update --root <host-root> <dir> [--name <staged-name>]\n  modukit-bundle uninstall --root <host-root> <id>\n  modukit-bundle verify <dir>"
     );
     code
 }
@@ -41,6 +42,7 @@ fn main() -> std::process::ExitCode {
     let code = match args.first().map(String::as_str) {
         Some("pack") => run_pack(&args[1..]),
         Some("install") => run_install(&args[1..]),
+        Some("update") => run_update(&args[1..]),
         Some("uninstall") => run_uninstall(&args[1..]),
         Some("verify") => run_verify(&args[1..]),
         _ => usage(2),
@@ -98,6 +100,14 @@ fn run_pack(args: &[String]) -> i32 {
 }
 
 fn run_install(args: &[String]) -> i32 {
+    run_stage(args, false)
+}
+
+fn run_update(args: &[String]) -> i32 {
+    run_stage(args, true)
+}
+
+fn run_stage(args: &[String], update: bool) -> i32 {
     let mut root: Option<PathBuf> = None;
     let mut dir: Option<PathBuf> = None;
     let mut name: Option<String> = None;
@@ -144,17 +154,37 @@ fn run_install(args: &[String]) -> i32 {
         eprintln!("modukit-bundle: stage {dir:?}: {err}");
         return 1;
     }
-    match installer.install(&staged) {
+    let outcome = if update {
+        installer.update(&staged)
+    } else {
+        installer.install(&staged)
+    };
+    match outcome {
         Ok(installed) => {
-            println!("installed: {}", installed.dir.display());
+            println!(
+                "{}: {}",
+                if update { "updated" } else { "installed" },
+                installed.dir.display()
+            );
             println!(
                 "manifest:  {}",
                 installed.dir.join(pack::MANIFEST_NAME).display()
             );
+            if update && let Some(id_dir) = installed.dir.parent() {
+                println!(
+                    "pending:   {}",
+                    id_dir
+                        .join(modukit_core::bundle::PENDING_UPDATE_MARKER)
+                        .display()
+                );
+            }
             0
         }
         Err(err) => {
-            eprintln!("modukit-bundle: install: {err}");
+            eprintln!(
+                "modukit-bundle: {}: {err}",
+                if update { "update" } else { "install" }
+            );
             1
         }
     }

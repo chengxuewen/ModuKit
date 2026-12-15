@@ -146,6 +146,92 @@ fn cli_pack_install_then_the_install_tree_boots() {
     let _ = std::fs::remove_dir_all(&pkg);
 }
 
+fn versioned_copy(src: &Path, dst: &Path, version: &str) -> PathBuf {
+    let bytes = std::fs::read(src).expect("read fixture");
+    let from = b"0.1.0\0";
+    let mut to = version.as_bytes().to_vec();
+    to.push(0);
+    assert_eq!(from.len(), to.len());
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    let mut replaced = 0;
+    while index < bytes.len() {
+        if index + from.len() <= bytes.len() && &bytes[index..index + from.len()] == from {
+            out.extend_from_slice(&to);
+            index += from.len();
+            replaced += 1;
+        } else {
+            out.push(bytes[index]);
+            index += 1;
+        }
+    }
+    assert!(replaced >= 1, "fixture carries its version string");
+    std::fs::write(dst, out).expect("write versioned fixture");
+    dst.to_path_buf()
+}
+
+#[test]
+fn cli_update_stages_new_version_and_keeps_installed_tree_and_data() {
+    let Some(so) = build_fixture("example", "example") else {
+        eprintln!("SKIPPING: fixture build failed");
+        return;
+    };
+    let root = scratch("update-root");
+    let root_arg = root.to_string_lossy().into_owned();
+    let pkg1 = scratch("update-v1");
+    write(
+        &pkg1,
+        "bundle.so",
+        &std::fs::read(&so).expect("read fixture so"),
+    );
+    let pkg1_arg = pkg1.to_string_lossy().into_owned();
+    let (code, _out, err) = cli(&["pack", &pkg1_arg, "--id", EXAMPLE_ID, "--version", "0.1.0"]);
+    assert_eq!(code, 0, "pack v1 failed: {err}");
+    let (code, _out, err) = cli(&["install", "--root", &root_arg, &pkg1_arg, "--name", "v1"]);
+    assert_eq!(code, 0, "install v1 failed: {err}");
+    let data_file = root.join("data").join(EXAMPLE_ID).join("keep.txt");
+    std::fs::create_dir_all(data_file.parent().expect("data parent")).expect("mkdir data");
+    std::fs::write(&data_file, b"runtime state survives an update").expect("write data");
+
+    let pkg2 = scratch("update-v2");
+    let v2 = versioned_copy(&so, &pkg2.join("bundle.so"), "0.2.0");
+    let _ = v2;
+    let pkg2_arg = pkg2.to_string_lossy().into_owned();
+    let (code, _out, err) = cli(&["pack", &pkg2_arg, "--id", EXAMPLE_ID, "--version", "0.2.0"]);
+    assert_eq!(code, 0, "pack v2 failed: {err}");
+    let (code, out, err) = cli(&[
+        "update", "--root", &root_arg, &pkg2_arg, "--name", "v2-stage",
+    ]);
+    assert_eq!(code, 0, "update failed: {out} {err}");
+
+    let id_dir = root.join("bundles").join(EXAMPLE_ID);
+    assert!(
+        id_dir.join("0.1.0").is_dir(),
+        "the running/installed version stays on disk"
+    );
+    assert!(
+        id_dir.join("0.2.0").is_dir(),
+        "the new version is staged under the install tree"
+    );
+    assert_eq!(
+        std::fs::read_to_string(id_dir.join("update.pending")).expect("pending marker"),
+        "0.2.0\n",
+        "the pending marker names the next-boot version"
+    );
+    assert_eq!(
+        std::fs::read(&data_file).expect("data survives"),
+        b"runtime state survives an update",
+        "update must not delete the bundle data slot"
+    );
+    assert!(
+        !root.join("staging").join("v2-stage").exists(),
+        "staging copy was consumed by the update"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&pkg1);
+    let _ = std::fs::remove_dir_all(&pkg2);
+}
+
 #[test]
 fn cli_pack_refuses_a_bad_id_and_verify_skips_an_unloadable_body() {
     let dir = scratch("fake");

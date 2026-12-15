@@ -42,7 +42,9 @@ semantics); anything finer waits for the multi-vendor trigger.
 
 **Duplicate identity (D34)**: installing a second bundle with the same id (any version) is
 rejected at staging - identity is unique per host, not per version. Version supersession is
-an UPDATE (D8), never a parallel install.
+an UPDATE (D8), never a parallel install; `modukit-bundle update` verifies and stages the
+new version under `<bundles>/<id>/<version>` with `update.pending` for the next host boot
+(the O7, 2026-12-15 landing), leaving the old tree and data slot untouched.
 
 `restart` is honored by the supervisor; under `dl` the host is already dead when the bundle
 "crashes" (01 §4), so these fields are inert for `dl` — recorded in the state machine docs,
