@@ -174,6 +174,63 @@ fn bundle_wrapper_tracks_the_v2_slots() {
 }
 
 #[test]
+fn bundle_wrapper_tracks_the_v4_context_view() {
+    // Structural pin (D1/H1): the hand-written C++ context view is pinned
+    // against the header struct's function-pointer member list; a new slot
+    // or a renamed member must fail this cell before the golden drifts.
+    let root = repo_root();
+    let header = std::fs::read_to_string(root.join("contracts/modukit_bundle.h")).unwrap();
+    let mut in_ctx = false;
+    let mut members = Vec::new();
+    for line in header.lines() {
+        let t = line.trim();
+        if t.starts_with("struct modukit_runtime_context_v1 {") {
+            in_ctx = true;
+            continue;
+        }
+        if in_ctx && t.starts_with('}') {
+            in_ctx = false;
+            continue;
+        }
+        if !in_ctx {
+            continue;
+        }
+        if let Some(start) = t.find("(*") {
+            let rest = &t[start + 2..];
+            if let Some(end) = rest.find(')') {
+                members.push(rest[..end].to_string());
+            }
+        }
+    }
+    assert_eq!(
+        members,
+        [
+            "log",
+            "register_service",
+            "find_services",
+            "call",
+            "get_config"
+        ],
+        "modukit_runtime_context_v1 fn-pointer members moved"
+    );
+    let produced = emit_bundle_hpp(&header).unwrap();
+    assert!(
+        produced.contains("acquire_context") && produced.contains("has_context()"),
+        "host wrapper lacks the v4 acquire_context door"
+    );
+    for verb in members {
+        assert!(
+            produced.contains(&format!("ctx_->{verb}(")),
+            "v4 context wrapper lacks the {verb} forwarder"
+        );
+    }
+    assert!(
+        produced.contains("MODUKIT_RUNTIME_CONTEXT_VERSION"),
+        "context handshake guard missing"
+    );
+}
+
+#[test]
 fn embed_wrapper_tracks_the_real_header_verbs() {
     // Structural pin: the wrapper must carry one method per header verb, in
     // declaration order (26 verbs after the S1 find_services and D115

@@ -7,7 +7,8 @@
   --bundle_header contracts/modukit_bundle.h --output_dir <dir>
 
   C++ BUNDLE FACE host view (Stage-5 N1, D96 ruling 2/5; the wave-2
-  T1 v3 clock-door views per D99 R2): one forwarding method per
+  T1 v3 clock-door views per D99 R2, and the v4 runtime-context view
+  (acquire_context + the hand-written Context wrapper): one forwarding method per
   parsed HostAbiV2 slot (4 today), the timer tail forwarded
   behind the HostAbiV3 size guard, and per parsed HostAbiV3 tail slot. `has_bus()` is the size
   guard a bundle owes before reading the v2 tail (`has_timer()` for the v3 tail); a slot
@@ -24,8 +25,65 @@
 
 namespace modukit {
 
+/* View over the v4 runtime context (D115 rulings 1+2; borrowed from
+  start until stop returns). Hand-written per the D1 context-view arm:
+  the context struct uses inline fn-pointer members, not a slot typedef. */
+class Context {
+ public:
+  explicit Context(const modukit_runtime_context_v1 *ctx) : ctx_(ctx) {}
+
+  [[nodiscard]] bool valid() const {
+    return ctx_ != nullptr &&
+           ctx_->size >= sizeof(modukit_runtime_context_v1) &&
+           ctx_->abi_version == MODUKIT_RUNTIME_CONTEXT_VERSION;
+  }
+
+  static constexpr int32_t kNoContext = -14; /* NOT_FOUND */
+
+  [[nodiscard]] int32_t log(int32_t level, const char *component,
+                            const char *message) const {
+    return ctx_ != nullptr
+               ? ctx_->log(ctx_->user, level, component, message)
+               : kNoContext;
+  }
+
+  [[nodiscard]] int32_t register_service(const char *service_id,
+                                         const char *properties,
+                                         modukit_service_call_fn_t call) const {
+    return ctx_ != nullptr
+               ? ctx_->register_service(ctx_->user, service_id, properties, call)
+               : kNoContext;
+  }
+
+  [[nodiscard]] int32_t find_services(const char *filter, uint8_t *out_buf,
+                                      size_t buf_cap, size_t *out_len) const {
+    return ctx_ != nullptr
+               ? ctx_->find_services(ctx_->user, filter, out_buf, buf_cap, out_len)
+               : kNoContext;
+  }
+
+  [[nodiscard]] int32_t call(const char *service_id, const char *method,
+                             const uint8_t *input, size_t input_len,
+                             uint8_t *response, size_t response_cap) const {
+    return ctx_ != nullptr
+               ? ctx_->call(ctx_->user, service_id, method, input, input_len,
+                            response, response_cap)
+               : kNoContext;
+  }
+
+  [[nodiscard]] int32_t get_config(const char *key, uint8_t *out_buf,
+                                   size_t buf_cap, size_t *out_len) const {
+    return ctx_ != nullptr
+               ? ctx_->get_config(ctx_->user, key, out_buf, buf_cap, out_len)
+               : kNoContext;
+  }
+
+ private:
+  const modukit_runtime_context_v1 *ctx_;
+};
+
 /* View over the host table handed to a bundle's start (borrowed for
-  the call; 01 §3 rule 2 applies unchanged to v2 and v3). */
+  the call; 01 §3 rule 2 applies unchanged to v2, v3 and v4). */
 class Host {
  public:
   explicit Host(const modukit_host_abi_v1 *table)
@@ -37,6 +95,10 @@ class Host {
       v3_(table != nullptr &&
               table->size >= sizeof(modukit_host_abi_v3)
                   ? reinterpret_cast<const modukit_host_abi_v3 *>(table)
+                  : nullptr),
+      v4_(table != nullptr &&
+              table->size >= sizeof(modukit_host_abi_v4)
+                  ? reinterpret_cast<const modukit_host_abi_v4 *>(table)
                   : nullptr)
   {
   }
@@ -61,6 +123,19 @@ class Host {
      table at least sizeof(modukit_host_abi_v3) wide (the timer tail). */
   [[nodiscard]] bool has_timer() const {
     return v3_ != nullptr;
+  }
+
+  /* The v4 door: true only when the declared major delivered a
+     table at least sizeof(modukit_host_abi_v4) wide. */
+  [[nodiscard]] bool has_context() const {
+    return v4_ != nullptr;
+  }
+
+  /* Acquire the kernel-owned runtime context (empty view when no v4 table). */
+  [[nodiscard]] Context acquire_context() const {
+    return v4_ != nullptr
+               ? Context(v4_->acquire_context(v4_->user))
+               : Context(nullptr);
   }
 
   /* No table at all (null) vs a narrower declared major: the
@@ -109,6 +184,7 @@ class Host {
   const modukit_host_abi_v1 *v1_;
   const modukit_host_abi_v2 *v2_;
   const modukit_host_abi_v3 *v3_;
+  const modukit_host_abi_v4 *v4_;
 };
 
 }  // namespace modukit

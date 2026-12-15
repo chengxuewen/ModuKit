@@ -187,10 +187,13 @@ HOST4 field. Rust column: `host_v4.rs` trampolines over the kernel's
 one tab-separated `key=value` properties text (numeric values ride as
 integers, so `>=`/`<=` and the reserved `ranking` key work). The C++
 `generated` column covers the table slots the v2 bundle face already emits;
-`acquire_context` and the context struct are hand-written until the codegen
-lane learns the v4 door. Proof chain: `host_v4.rs` unit test (fake
-executor: post-start log, properties registration, filter, config read,
-id-addressed call, release at stop).
+the bundle-face generator now also emits the `acquire_context` forwarder and
+the hand-written `Context` wrapper over `modukit_runtime_context_v1` (pinned
+by the `cpp_emitter` unit test; D1/H1). Proof chain: `host_v4.rs` unit test
+(fake executor: post-start log, properties registration, filter, config read,
+id-addressed call, release at stop) plus the real door and exe cross column -
+`test-bundles/rs/ctxv4` + `crates/modukit-core/tests/abi_v4_door.rs` +
+`crates/modukit-core/tests/abi_v4_cross.rs` under the `abi-v4-door` leg.
 
 | Capability | C | C++ | Rust | Python | JS |
 |---|---|---|---|---|---|
@@ -203,7 +206,7 @@ id-addressed call, release at stop).
 | `bus_unsubscribe` (HostAbiV4 slot) | header | generated | native | planned | planned |
 | `timer_schedule` (HostAbiV4 slot) | header | generated | native | planned | planned |
 | `clock_now` (HostAbiV4 slot) | header | generated | native | planned | planned |
-| `acquire_context` (HostAbiV4 verb) | header | hand-written | native | planned | planned |
+| `acquire_context` (HostAbiV4 verb) | header | generated | native | planned | planned |
 
 ## E. Bundle wire v1 (D106)
 The `exe` control-channel frame ledger (wave-2 bundle door, batch 1, plan

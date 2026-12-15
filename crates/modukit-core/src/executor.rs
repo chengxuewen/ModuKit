@@ -237,6 +237,13 @@ impl DlopenPlugin {
         if desc.abi_version == crate::abi::ABI_VERSION_V3 {
             return Self::validate_v3(desc);
         }
+        // D115 ruling 1 v4 runtime-context door: a declared major 4 asks for
+        // the HostAbiV4 table (the byte-identical v3 prefix plus
+        // `acquire_context`). Purely additive - any other liar major still
+        // lands AbiMismatch unchanged.
+        if desc.abi_version == crate::abi::ABI_VERSION_V4 {
+            return Self::validate_v4(desc);
+        }
         if desc.abi_version != ABI_VERSION {
             return Err(KernelError::AbiMismatch {
                 expected: ABI_VERSION,
@@ -282,6 +289,26 @@ impl DlopenPlugin {
     /// so the size/pointer guards are the v1/v2 ones; only the version-
     /// equality guard becomes declared-major 3.
     fn validate_v3(desc: &BundleAbiV1) -> Result<(), KernelError> {
+        if desc.size < BundleAbiV1::expected_size() {
+            return Err(KernelError::DescriptorTooSmall {
+                expected: BundleAbiV1::expected_size(),
+                found: desc.size,
+            });
+        }
+        if desc.start.is_none() {
+            return Err(KernelError::HandshakeIncomplete { what: "start" });
+        }
+        if desc.stop.is_none() {
+            return Err(KernelError::HandshakeIncomplete { what: "stop" });
+        }
+        Ok(())
+    }
+
+    /// v4 door guards (D115 ruling 1, delivered by D1/H1): the descriptor
+    /// shape is unchanged (the FOURTH table is host-side only), so the
+    /// size/pointer guards mirror v1-v3 and only the version-equality guard
+    /// becomes declared-major 4.
+    fn validate_v4(desc: &BundleAbiV1) -> Result<(), KernelError> {
         if desc.size < BundleAbiV1::expected_size() {
             return Err(KernelError::DescriptorTooSmall {
                 expected: BundleAbiV1::expected_size(),
@@ -471,22 +498,53 @@ mod v3_door_guard_tests {
     }
 
     #[test]
-    fn unknown_major_4_stays_abi_mismatch_at_the_same_door() {
-        // The v3 arm does not swallow the liar guard: an unknown major 4
-        // falls through to the equality check exactly as majors 3-pre-T1
-        // and 99 did before it (plan §1: the guard already returns it).
-        let err = DlopenPlugin::validate(&desc(4, BundleAbiV1::expected_size(), true, true))
-            .expect_err("major 4 is not a door this host publishes");
+    fn unknown_major_5_and_99_stay_abi_mismatch_at_the_same_door() {
+        // The v4 arm does not swallow the liar guard: unknown majors 5 and
+        // 99 fall through to the equality check exactly as major 4 did
+        // before the v4 door opened (D1 flipped this cell).
+        for major in [5, 99] {
+            let err =
+                DlopenPlugin::validate(&desc(major, BundleAbiV1::expected_size(), true, true))
+                    .expect_err("unknown majors are not doors this host publishes");
+            assert!(
+                matches!(
+                    err,
+                    KernelError::AbiMismatch {
+                        expected: ABI_VERSION,
+                        found
+                    } if found == major
+                ),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
+    fn v4_door_keeps_the_descriptor_shape_guards() {
+        let err = DlopenPlugin::validate(&desc(
+            crate::abi::ABI_VERSION_V4,
+            BundleAbiV1::expected_size() - 1,
+            true,
+            true,
+        ))
+        .expect_err("a short v4 descriptor must be refused");
         assert!(
-            matches!(
-                err,
-                KernelError::AbiMismatch {
-                    expected: ABI_VERSION,
-                    found: 4
-                }
-            ),
+            matches!(err, KernelError::DescriptorTooSmall { .. }),
             "{err}"
         );
+        for (start, stop, what) in [(false, true, "start"), (true, false, "stop")] {
+            let err = DlopenPlugin::validate(&desc(
+                crate::abi::ABI_VERSION_V4,
+                BundleAbiV1::expected_size(),
+                start,
+                stop,
+            ))
+            .expect_err("a null lifecycle slot must be refused");
+            assert!(
+                matches!(&err, KernelError::HandshakeIncomplete { what: w } if *w == what),
+                "{err}",
+            );
+        }
     }
 
     /// PINNED behavior, plan §1 exe item (review recast): the child runner

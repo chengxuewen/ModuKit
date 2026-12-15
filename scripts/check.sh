@@ -60,6 +60,7 @@ ctest-stage4
 cmake-smoke
 embed-parity
 gate-abi
+abi-v4-door
 capability-ledger
 gate-agents
 gate-rules
@@ -443,6 +444,12 @@ bash scripts/check-embed-parity.sh || { note "FAIL embed-parity"; status=1; }
 if [ -f scripts/gate-abi.sh ]; then
   bash scripts/gate-abi.sh || { note "FAIL gate-abi"; status=1; }
 else note "skip gate-abi (no script)"; fi
+
+# leg: abi-v4-door (D1/H1): declared-major-4 through the real dl door + exe
+# cross column; PASS markers forbid skip-green when the fixture cannot build.
+if [ -f scripts/check-abi-v4.sh ]; then
+  bash scripts/check-abi-v4.sh || { note "FAIL abi-v4-door"; status=1; }
+else note "skip abi-v4-door (no script)"; fi
 
 # leg: capability ledger (Stage-4 M1 lane #7, plan §4 gate adoption note):
 # every EMBED_VERBS verb has a row in docs/capability-ledger.md; unshipped
