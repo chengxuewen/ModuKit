@@ -121,7 +121,7 @@ cands=$(awk '
       s = substr(s, RSTART + RLENGTH)
       sub(/#.*/, "", t)
       if (t == "") continue
-      if (t ~ /^[\/~]/ || t ~ /^\./) continue        # absolute or file-relative - skip
+      if (t ~ /^[\/~]/) continue        # absolute - skip; ./ and ../ resolve against the file dir
       if (t ~ /^target\//) continue                  # generated-artifact paths (llms.txt)
       if (t ~ /^https?:/ || t ~ /^mailto:/) continue
       if (t ~ /:/ || t ~ /[*?\[\]|]/) continue       # schemes and globs - never guess
@@ -151,7 +151,7 @@ if [ -n "$cands" ]; then
         ;;
       PATH)
         first=${cand%%/*}
-        [ -e "$first" ] || continue   # top segment must exist - concept/field shapes skip
+        [ -e "$first" ] || [ -e "$dir/$first" ] || continue   # top segment must exist at root or file dir - concept/field shapes skip
         checked=$((checked + 1))
         if [ ! -e "$cand" ] && [ ! -e "$dir/$cand" ]; then
           printf 'dead doc-ref: %s -> `%s` (no such path from repo root or %s)\n' "$file" "$cand" "$dir"
@@ -160,7 +160,7 @@ if [ -n "$cands" ]; then
         ;;
       LINK)
         case "$cand" in
-          */*) first=${cand%%/*}; [ -e "$first" ] || continue ;;
+          */*) first=${cand%%/*}; [ -e "$first" ] || [ -e "$dir/$first" ] || continue ;;
         esac
         checked=$((checked + 1))
         if [ ! -e "$cand" ] && [ ! -e "$dir/$cand" ]; then
