@@ -13,8 +13,7 @@
 |---|---|---|---|
 | adoption-closeout | active | [PLAN.md](adoption-closeout/PLAN.md) | v12 (2026-12-14): WP1-WP6 executed; open: the Windows naming/scaffold run and the maintainer review of `docs/architecture.md` + the reference state-gap analysis |
 | agent-governance-borrow | active | [PLAN.md](agent-governance-borrow/PLAN.md) | v5: GB-1..GB-13 landed (GB-13 = D117, the OpenDIADS round two); open: GB-2 phase B (needs a maintainer D-word), GB-4/5/6/11/12 trigger-gated |
-| pixi-dualtrack | active (closeout unrecorded) | [PLAN.md](pixi-dualtrack/PLAN.md) | T1 (toolchain escape hatch, `docs/env.md`) and T2 (failure hints in `modukit.sh`/`pixi.sh`) are on disk; T3's reference-profile lesson is not found; the plan carries no closeout line |
-| panel-correctness-pass | armed (not started) | [PLAN.md](panel-correctness-pass/PLAN.md) + [HEARING.md](panel-correctness-pass/HEARING.md) | v2 (2026-12-15): five-role panel + ten adjudications (B,A,A,B,B,B,B,A,A,B; D121) + a four-role plan-review round folded (HEARING §7); doc-revision pre-work DONE gate-green (uncommitted); code lanes D (defects TDD, order H1->H4->H5->H3) / O (split O1-O8, O2 attach hearing first) / B armed-not-started, H hearings gated on creditors |
+| panel-correctness-pass | armed (not started) | [PLAN.md](panel-correctness-pass/PLAN.md) + [HEARING.md](panel-correctness-pass/HEARING.md) | v2 (2026-12-15): five-role panel + ten adjudications (B,A,A,B,B,B,B,A,A,B; D121) + a four-role plan-review round folded (HEARING §7); doc-revision pre-work DONE, gate-green and COMMITTED (`fbeb963`/`ced7c7f`/`b141468`); code lanes D (defects TDD, order H1->H4->H5->H3) / O (split O1-O8, O2 attach hearing first) / B armed-not-started, H hearings gated on creditors |
 
 ## Archived rounds (delivered; kept verbatim)
 
@@ -28,6 +27,7 @@
 | mcp-browser | as-built | [PLAN.md](_archive/mcp-browser/PLAN.md) | rev 4: W1-W5 landed 2026-11-25 (D112) |
 | onboarding | executed | [PLAN.md](_archive/onboarding/PLAN.md) | rev 6: E1-E7 landed 2026-11-24 |
 | out-layout | executed | [PLAN.md](_archive/out-layout/PLAN.md) | rev 1: all four steps landed 2026-11-11 (P17) |
+| pixi-dualtrack | executed | [PLAN.md](_archive/pixi-dualtrack/PLAN.md) | rev 1: T1-T3 landed 2026-11-23 (`a94d4a2`); closeout recorded 2026-12-15 |
 | plugin-management | complete | [PLAN.md](_archive/plugin-management/PLAN.md) | rev 8: S1-S4 landed; the B1-B6 example sweep rode rev 8 |
 | stage-1 | record | [PLAN.md](_archive/stage-1/PLAN.md) | resumption outline; Stage-1 closed before the wave-2 volumes |
 | stage-2 | closed | [PLAN.md](_archive/stage-2/PLAN.md) | accepted and closed 2026-10-18 (D82-D88) |

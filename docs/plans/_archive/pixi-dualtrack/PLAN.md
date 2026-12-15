@@ -1,12 +1,17 @@
 # pixi dual-track plan - escape-hatch visibility, failure guidance, lessons
 
-> STATUS: PLAN OF RECORD, 2026-11-11 (revision 1). Three small improvements
-> drawn from the MediaServo dual-track comparison (@ 9d22cba): document the
-> system-toolchain escape hatch, add failure guidance in the MediaServo
-> bootstrap_hint spirit, and record the dual-track lesson in the reference
-> profile. Documentation and message layer only - zero behavior change to
-> what runs, zero gate impact. The two "learn MediaServo's automation" ideas
-> are recorded as REJECTED with reasons (see section 1).
+> STATUS: EXECUTED 2026-11-23 (`a94d4a2`), archived 2026-12-15. Three small
+> improvements drawn from the MediaServo dual-track comparison (@ 9d22cba):
+> document the system-toolchain escape hatch, add failure guidance in the
+> MediaServo bootstrap_hint spirit, and record the dual-track lesson in the
+> reference profile. Documentation and message layer only - zero behavior
+> change to what runs, zero gate impact. The two "learn MediaServo's
+> automation" ideas are recorded as REJECTED with reasons (see section 1).
+> Closeout: T1 `docs/env.md` "Toolchain escape hatch" section; T2 pre-flight
+> STATUS/WARNING before the REQUIRED call in `modukit_ensure_polyorch_rust`
+> (both branches proved with `cmake -P`, the body records it) plus the
+> `system` preset; T3 the dual-track lesson at
+> `docs/reference/mediaservo.md:177`. No debt left open from section 7.
 
 ## 0. Discussion anchors (this plan's source)
 
@@ -116,5 +121,10 @@ One commit for the whole batch (documentation + one CMake message); the full
 
 ## 8. Change log
 
+- 2026-12-15: closeout recorded - executed 2026-11-23 as `a94d4a2`; the round
+  moved to `_archive/`. The plans/README row previously claimed "T3's
+  reference-profile lesson is not found" - it sits at
+  `docs/reference/mediaservo.md:177`, recorded here so the stale claim is not
+  re-inherited.
 - 2026-11-11 revision 1: drawn from the MediaServo dual-track discussion;
   three steps T1-T3; two automation ideas recorded as rejected (section 0).
