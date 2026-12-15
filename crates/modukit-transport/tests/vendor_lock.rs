@@ -27,17 +27,38 @@ use std::path::PathBuf;
 /// vendor tree — an "innocent" helper or a second vendor — shows up here as a
 /// diff and must go through its own decision, not slip into a milestone.
 const APPROVED_CRATES_IO: &[&str] = &[
+    "array-init",
+    "bimap",
+    "binrw",
+    "binrw_derive",
+    "bytemuck",
+    "byteorder",
     "cfg-if",
+    "crc32fast",
+    "darling",
+    "darling_core",
+    "darling_macro",
+    "enumset",
+    "enumset_derive",
     "equivalent",
+    "fnv",
     "hashbrown",
+    "hermit-abi",
+    "ident_case",
     "indexmap",
     "libloading",
+    // D122 O5b: mcap 0.26.0 (default-features = false) and its exact tree.
+    "mcap",
+    "num_cpus",
+    "owo-colors",
+    "paste",
     "proc-macro2",
     "quote",
     "serde",
     "serde_core",
     "serde_derive",
     "serde_spanned",
+    "static_assertions",
     "syn",
     "toml",
     "toml_datetime",
@@ -60,6 +81,12 @@ const ADMITTED_VENDOR_VERSION: &str = "0.10.0";
 /// `iceoryx` and every future vendor are gate material for their own hearing,
 /// never a silent milestone entry.
 const FORBIDDEN_VENDORS: &[&str] = &["iceoryx", "zenoh", "tokio", "nix"];
+
+/// D122 O5b: the recorder container enters as one exact-pinned dependency
+/// of modukit-runtime only (the shared APPROVED_CRATES_IO amendment above
+/// names its closed tree; this root + pin are the auditability anchor).
+const ADMITTED_MCAP_ROOT: &str = "mcap";
+const ADMITTED_MCAP_PIN: &str = "0.26.0";
 
 /// The D102-admitted JS bridge tree (the hearing's R2-R4 rulings; the M0
 /// probe is the version oracle, D25's auditability inherited whole).
@@ -197,6 +224,53 @@ fn the_crates_io_set_is_the_frozen_baseline_plus_exactly_the_admitted_vendor_tre
         vendor_pkg.version, ADMITTED_VENDOR_VERSION,
         "the admitted vendor must sit at its exact D25 pin"
     );
+}
+
+#[test]
+fn the_mcap_recorder_dependency_is_exact_pinned_and_runtime_only() {
+    let packages = lockfile_packages();
+    let mcap = packages
+        .iter()
+        .find(|p| p.name == ADMITTED_MCAP_ROOT)
+        .expect("mcap is locked after D122");
+    assert_eq!(
+        mcap.version, ADMITTED_MCAP_PIN,
+        "mcap sits at its exact D25 pin (D122 O5b)"
+    );
+    let runtime = packages
+        .iter()
+        .find(|p| p.name == "modukit-runtime")
+        .expect("modukit-runtime is in the lock");
+    assert!(
+        runtime.deps.iter().any(|d| d == ADMITTED_MCAP_ROOT),
+        "modukit-runtime carries the mcap root edge"
+    );
+    let runtime_toml = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(std::path::Path::parent)
+            .expect("repo root")
+            .join("crates/modukit-runtime/Cargo.toml"),
+    )
+    .expect("modukit-runtime Cargo.toml");
+    assert!(
+        runtime_toml.lines().any(|l| l.trim()
+            == format!(
+                "mcap = {{ version = \"={ADMITTED_MCAP_PIN}\", default-features = false }}"
+            )),
+        "mcap must stay exact-pinned and feature-lean in modukit-runtime"
+    );
+    for member in packages
+        .iter()
+        .filter(|p| p.source.is_none() && p.name != "modukit-runtime")
+    {
+        let reach = closure_of(&packages, &member.name);
+        assert!(
+            !reach.contains(ADMITTED_MCAP_ROOT),
+            "local package {} reaches mcap; only modukit-runtime hosts the recorder",
+            member.name
+        );
+    }
 }
 
 #[test]

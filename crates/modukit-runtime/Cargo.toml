@@ -20,6 +20,9 @@ path = "src/debug_reader.rs"
 
 [dependencies]
 modukit-core = { path = "../modukit-core" }
+# O5b recorder container (D122, D16 mcap-first; exact pin per D25; no
+# compression features so the dependency tree stays lean).
+mcap = { version = "=0.26.0", default-features = false }
 
 [lints]
 workspace = true
