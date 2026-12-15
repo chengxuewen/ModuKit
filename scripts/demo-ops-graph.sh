@@ -103,6 +103,18 @@ case "$observed" in
   *"edge com.example.graph-provider provides com.example.graph-provider"*) ;;
   *) red "observed view lacks the matched provides edge" ;;
 esac
+case "$observed" in
+  *"ledger retained="*) ;;
+  *) red "observed view lacks the ledger summary" ;;
+esac
+case "$observed" in
+  *"ledger seq="*" ts="*) ;;
+  *) red "observed view lacks edge timestamps" ;;
+esac
+case "$observed" in
+  *"counters registry_acquires="*) ;;
+  *) red "observed view lacks the surfaced counters" ;;
+esac
 
 diff=$("$CLI" graph "$mp" "$mc" 2>&1)
 rc=$?
