@@ -453,7 +453,7 @@ O5a DoD: a real host boot exposes all three header parts non-empty and correct.
 - **Dependency (adj 2-A)**: mcap is the container D16 names and modules/09 puts first; it
   is NOT in the workspace and D78 said "no mcap dependency enters" until its re-activation
   trigger fires (real cross-process traffic + tooling demanding records - both true today).
-  Land the paperwork FIRST: a D-entry firing that trigger, the `APPROVED_CRATES_IO`
+  Land the paperwork FIRST: a D-entry firing that trigger (minted 2026-12-15 as **D122**), the `APPROVED_CRATES_IO`
   baseline amendment (`vendor_lock.rs:29-52`; any new crates.io package reds the workspace
   test with "slipped"), a `deny.toml` license line, and an exact pin (D25). The own-TL
   fallback container stays the fallback triggered by a failed adoption health check
@@ -549,7 +549,7 @@ all 14 findings re-verified against the tree by the lead).
 | # | Topic | Ruling | Consequence |
 |---|---|---|---|
 | 1 | O4 CALL edges | **A** | O4 surfaces only existing getters/fields; CALL edge family moves to H under a named creditor |
-| 2 | O5 mcap dependency | **A** | paperwork first: D-entry firing D78's trigger, vendor baseline amendment, deny license line, exact pin |
+| 2 | O5 mcap dependency | **A** | paperwork first: D122 fires D78's trigger; vendor baseline amendment, deny license line, exact pin |
 | 3 | O5 header | **B** | split O5a (host feeds fdset, manifest snapshot, host stamp) before O5b recorder |
 | 4 | O1 command owner | **A** | commands live in modukit-cli; boot flow copied from host.rs with a same-source comment |
 | 5 | O1 declared view source | **A** | CLI reads manifest files with Manifest::from_toml_str; no kernel item; no O3 wait |

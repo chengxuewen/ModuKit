@@ -1471,3 +1471,42 @@
   v2 ops wave with test scenarios; cheap fold-ins to the defect volume (M11 pdeathsig one-liner,
   M13 one-per-rung prose, stale counts); M12 rated LOW + the single-direction asymmetry to be
   documented as deliberate (dl trusted tier, abort is not UB).
+
+## D122: O sub-plan review - mcap dependency enters, D8 update path, replay pacing, restart window (2026-12-15)
+
+- **Context**: a four-role isolated panel (R1 correctness BLOCK, R2 evidence, R3 ABI, R4 ops)
+  reviewed the O1-O8 sub-plan (`docs/plans/panel-correctness-pass/PLAN.md` §10); fourteen
+  findings re-verified against the tree; ten adjudications walked one by one
+  (user-adjudicated one by one, A,A,B,A,A,A,A,A,A,A; `PLAN.md` §11, `HEARING.md` §8). Four
+  rulings touch the decision ledger; the rest are plan-level detail.
+- **Decision**:
+  1) **mcap dependency enters**: D78's "No mcap dependency enters" is superseded for the O5b
+     recorder - D78's own re-activation trigger is met (real cross-process traffic exists; the
+     ops wave demands recorded sessions). The paperwork lands FIRST, before any mcap code: the
+     `APPROVED_CRATES_IO` vendor baseline amendment (`vendor_lock.rs:29-52` reds on any new
+     crates.io package), a `deny.toml` license line, and an exact pin (D25). The own TL-framed
+     fallback container stays the fallback (modules/09 §4), never the first choice.
+  2) **D8 update path clarified**: the exe update runs the legal stop -> RESOLVED -> install
+     (allowed over RESOLVED, `kernel.rs:326-331`) -> resolve -> start path. No `Stopping ->
+     Starting` edge exists (`lifecycle.rs:62-78`), so D8's "STOPPING->STARTING cycle" wording
+     and `modules/03:189`'s "existing §2 edges" are corrected in the module doc (the sentence
+     was false against its own table). Entry point: `modukit-bundle update <dir>` (none exists
+     today). Consumers still see exactly one Unregistered->Registered pair; the gate must also
+     assert the version actually changed.
+  3) **Replay pacing vs kernel clock domain**: replay pacing is a replay-layer knob
+     (`realtime|burst|step`); the kernel clock domain remains the shipped three
+     (`Real|Sim|Step`, `clock.rs:53-61`) and the file header records which was in force. No
+     burst clock variant is added.
+  4) **Restart budget becomes a time-window reset**: not lifetime-cumulative (attempts never
+     reset today, `proc_supervisor.rs:313,322`); scheduled in O8. Also correct the
+     self-contradicting `modules/03:57` row ("any" from-column vs three-state note; the code
+     allows any -> UNINSTALLED, `lifecycle.rs:62-64`, `kernel.rs:688-696`).
+- **Rationale**: D78's re-activation trigger fired; the new dependency follows the repo's own
+  rule ("must go through its own decision, not slip into a milestone", `vendor_lock.rs:1-16`).
+  D8's sentence and the module doc claimed a transition the state table forbids; the planned
+  path is the legal one and yields the same consumer-visible outcome. The wall-clock timing
+  difference in replay is D16's own "content deterministic, timing explicitly NOT".
+- **Reference**: `docs/plans/panel-correctness-pass/PLAN.md` §10-§11; `HEARING.md` §8;
+  `.agents/memorys/decisions.md` D8, D16, D25, D78;
+  `docs/modules/03-lifecycle-state-machine.md` §2;
+  `docs/modules/09-recording-and-replay.md` §3-§4.
