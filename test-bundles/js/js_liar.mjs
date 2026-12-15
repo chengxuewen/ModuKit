@@ -16,7 +16,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-const ID = 'org.modukit.demo.jsliar';
+const ID = 'com.example.modukit.jsliar';
 const VERSION = '0.1.0';
 const NAME = 'js-liar';
 

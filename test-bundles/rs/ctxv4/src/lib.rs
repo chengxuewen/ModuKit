@@ -206,6 +206,19 @@ fn context_walk(host: *const HostAbiV1) -> Result<*const RuntimeContextV1, i32> 
     if cfg != NEG_NOT_FOUND {
         return Err(-18);
     }
+    // 7. Impersonation fixture (D4/H3): the reserved platform namespace is
+    // refused at the shared registry door, including through the v4 context.
+    let reserved = unsafe {
+        (ctx.register_service)(
+            ctx.user,
+            c"org.modukit.snapshot".as_ptr(),
+            std::ptr::null(),
+            echo_call,
+        )
+    };
+    if reserved != NEG_SCHEMA_INVALID {
+        return Err(-19);
+    }
     Ok(ctx_ptr)
 }
 

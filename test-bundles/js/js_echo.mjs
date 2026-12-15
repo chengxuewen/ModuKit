@@ -35,10 +35,10 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-const ID = 'org.modukit.demo.jsecho';
+const ID = 'com.example.modukit.jsecho';
 const VERSION = '0.1.0';
 const NAME = 'js-echo';
-const TOPIC = 'org.modukit.demo.wire-echo';
+const TOPIC = 'com.example.modukit.wire-echo';
 const DERIV = Buffer.from('|bus'); // the derivative marker the driver asserts on
 
 function findSkin() {

@@ -31,6 +31,9 @@ pub use crate::registry_types::{
 pub enum RegistryError {
     /// Canonical key must ride the properties under `service.id` (D9).
     MissingServiceId,
+    /// `org.modukit.*` is reserved for the kernel's platform services; a
+    /// bundle-side registration through the shared door is refused (D4/H3).
+    ReservedServiceId { service_id: String },
     /// Unknown or already removed registration id.
     UnknownRegistration { id: i64 },
     /// The same handle released twice — call sites owe exactly one release.
@@ -45,6 +48,12 @@ impl std::fmt::Display for RegistryError {
         match self {
             RegistryError::MissingServiceId => {
                 write!(f, "registration properties must carry `service.id` (D9)")
+            }
+            RegistryError::ReservedServiceId { service_id } => {
+                write!(
+                    f,
+                    "service id {service_id:?} is inside the reserved org.modukit.* namespace"
+                )
             }
             RegistryError::UnknownRegistration { id } => {
                 write!(f, "no registration with id {id}")
@@ -91,6 +100,10 @@ struct Storage {
 /// subscriber; a subscriber that falls behind loses events (kernel keeps
 /// moving), which the later observability ring (M6) replaces honestly.
 const EVENT_QUEUE: usize = 64;
+
+/// Reserved platform-service namespace (D40/D4): bundles may never register
+/// a service id under this prefix; only kernel wiring bypasses the guard.
+const RESERVED_SERVICE_NAMESPACE: &str = "org.modukit.";
 
 impl Storage {
     fn emit(&mut self, event: ServiceEvent) {
@@ -155,19 +168,48 @@ impl Registry {
     /// `props`; ranking from the reserved `ranking` int property (invariant
     /// 4). Returns the monotonic id used by events and release bookkeeping.
     ///
+    /// This is the shared door every bundle path funnels through; service
+    /// ids under the reserved `org.modukit.*` namespace are refused (D4/H3).
+    /// The kernel's own platform wiring uses `register_internal` instead.
+    ///
     /// # Errors
     ///
     /// `RegistryError::MissingServiceId` when `props` has no string
-    /// `service.id`.
+    /// `service.id`; `RegistryError::ReservedServiceId` for `org.modukit.*`.
     pub fn register<S: Any + Send + Sync>(
         &self,
         instance: Arc<S>,
         props: Properties,
     ) -> Result<RegistrationId, RegistryError> {
+        self.register_checked(instance, props, false)
+    }
+
+    /// Kernel-only registration door (platform wiring): same as `register`
+    /// but allowed to use the reserved `org.modukit.*` namespace. Never
+    /// exposed through a bundle door.
+    pub(crate) fn register_internal<S: Any + Send + Sync>(
+        &self,
+        instance: Arc<S>,
+        props: Properties,
+    ) -> Result<RegistrationId, RegistryError> {
+        self.register_checked(instance, props, true)
+    }
+
+    fn register_checked<S: Any + Send + Sync>(
+        &self,
+        instance: Arc<S>,
+        props: Properties,
+        allow_reserved: bool,
+    ) -> Result<RegistrationId, RegistryError> {
         let service_id = match props.get("service.id") {
             Some(PropertyValue::Str(s)) if !s.is_empty() => ServiceId::new(s.clone()),
             _ => return Err(RegistryError::MissingServiceId),
         };
+        if !allow_reserved && service_id.as_str().starts_with(RESERVED_SERVICE_NAMESPACE) {
+            return Err(RegistryError::ReservedServiceId {
+                service_id: service_id.as_str().to_string(),
+            });
+        }
         let ranking = match props.get("ranking") {
             Some(PropertyValue::Int(r)) => *r,
             _ => 0,

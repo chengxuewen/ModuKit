@@ -189,7 +189,9 @@ impl KernelError {
             KernelError::UnknownPlugin { .. } | KernelError::LoadFailed { .. } => "NOT_FOUND",
             KernelError::InvalidTransition { .. } => "CONTRACT_VIOLATION",
             KernelError::Manifest(_) | KernelError::ArtifactMissing { .. } => "MANIFEST_INVALID",
-            KernelError::Registry(RegistryError::MissingServiceId) => "CONTRACT_VIOLATION",
+            KernelError::Registry(
+                RegistryError::MissingServiceId | RegistryError::ReservedServiceId { .. },
+            ) => "CONTRACT_VIOLATION",
             KernelError::Registry(_) => "NOT_FOUND",
             KernelError::SymbolMissing { .. }
             | KernelError::HandshakeNull

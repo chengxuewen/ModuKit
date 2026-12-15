@@ -263,9 +263,9 @@ seed = sys.argv[5].encode()
 sys.path.insert(0, bindings_py)
 import modukit_embed as skin  # noqa: E402  (generated floor; import after path)
 
-ID_ECHO = "org.modukit.demo.pyecho"
-ID_LIAR = "org.modukit.demo.pyliar"
-TOPIC = "org.modukit.demo.wire-echo"
+ID_ECHO = "com.example.modukit.pyecho"
+ID_LIAR = "com.example.modukit.pyliar"
+TOPIC = "com.example.modukit.wire-echo"
 HOST_PUSH = b"host-push"
 VERSION = "0.1.0"
 ACTIVE = skin.BundleState.STATE_ACTIVE

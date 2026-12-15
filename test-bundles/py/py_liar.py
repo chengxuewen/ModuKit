@@ -14,7 +14,7 @@
 import os
 import sys
 
-ID = "org.modukit.demo.pyliar"
+ID = "com.example.modukit.pyliar"
 VERSION = "0.1.0"
 NAME = "py-liar"
 

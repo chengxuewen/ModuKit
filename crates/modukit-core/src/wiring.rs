@@ -36,7 +36,7 @@ pub(crate) fn register_platform<S: Any + Send + Sync>(
 ) {
     let mut props = Properties::new();
     props.insert("service.id", PropertyValue::Str(id.to_string()));
-    let outcome = registry.register(instance, props);
+    let outcome = registry.register_internal(instance, props);
     debug_assert!(
         outcome.is_ok(),
         "platform service {id} must register: {outcome:?}"

@@ -22,6 +22,7 @@ mod crash_presence;
 mod driver;
 mod handshake;
 mod lifecycle;
+mod reserved_namespace;
 mod restart;
 mod teardown;
 
@@ -158,10 +159,12 @@ fn main() {
         match kind {
             START => {
                 if stem.contains("register") {
-                    let payload = register_payload(
-                        "com.example.proc.stand-in.svc",
-                        "echo",
-                    );
+                    let service = if stem.contains("reserved") {
+                        "org.modukit.snapshot"
+                    } else {
+                        "com.example.proc.stand-in.svc"
+                    };
+                    let payload = register_payload(service, "echo");
                     let _ = sock.write_all(&frame(REGISTER, &payload));
                     let _ = sock.flush();
                 }
@@ -273,6 +276,7 @@ fn build_standins(tag: &str) -> Option<PathBuf> {
         "crasher",
         "hung",
         "register-crasher",
+        "register-reserved",
         "dependent",
     ] {
         let to = dir.join(format!("standin-{stem}"));

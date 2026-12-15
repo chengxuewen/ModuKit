@@ -45,6 +45,29 @@ fn register_returns_monotonic_ids_and_snapshot_shows_the_entry() {
 }
 
 #[test]
+fn register_rejects_the_reserved_org_modukit_namespace() {
+    let reg = Registry::new();
+    let err = reg
+        .register(Arc::new(Counter(1)), props_for("org.modukit.snapshot"))
+        .expect_err("bundles must never impersonate a platform service");
+    assert!(
+        matches!(&err, RegistryError::ReservedServiceId { service_id } if service_id == "org.modukit.snapshot"),
+        "expected typed ReservedServiceId, got {err}"
+    );
+    assert!(
+        reg.lookup(&ServiceId::new("org.modukit.snapshot".to_string()))
+            .is_none(),
+        "nothing registered under the reserved id"
+    );
+    // An adjacent namespace outside the reservation is still allowed.
+    reg.register(
+        Arc::new(Counter(2)),
+        props_for("com.example.org.modukit.ok"),
+    )
+    .expect("non-reserved id stays registrable");
+}
+
+#[test]
 fn register_requires_service_id_in_properties() {
     // D9: the canonical key rides the properties map under `service.id`.
     let reg = Registry::new();

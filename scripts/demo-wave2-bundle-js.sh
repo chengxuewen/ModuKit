@@ -313,9 +313,9 @@ process.env.MODUKIT_JS_SEED = seed.toString('utf-8');
 const require = createRequire(import.meta.url);
 const skin = require(path.join(process.cwd(), 'target', 'js', 'modukit_embed.js'));
 
-const ID_ECHO = 'org.modukit.demo.jsecho';
-const ID_LIAR = 'org.modukit.demo.jsliar';
-const TOPIC = 'org.modukit.demo.wire-echo';
+const ID_ECHO = 'com.example.modukit.jsecho';
+const ID_LIAR = 'com.example.modukit.jsliar';
+const TOPIC = 'com.example.modukit.wire-echo';
 const HOST_PUSH = Buffer.from('host-push');
 const VERSION = '0.1.0';
 const ACTIVE = skin.BundleState.STATE_ACTIVE;

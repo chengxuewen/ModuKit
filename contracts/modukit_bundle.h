@@ -77,8 +77,10 @@ typedef int32_t (*modukit_service_call_fn_t)(const char *method,
 /* Host callback (mirrors `abi::RegisterServiceFn`): register one
  * service; returns the RegistrationId as a monotonic i64, or negative
  * on failure. `user` is the HostAbiV1 user context returned verbatim;
- * `service_id` is read during the call; `call` is retained by the host
- * for the registration's lifetime. */
+ * `service_id` is read during the call; ids under the reserved
+ * `org.modukit.*` namespace are refused at the shared registry door
+ * (platform services only); `call` is retained by the host for the
+ * registration's lifetime. */
 typedef int64_t (*modukit_register_service_fn_t)(void *user,
                                                  const char *service_id,
                                                  modukit_service_call_fn_t call);
@@ -335,7 +337,8 @@ struct modukit_runtime_context_v1 {
      * parse as decimal integers ride as integers, so `>=`/`<=` filters and
      * the reserved `ranking` key work; everything else is a string. The
      * registration is released by the kernel at stop/uninstall, like a
-     * start-time registration. Returns the registration id (>= 0) or a
+     * start-time registration. Ids under the reserved `org.modukit.*`
+     * namespace are refused. Returns the registration id (>= 0) or a
      * negative code. */
     int32_t (*register_service)(void *user, const char *service_id,
                                 const char *properties,

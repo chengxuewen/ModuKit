@@ -30,10 +30,10 @@
 import os
 import sys
 
-ID = "org.modukit.demo.pyecho"
+ID = "com.example.modukit.pyecho"
 VERSION = "0.1.0"
 NAME = "py-echo"
-TOPIC = "org.modukit.demo.wire-echo"
+TOPIC = "com.example.modukit.wire-echo"
 DERIV = b"|bus"  # the derivative marker the driver asserts on
 
 
