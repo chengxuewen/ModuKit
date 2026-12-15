@@ -9,6 +9,11 @@ replay re-enters through a virtual publisher. No side channels, no kernel additi
 - **Three-part header**: `fdset` copy + deployment manifest snapshot + host/ABI version
   stamps -> a self-describing archive; a reader a decade later resolves schema digests
   without our repo state (the D12 ledger cashing its check).
+  **As built (O5a, 2026-12-15):** `modukit-host` feeds the checked-in runtime fdset into
+  `Kernel::set_contract_ledger` and sets a `HostHeader` (raw manifest snapshots, D36
+  host_id defaulting to the machine hostname, host ABI major 4, and the clock domain in
+  force `real|sim|step`); `LedgerDump::contract_ledger()` / `LedgerDump::header()` expose
+  all four parts on a booted host (gate: `demo-ops-header`).
 - **Records store bytes as delivered**: raw waybill + payload tail, never re-encoded
   (sidecar tag-ordering lets readers skip cargo without parsing — `arrow-flight.md` §3).
 - **Gap statistics are a separate record stream** (LOSSY drops, backpressure events):

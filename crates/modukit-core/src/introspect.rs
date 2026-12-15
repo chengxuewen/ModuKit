@@ -255,12 +255,33 @@ pub struct AbiStamps {
     pub found: u32,
 }
 
+/// One boot-time manifest snapshot: the exact TOML bytes the host read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManifestSnapshot {
+    pub source: String,
+    pub bytes: Vec<u8>,
+}
+
+/// Self-describing boot header prerequisites (O5a, D16): the fdset half is
+/// `LedgerDump::contract_ledger()`; this carries the manifest snapshots, the
+/// D36 host identity stamp (default = machine hostname), the highest
+/// published host ABI major, and the clock domain in force (`real|sim|step`).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct HostHeader {
+    pub manifests: Vec<ManifestSnapshot>,
+    pub host_id: String,
+    pub abi_version: u32,
+    pub clock_domain: String,
+}
+
 /// The load ledger (`org.modukit.ledger_dump`).
 #[derive(Clone)]
 pub struct LedgerDump {
     table: BundleTable,
     /// M7: the contract-ledger (fdset) bytes the kernel was booted with.
     contract: std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+    /// O5a: the remaining self-describing header parts fed at host boot.
+    header: std::sync::Arc<std::sync::Mutex<HostHeader>>,
 }
 
 impl std::fmt::Debug for LedgerDump {
@@ -273,8 +294,24 @@ impl LedgerDump {
     pub(crate) fn new(
         table: BundleTable,
         contract: std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+        header: std::sync::Arc<std::sync::Mutex<HostHeader>>,
     ) -> Self {
-        Self { table, contract }
+        Self {
+            table,
+            contract,
+            header,
+        }
+    }
+
+    /// O5a: the boot header fed by `Kernel::set_host_header` — manifest
+    /// snapshots, host identity, ABI stamp and clock domain. Defaults empty
+    /// on a kernel booted without the seam.
+    #[must_use]
+    pub fn header(&self) -> HostHeader {
+        self.header
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     /// The contract-ledger (protoc fdset, D12) bytes this host was booted

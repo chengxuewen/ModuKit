@@ -21,7 +21,7 @@ use crate::error::KernelError;
 use crate::events::{ObsEvent, Observatory};
 use crate::executor::{Executor, LoadedPlugin};
 use crate::identity::{BundleId, ServiceId};
-use crate::introspect::LoadStamp;
+use crate::introspect::{HostHeader, LoadStamp};
 use crate::lifecycle::{BundleState, StateMachine};
 use crate::logger::Logger;
 use crate::manifest::{DepPolicy, Manifest, OnDown};
@@ -67,6 +67,8 @@ pub struct Kernel {
     /// Contract-ledger (fdset, D12) bytes this host booted with — the M7
     /// seam closing the M6 deferral; read back by `LedgerDump` byte-equal.
     pub(crate) contract_ledger: Arc<Mutex<Vec<u8>>>,
+    /// O5a: manifest snapshots + host/ABI stamps + clock domain fed at boot.
+    pub(crate) host_header: Arc<Mutex<HostHeader>>,
     /// Wave-2 T1 (D99 R4-A): the per-bundle timer register - token -> the
     /// bundle that scheduled it. Filled by the v3 `timer_schedule` door;
     /// read by `post_jobs` to scope the bus bell to registered bundle
@@ -224,6 +226,16 @@ impl Kernel {
             .contract_ledger
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = bytes;
+    }
+
+    /// O5a boot seam: record the self-describing header parts (manifest
+    /// snapshots, host id, ABI stamp, clock domain) read back by
+    /// `LedgerDump::header()`.
+    pub fn set_host_header(&self, header: HostHeader) {
+        *self
+            .host_header
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = header;
     }
 
     /// The kernel-side transition doorway: move the machine and post the

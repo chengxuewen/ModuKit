@@ -58,6 +58,7 @@ demo-two-bundle
 demo-ops-status
 demo-ops-graph
 demo-host-deploy
+demo-ops-header
 cargo-deny
 ctest-stage4
 cmake-smoke
@@ -383,6 +384,14 @@ if [ -f scripts/demo-host-deploy.sh ]; then
   elif echo "$dhd" | grep -q "demo-host-deploy: SKIP"; then note "skip demo-host-deploy (instrument absent)";
   else note "FAIL demo-host-deploy (gate did not print PASS)"; status=1; fi
 else note "skip demo-host-deploy (no script)"; fi
+# leg: demo-ops-header (O5a): real host LedgerDump exposes fdset, manifest
+# snapshot, host/ABI stamps and clock domain byte-equal/correct.
+if [ -f scripts/demo-ops-header.sh ]; then
+  doh=$(bash scripts/demo-ops-header.sh 2>/dev/null)
+  if echo "$doh" | grep -q "demo-ops-header: PASS"; then note "ok demo-ops-header";
+  elif echo "$doh" | grep -q "demo-ops-header: SKIP"; then note "skip demo-ops-header (instrument absent)";
+  else note "FAIL demo-ops-header (gate did not print PASS)"; status=1; fi
+else note "skip demo-ops-header (no script)"; fi
 # leg: cargo-deny (wave-2 benchmark plan T3.4): license+bans audit against
 # deny.toml. The tool is a declared pixi dependency since F2 (2026-12-14), so a
 # missing binary means a stale env, not an offline box - skip loudly with the fix.

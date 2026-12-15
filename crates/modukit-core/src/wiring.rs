@@ -22,7 +22,7 @@ use crate::clock::Clock;
 use crate::edge_ledger::EdgeLedger;
 use crate::events::Observatory;
 use crate::executor::{DlopenExecutor, Executor};
-use crate::introspect::{EventStream, LedgerDump, Snapshot};
+use crate::introspect::{EventStream, HostHeader, LedgerDump, Snapshot};
 use crate::kernel::{BundleRecord, Kernel};
 use crate::logger::Logger;
 use crate::registry::{Properties, PropertyValue, Registry};
@@ -85,6 +85,7 @@ impl Kernel {
         // M7 boot seam: the contract-ledger (fdset) bytes, shared with the
         // `LedgerDump` service so a post-boot set is visible to consumers.
         let contract_ledger: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(Vec::new()));
+        let host_header: Arc<Mutex<HostHeader>> = Arc::new(Mutex::new(HostHeader::default()));
         // Introspect trio: read-only services in the reserved namespace
         // (D17 — the kernel publishes itself; every tool is a consumer).
         let snapshot = Snapshot::new(
@@ -105,6 +106,7 @@ impl Kernel {
             Arc::new(LedgerDump::new(
                 Arc::clone(&bundles),
                 Arc::clone(&contract_ledger),
+                Arc::clone(&host_header),
             )),
             "org.modukit.ledger_dump",
         );
@@ -125,6 +127,7 @@ impl Kernel {
             bundles,
             bundle_timers: Mutex::new(HashMap::new()),
             contract_ledger,
+            host_header,
             dm: Mutex::new(dm),
             dm_state: Mutex::new(crate::kernel::DmState::default()),
             dm_depth: std::sync::atomic::AtomicU32::new(0),

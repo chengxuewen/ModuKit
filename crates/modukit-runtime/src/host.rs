@@ -35,9 +35,13 @@ use modukit_core::clock::{Clock, ClockDomain};
 use modukit_core::error::KernelError;
 use modukit_core::executor::Supervisor;
 use modukit_core::identity::BundleId;
+use modukit_core::introspect::{HostHeader, LedgerDump, ManifestSnapshot};
 use modukit_core::kernel::Kernel;
 use modukit_core::lifecycle::BundleState;
 use modukit_core::manifest::Manifest;
+
+/// The checked-in runtime contract fdset the host boots with (O5a).
+const RUNTIME_FDSET: &[u8] = include_bytes!("../../../contracts/org.modukit.runtime.proto.fdset");
 
 /// Real-clock idle park between supervisor passes (the host-loop contract's
 /// named idle-park constant).
@@ -82,7 +86,7 @@ fn parse_args() -> (String, ClockDomain, Option<String>) {
             ops = Some(rest.to_string());
         } else if arg == "--help" {
             println!(
-                "modukit-host <manifest.toml | deploy-dir> [--clock=step|real] [--ops=lb|query:<filter>|dm]"
+                "modukit-host <manifest.toml | deploy-dir> [--clock=step|real] [--ops=lb|query:<filter>|dm|header]"
             );
             println!("  Supervise one exe bundle, or a directory of *.toml manifests:");
             println!("  install, resolve, start (boot DAG by start_level + deps), then");
@@ -90,8 +94,9 @@ fn parse_args() -> (String, ClockDomain, Option<String>) {
             println!("  posting) until SIGTERM/SIGINT: reverse stop order, exit 0.");
             println!("  --ops: READ-ONLY diagnose mode - boot, run one command over the");
             println!("  live state, print, graceful stop, exit 0 (lb = bundles, query =");
-            println!("  property-filter over services, dm = dependency report). Mutating");
-            println!("  ops stay with the host lifecycle, never this channel.");
+            println!("  property-filter over services, dm = dependency report, header =");
+            println!("  the O5a boot header). Mutating ops stay with the host lifecycle,");
+            println!("  never this channel.");
             std::process::exit(0);
         } else if arg.starts_with("--") {
             eprintln!("modukit-host: unknown option {arg}");
@@ -119,6 +124,10 @@ fn run(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
             return 3;
         }
     };
+    let raw_manifest = ManifestSnapshot {
+        source: path.to_string(),
+        bytes: text.as_bytes().to_vec(),
+    };
     let mut manifest = match Manifest::from_toml_str(&text) {
         Ok(manifest) => manifest,
         Err(err) => {
@@ -142,6 +151,7 @@ fn run(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
 
     // The production pair in one constructor (proc_supervisor.rs with_clock).
     let sup = Supervisor::with_clock(Clock::new(domain));
+    feed_host_header(sup.kernel(), domain, vec![raw_manifest]);
     if let Err(err) = sup.kernel().install(manifest) {
         eprintln!("modukit-host: install: {err}");
         return 4;
@@ -207,6 +217,52 @@ struct HostEntry {
     manifest: Manifest,
     id: BundleId,
     start_level: i32,
+    source: String,
+    raw: Vec<u8>,
+}
+
+fn clock_domain_name(domain: ClockDomain) -> &'static str {
+    match domain {
+        ClockDomain::Real => "real",
+        ClockDomain::Sim => "sim",
+        ClockDomain::Step => "step",
+    }
+}
+
+fn machine_hostname() -> String {
+    if let Ok(name) = std::fs::read_to_string("/proc/sys/kernel/hostname") {
+        let trimmed = name.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+    if let Ok(name) = std::env::var("HOSTNAME") {
+        let trimmed = name.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+    "unknown".to_string()
+}
+
+fn feed_host_header(kernel: &Kernel, domain: ClockDomain, manifests: Vec<ManifestSnapshot>) {
+    kernel.set_contract_ledger(RUNTIME_FDSET.to_vec());
+    kernel.set_host_header(HostHeader {
+        manifests,
+        host_id: machine_hostname(),
+        abi_version: modukit_core::abi::ABI_VERSION_V4,
+        clock_domain: clock_domain_name(domain).to_string(),
+    });
+}
+
+fn hex_encode(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        let _ = write!(out, "{byte:02x}");
+    }
+    out
 }
 
 fn load_deploy_dir(path: &str) -> Result<Vec<HostEntry>, String> {
@@ -241,6 +297,8 @@ fn load_deploy_dir(path: &str) -> Result<Vec<HostEntry>, String> {
             manifest,
             id,
             start_level,
+            source: file.to_string_lossy().into_owned(),
+            raw: text.as_bytes().to_vec(),
         });
     }
     Ok(entries)
@@ -355,6 +413,17 @@ fn run_deploy_dir(path: &str, domain: ClockDomain, ops: Option<String>) -> i32 {
     };
     let order = boot_order(&entries);
     let sup = Supervisor::with_clock(Clock::new(domain));
+    feed_host_header(
+        sup.kernel(),
+        domain,
+        entries
+            .iter()
+            .map(|entry| ManifestSnapshot {
+                source: entry.source.clone(),
+                bytes: entry.raw.clone(),
+            })
+            .collect(),
+    );
     let mut installed: Vec<BundleId> = Vec::new();
     for &i in &order {
         let entry = &entries[i];
@@ -468,7 +537,31 @@ fn run_ops(kernel: &modukit_core::kernel::Kernel, cmd: &str) -> String {
         }
         return out;
     }
-    out.push_str("unknown ops command (lb | query:<filter> | dm)\n");
+    if cmd == "header" {
+        if let Some(ledger) = kernel.registry().acquire::<LedgerDump>() {
+            let dump = ledger.clone_inner();
+            let _ = kernel.registry().release(&ledger);
+            let header = dump.header();
+            out.push_str(&format!("header host_id {}\n", header.host_id));
+            out.push_str(&format!("header abi_version {}\n", header.abi_version));
+            out.push_str(&format!("header clock_domain {}\n", header.clock_domain));
+            out.push_str(&format!(
+                "header fdset_hex {}\n",
+                hex_encode(&dump.contract_ledger())
+            ));
+            for snapshot in &header.manifests {
+                out.push_str(&format!("header manifest_source {}\n", snapshot.source));
+                out.push_str(&format!(
+                    "header manifest_hex {}\n",
+                    hex_encode(&snapshot.bytes)
+                ));
+            }
+        } else {
+            out.push_str("(ledger dump service unavailable)\n");
+        }
+        return out;
+    }
+    out.push_str("unknown ops command (lb | query:<filter> | dm | header)\n");
     out
 }
 

@@ -8,7 +8,7 @@ custom protocol, no back doors.
 
 | Service | Returns | Consumed by |
 |---|---|---|
-| `LedgerDump.dump()` | the exact fdset bytes this host loaded (+ host/ABI version stamps) | CLI `ledger`, recorder header (09), bridge type-mapping self-check |
+| `LedgerDump.dump()` | the exact fdset bytes this host loaded (`contract_ledger()`), manifest snapshots + host/ABI stamps + clock domain (`header()`, O5a) | CLI `ledger`, recorder header (09), bridge type-mapping self-check |
 | `Snapshot.all(filter)/one(handle)` | object-table cut: bundles (state/placement/version/restart counts), services (provider/properties/ranking), topics (pubs/subs + **drop counters**), in-flight jobs, open slots + holders | CLI `ps`/`inspect`, dashboards, debug launch presets |
 | `EventStream.tail(since_seq)` | merged ring: lifecycle transitions, registry events, QoS drops, bridge/transport stats — monotonic seq, resumable | CLI `tail`, Foxglove live bridge (D61: foxglove-ws bridge bundle), gap-audit tools |
 

@@ -12,7 +12,7 @@
 use std::path::{Path, PathBuf};
 
 use modukit_core::identity::ServiceId;
-use modukit_core::introspect::LedgerDump;
+use modukit_core::introspect::{HostHeader, LedgerDump, ManifestSnapshot};
 use modukit_core::kernel::Kernel;
 use modukit_core::testhost::TestHost;
 
@@ -61,5 +61,31 @@ fn fdset_bytes_booted_into_the_kernel_read_back_byte_equal() {
     assert!(
         dump.iter().all(|e| !e.loaded),
         "existing dump() claims preserved alongside the fdset seam"
+    );
+}
+
+#[test]
+fn host_header_defaults_empty_and_round_trips_through_ledger_dump() {
+    let host = TestHost::new();
+    let empty = acquire_ledger(host.kernel()).header();
+    assert!(empty.manifests.is_empty());
+    assert!(empty.host_id.is_empty());
+    assert_eq!(empty.abi_version, 0);
+    assert!(empty.clock_domain.is_empty());
+
+    let header = HostHeader {
+        manifests: vec![ManifestSnapshot {
+            source: "demo.toml".to_string(),
+            bytes: b"id = \"com.example.x\"\n".to_vec(),
+        }],
+        host_id: "cockpit".to_string(),
+        abi_version: 4,
+        clock_domain: "step".to_string(),
+    };
+    host.kernel().set_host_header(header.clone());
+    assert_eq!(
+        acquire_ledger(host.kernel()).header(),
+        header,
+        "LedgerDump.header reads the boot header byte-for-byte"
     );
 }
