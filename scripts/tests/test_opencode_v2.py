@@ -75,29 +75,33 @@ def validate_project_doc(doc):
         problems.append("compaction must use keep.tokens and buffer, not tail_turns")
     if doc.get("lsp") is not True:
         problems.append("lsp must stay true until the v2 probe settles it")
-    mcp = doc.get("mcp")
+    problems.extend(_validate_mcp(doc.get("mcp")))
+    return problems
+
+
+def _validate_mcp(mcp):
+    problems = []
     if not isinstance(mcp, dict) or not isinstance(mcp.get("servers"), dict):
-        problems.append("mcp must be {servers: {...}}")
-    else:
-        servers = mcp["servers"]
-        for name in LOCAL_SERVERS:
-            entry = servers.get(name)
-            if not isinstance(entry, dict):
-                problems.append("mcp.servers.%s missing" % name)
-                continue
-            if "enabled" in entry:
-                problems.append("mcp.servers.%s uses deprecated enabled" % name)
-            if entry.get("disabled") is not False:
-                problems.append("mcp.servers.%s.disabled must be false" % name)
-        web = servers.get("websearch")
-        if not isinstance(web, dict) or web.get("disabled") is not True:
-            problems.append("mcp.servers.websearch.disabled must be true")
-        for name, entry in servers.items():
-            if isinstance(entry, dict) and "enabled" in entry:
-                problems.append("mcp.servers.%s uses deprecated enabled" % name)
-        for name in mcp:
-            if name != "servers":
-                problems.append("deprecated direct mcp.%s key present" % name)
+        return ["mcp must be {servers: {...}}"]
+    servers = mcp["servers"]
+    for name in LOCAL_SERVERS:
+        entry = servers.get(name)
+        if not isinstance(entry, dict):
+            problems.append("mcp.servers.%s missing" % name)
+            continue
+        if "enabled" in entry:
+            problems.append("mcp.servers.%s uses deprecated enabled" % name)
+        if entry.get("disabled") is not False:
+            problems.append("mcp.servers.%s.disabled must be false" % name)
+    web = servers.get("websearch")
+    if not isinstance(web, dict) or web.get("disabled") is not True:
+        problems.append("mcp.servers.websearch.disabled must be true")
+    for name, entry in servers.items():
+        if isinstance(entry, dict) and "enabled" in entry:
+            problems.append("mcp.servers.%s uses deprecated enabled" % name)
+    for name in mcp:
+        if name != "servers":
+            problems.append("deprecated direct mcp.%s key present" % name)
     return problems
 
 

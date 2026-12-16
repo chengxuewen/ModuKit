@@ -83,61 +83,73 @@ def _frontmatter(lines, body):
     return "\n".join(lines) + "\n" + body
 
 
-def render_agent(kind, agent):
-    """Render a canonical role into a host agent dialect."""
-    tools = agent["tools"]
-    ro = agent["read_only"]
+def _render_opencode(agent):
+    lines = [
+        "---",
+        "description: %s" % agent["description"],
+        "mode: %s" % agent["mode"],
+    ]
+    if agent["model"] and agent["model"] != "inherit":
+        lines.append("model: %s" % agent["model"])
+    lines.append("permissions:")
+    lines.append('  - { action: "*", resource: "*", effect: allow }')
+    if agent["read_only"]:
+        lines.append('  - { action: "edit", resource: "*", effect: deny }')
+        lines.append('  - { action: "shell", resource: "*", effect: deny }')
+        # Execution MCP/plugin tools bypass edit/shell; deny them so a
+        # read-only role cannot write or run code through a side door.
+        for action in (
+            "ctx_execute",
+            "ctx_batch",
+            "local-serena_*",
+            "local-playwright_browser_run_code_unsafe",
+        ):
+            lines.append('  - { action: "%s", resource: "*", effect: deny }' % action)
+    return _frontmatter(lines, agent["body"])
 
-    if kind == "opencode":
-        lines = [
-            "---",
-            "description: %s" % agent["description"],
-            "mode: %s" % agent["mode"],
-        ]
-        if agent["model"] and agent["model"] != "inherit":
-            lines.append("model: %s" % agent["model"])
-        lines.append("permissions:")
-        lines.append('  - { action: "*", resource: "*", effect: allow }')
-        if ro:
-            lines.append('  - { action: "edit", resource: "*", effect: deny }')
-            lines.append('  - { action: "shell", resource: "*", effect: deny }')
-            # Execution MCP/plugin tools bypass edit/shell; deny them so a
-            # read-only role cannot write or run code through a side door.
-            for action in (
-                "ctx_execute",
-                "ctx_batch",
-                "local-serena_*",
-                "local-playwright_browser_run_code_unsafe",
-            ):
-                lines.append('  - { action: "%s", resource: "*", effect: deny }' % action)
-        return _frontmatter(lines, agent["body"])
 
-    if kind not in ("codebuddy", "qoder"):
-        raise ValueError("unknown agent host dialect: %r" % kind)
-
+def _render_codebuddy(agent):
     lines = [
         "---",
         "name: %s" % agent["name"],
         "description: %s" % agent["description"],
     ]
-    if kind == "codebuddy":
-        eff = [v for v in tools if not (ro and v in WRITE_VERBS)]
-        if eff:
-            lines.append("tools: %s" % ", ".join(CB_TOOLS[v] for v in eff if v in CB_TOOLS))
-    else:
-        if ro:
-            eff = [v for v in tools if v not in WRITE_VERBS] or ["read", "grep", "glob"]
-            lines.append("tools: %s" % ", ".join(QODER_TOOLS[v] for v in eff if v in QODER_TOOLS))
-
+    eff = [v for v in agent["tools"] if not (agent["read_only"] and v in WRITE_VERBS)]
+    if eff:
+        lines.append("tools: %s" % ", ".join(CB_TOOLS[v] for v in eff if v in CB_TOOLS))
     if agent["skills"]:
         lines.append("skills: %s" % ", ".join(agent["skills"]))
-    if kind == "codebuddy":
-        if agent["model"]:
-            lines.append("model: %s" % agent["model"])
-    elif agent["model"] and agent["model"] != "inherit":
+    if agent["model"]:
         lines.append("model: %s" % agent["model"])
     return _frontmatter(lines, agent["body"])
 
+
+def _render_qoder(agent):
+    lines = [
+        "---",
+        "name: %s" % agent["name"],
+        "description: %s" % agent["description"],
+    ]
+    if agent["read_only"]:
+        eff = [v for v in agent["tools"] if v not in WRITE_VERBS] or ["read", "grep", "glob"]
+        lines.append("tools: %s" % ", ".join(QODER_TOOLS[v] for v in eff if v in QODER_TOOLS))
+    if agent["skills"]:
+        lines.append("skills: %s" % ", ".join(agent["skills"]))
+    if agent["model"] and agent["model"] != "inherit":
+        lines.append("model: %s" % agent["model"])
+    return _frontmatter(lines, agent["body"])
+
+
+def render_agent(kind, agent):
+    """Render a canonical role into a host agent dialect."""
+    renderers = {
+        "opencode": _render_opencode,
+        "codebuddy": _render_codebuddy,
+        "qoder": _render_qoder,
+    }
+    if kind not in renderers:
+        raise ValueError("unknown agent host dialect: %r" % kind)
+    return renderers[kind](agent)
 
 def _target_dir(target):
     if target.get("agents") is False:
