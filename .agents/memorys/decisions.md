@@ -3,6 +3,135 @@
 > Format per `.agents/rules/common/lesson-memory.md`: `## D{n}: <title>` + decision + rationale + reference (source, date).
 > Numbering starts fresh at `D1` for ModuKit. The PolyOrch-era decisions D1–D29 were not ported; their original lives in `PolyOrch/.agents/memorys/decisions.md`.
 
+<!-- BEGIN:memory-index (generated; row count must equal the section count) -->
+| ID | Section |
+|---|---|
+| D1 | D1: Project license = MIT OR Apache-2.0 dual (2026-10-09) |
+| D2 | D2: Unified plugin model — placement is a deployment property (2026-10-10) |
+| D3 | D3: Availability grade — in-vehicle B tier, no hard real-time (2026-10-10) |
+| D4 | D4: Service model — C+ (static binding + dynamic events + six invariants) (2026-10-10) |
+| D5 | D5: Stage-1 scope — solo+AI thin-edge cut (2026-10-10) |
+| D6 | D6: Async model — synchronous boundary, explicit jobs, event completion (2026-10-10) |
+| D7 | D7: Manifest three-tier residence + cross-check (2026-10-10) |
+| D8 | D8: Update semantics — stop-based + declared parallel escape hatch (2026-10-10) |
+| D9 | D9: Service identity — canonical reverse-DNS ids, consts, sugar-only aliases (2026-10-10) |
+| D10 | D10: Topic bus — second object kind on the unified handle foundation (2026-10-10) |
+| D11 | D11: Transport architecture — narrow seam, per-plane slots, bridges not heart-swaps (2026-10-10) |
+| D12 | D12: Contract registry — Rust+prost authoring, derived sidecar/fdset, two-lane payloads (2026-10-10) |
+| D13 | D13: Contract authoring door — hand-written .proto as single source; protoc plugin emits Rust/C ABI/fdset (2026-10-10) |
+| D14 | D14: Descriptor access protocol + carrier-transparent API charter (2026-10-10) |
+| D15 | D15: Cargo oneof — two arms, three-sheet definition law, bridge ticket-to-tail (2026-10-10) |
+| D16 | D16: Recording & replay — subscriber doctrine, three-part header, virtual-publisher replay (2026-10-10) |
+| D17 | D17: Observability & debugging — introspect trio, ModuleLoaded event, tool constitution (2026-10-10) |
+| D18 | D18: Edge ledger + pure-function graph analysis (2026-10-10) |
+| D19 | D19: Logger — kernel mouth on the shared ring (2026-10-10) |
+| D20 | D20: Unified clock + timers as jobs (2026-10-10) |
+| D21 | D21: Gate counters — latency & rates on the already-instrumented doorways (2026-10-10) |
+| D22 | D22: Resource accounting — exe-only books, enforcement deferred (2026-10-10) |
+| D23 | D23: Scaffolding — template standing now, generator later (2026-10-10) |
+| D24 | D24: Testhost — the test-support face as first-class public surface (2026-10-10) |
+| D25 | D25: Pool backend — iceoryx2 first, exact-pinned; porter-only slots (2026-10-10) |
+| D26 | D26: Capability vocabulary — official words gate, vendor words register (2026-10-10) |
+| D27 | D27: Error model — two code spaces, one record (2026-10-10) |
+| D28 | D28: Bundles — logical install unit, open physical form, verification ladder (2026-10-10) |
+| D29 | D29: Configuration - schema in the contract, values in deploy, live keys opt-in (2026-10-10) |
+| D30 | D30: Resources - one bundle, two doors, pass-by-trust (2026-10-10) |
+| D31 | D31: Resource tree - directory-as-route, manifest-resident checklist, TOML (2026-10-10) |
+| D32 | D32: Dependency graph tool - three views, trigger-gated live view (2026-10-12) |
+| D33 | D33: Language strategy - three layers, one dividing line (2026-10-12) |
+| D34 | D34: Shutdown budget + host lifecycle (2026-10-12) |
+| D35 | D35: Boundaries - gates/audit split, no gateway, cluster identity (2026-10-12) |
+| D36 | D36: Host identity, name resolution, communication boundaries (2026-10-12) |
+| D37 | D37: Configuration layout, ConfigService hot lane, Web admin stance (2026-10-12) |
+| D38 | D38: Cordis/DSH study adoptions (2026-10-12) |
+| D39 | D39: Unified web-admin blueprint (2026-10-12) |
+| D40 | D40: Platform extension points, drain semantics, team tag (2026-10-12) |
+| D41 | D41: DSL bridge - port hal-ir as ModuKit crates (2026-10-12; corrected twice) |
+| D42 | D42: Tag semantics - envelope by convention, run-values by publishing (2026-10-12) |
+| D43 | D43: Tag observation - bays, a history tool, debugger's domain (2026-10-12) |
+| D44 | D44: Control panel and monitor ladder (2026-10-12) |
+| D45 | D45: Standard domain types - companion proto packs (2026-10-12) |
+| D46 | D46: Job progress - one latest-value topic per token (2026-10-12) |
+| D47 | D47: Failover pairs - hot standby free via ranking, cold named and gated (2026-10-12) |
+| D48 | D48: Protocol documentation automation (2026-10-12; re-filed same day - voted as menu adjudication 40, records lost in a failed batch commit, re-created verbatim per maintainer audit ruling A) |
+| D49 | D49: Recording storage tiers, quota, shards (2026-10-12; re-filed same day - voted as menu adjudication 41, records lost in a failed batch commit, re-created per audit ruling A) |
+| D50 | D50: Local check gate now, CI at Stage-1 revival (2026-10-12; re-filed same day - voted as menu adjudication 42, records lost in a failed batch commit, re-created per audit ruling A) |
+| D51 | D51: Kernel error-code dictionary - 14 entries, domain sentinels (2026-10-12; re-filed same day - voted as menu adjudication 43, records lost in a failed batch commit, re-created per audit ruling A. This entry is the vocabulary instantiation of the D27 error model - mechanism unchanged, only the entry list and value allocation frozen here) |
+| D52 | D52: SDK package layout - api/testing/cli three-crate split (2026-10-12; re-filed same day - voted as menu adjudication 44, records lost in a failed batch commit, re-created per audit ruling A) |
+| D53 | D53: RESERVED (numbering gap - allocated during the doc-audit F1 discussion, never carried a ruling) |
+| D54 | D54: Node/Web plugin capability surface - net-listen, net-connect, workdir (2026-10-12) |
+| D55 | D55: Build-to-bundle, dependency privatization, content-addressed dedup (2026-10-12) |
+| D56 | D56: ROS 2 DDS network exposure - net-listen grammar extension (2026-10-13) |
+| D57 | D57: pixi/conda environments - class four placement, static-injection activation with activate-script escape hatch (2026-10-13) |
+| D58 | D58: build recipe delegation - modukit build executes author-declared command strings (2026-10-13) |
+| D59 | D59: ROS site settings - deploy-TOML `[ros2]` table (2026-10-13) |
+| D60 | D60: ROS lifecycle note + knowledge-placement discipline (2026-10-13) |
+| D61 | D61: Foxglove interop - live bridge, gated writeback, per-bridge mapping, SDK residence (2026-10-13) |
+| D62 | D62: fallback policy - error-carrying stub semantics (2026-10-13) |
+| D63 | D63: bindings three-tier doctrine - generated floor, emitter craft, constrained sugar (2026-10-13) |
+| D64 | D64: PolyOrch adoption - immediate policy, submodule landing on maintainer call (2026-10-15) |
+| D65 | D65: build-environment split - mise owns host tools, pixi owns build envs (2026-10-15) |
+| D66 | D66: root assembly layer - full-shape CMake assembly modeled on VisiaEngine (2026-10-15) |
+| D67 | D67: PolyOrch pinning - pure gitlink authority + doctrine boundary ratified (2026-10-15) |
+| D68 | D68: media-server base posture - control-plane P1 (2026-10-15) |
+| D69 | D69: frame clause - pool-only channel, handle-only contract (2026-10-15) |
+| D70 | D70: node factories stay in plugin contracts; work units register ephemerally (2026-10-15) |
+| D71 | D71: multi-instance coexistence stays inert - media-base recheck did NOT trigger it (2026-10-15) |
+| D72 | D72: capability-vocabulary audit - media needs covered; device entries ride resources{} + soft words (2026-10-15) |
+| D73 | D73: integration posture - parallel, not wired; intent declared, direction library-first when the day comes (2026-10-15) |
+| D74 | D74: clock authority over the wire - supervisor turns the dial (2026-10-16) |
+| D75 | D75: the exe-placement dual run IS the declined external-consumer round (2026-10-16) |
+| D76 | D76: vendor-shm boundary - neutral feature, one-module confinement, equivalence tests (2026-10-16) |
+| D77 | D77: freeze hearing at S2-M5, door-by-door, IOUs calendared (2026-10-16) |
+| D78 | D78: recorder/replay and the CLI - explicit supersession of their Stage-2 scheduling (2026-10-16) |
+| D79 | D79: coverage hard gate switches at S2-M5, workspace-wide, 80% (2026-10-16) |
+| D80 | D80: parallel_ok routing - schedule superseded, declaration gets a typed deferral (2026-10-16) |
+| D81 | D81: cross-process bus clause waits for the freeze hearing - no build-now, no silent bridge (2026-10-16) |
+| D82 | D82: ABI v2 direction - plugin-facing bus/clock verbs admitted as the first residents (2026-10-18) |
+| D83 | D83: ABI amendment policy - tail-additions by record, breakages by hearing (2026-10-18) |
+| D84 | D84: coverage 80 hard gate - bins boundary-exempt, real debt calendared (2026-10-18) |
+| D85 | D85: dictionary amendment - supervision domain, tags 23-27 (2026-10-18) |
+| D86 | D86: door-front cleanup - hint() paid, probe posture promoted to rule (2026-10-18) |
+| D87 | D87: freeze declaration - v1 STABLE, v2 PLANNED (2026-10-18) |
+| D88 | D88: Stage-2 accepted and closed (2026-10-18) |
+| D89 | D89: Stage-3 kickoff adjudicated one by one - K1-K7 (2026-10-18) |
+| D90 | D90: the D84 hook is LIFTED - both debt crates cleared at re-measurement (2026-10-18) |
+| D91 | D91: Stage-3 ACCEPTED and closed (2026-10-19) |
+| D92 | D92: Static-placement blueprint adjudicated one by one - armed as roadmap candidate, trigger-gated (2026-10-19) |
+| D93 | D93: Stage-4 INFRA volume adjudicated and shipped through M2 - in-ledger at audit time, not at minting time (2026-10-21) |
+| D94 | D94: Wave-2 opened by maintainer word - the service-call door on the sup face, walked three-by-A (2026-10-21) |
+| D95 | D95: Stage-4 INFRA volume ACCEPTED AND CLOSED - DoD four-for-four, §12 amendment applied (2026-10-21) |
+| D96 | D96: v2 bus hearing held - signatures drawn six-by-A; mailbox door, transparent wall (2026-10-21) |
+| D97 | D97: wave-2 debug-reader door adjudicated one-by-one (A,A,A,A,B) - minimal face LANDED same day (2026-10-21) |
+| D98 | D98: wave-2 closeout - reader leg promoted into check.sh (red observed) + cold-census coverage canon, core debt CLEARED (2026-10-21) |
+| D99 | D99: CLOCK hearing held - six rulings (B,A,A,A,A,A) drawn; v3 door, schedule+now, bell-on-bus, wall asymmetry named (2026-10-21) |
+| D100 | D100: Python bindings hearing held - four rulings (A,A,A,A) drawn; generated-ctypes floor, full 24-verb scope, five-gate parity, core cdylib (2026-10-22) |
+| D101 | D101: Python bindings volume ACCEPTED - four-point DoD green; first boundary run on the pinned recipe (2026-10-23) |
+| D102 | D102: JS bindings hearing held - four rulings (A,A,A,A) drawn; face-2 scope, generated napi bridge behind a probe, six gates, workspace crate (2026-10-23) |
+| D103 | D103: JS bindings volume ACCEPTED - four-point DoD green; modukit-js classified bin-like metric-exempt (2026-10-23) |
+| D104 | D104: MediaServo benchmark - discipline tier adopted wholesale; delivery plane stays trigger-gated (2026-10-23) |
+| D105 | D105: Benchmark volume ACCEPTED - discipline tier landed, same-day audit swept (2026-10-23) |
+| D106 | D106: Plugin-door hearing adjudicated one-by-one (C,A,A,A) - wire-native language plugins; embed road armed (2026-10-23) |
+| D107 | D107: Plugin-door volume ACCEPTED - script plugins speak the published wire in python and node (2026-10-27) |
+| D108 | D108: Parent-push hearing adjudicated (A,A,A,A,A) - bus-level pump hook; bell gate retired (2026-10-27) |
+| D109 | D109: Non-functional surface adopts the VisiaEngine shape (2026-10-29) |
+| D110 | D110: Parent-to-child bus push accepted (2026-11-03) |
+| D111 | D111: One-word terminology - the managed unit is a bundle (2026-11-25) |
+| D112 | D112: MCP browser resolution ladder - out-of-the-box local-playwright (2026-11-25) |
+| D113 | D113: The embed call door addresses a service by its canonical id (2026-12-14) |
+| D114 | D114: Call answers sized by the caller's buffer; both call doors address by id (2026-12-14) |
+| D115 | D115: The runtime-context volume - five API gap rulings (2026-12-14) |
+| D116 | D116: The exe start door verifies the wire, not a method name (2026-12-14) |
+| D117 | D117: The agent-governance port, round two - roles, teams, shell and five gates (2026-12-14) |
+| D118 | D118: docs/ keeps living documents; rounds of record live in docs/plans (2026-12-14) |
+| D119 | D119: The port ledger gets a gate, and the deny tool becomes a dependency (2026-12-14) |
+| D120 | D120: Architecture scope clarified - governance runtime, two-layer determinism, ops-first sequencing (2026-12-14) |
+| D121 | D121: Expert-panel correctness pass + trigger discipline (2026-12-14) |
+| D122 | D122: O sub-plan review - mcap dependency enters, D8 update path, replay pacing, restart window (2026-12-15) |
+| D123 | D123: O8 MED fixes and the restart-budget time window (2026-12-15) |
+| D124 | D124: B-lane Foxglove bridge + manifest export/import gate (2026-12-15) |
+<!-- END:memory-index -->
+
 ## D1: Project license = MIT OR Apache-2.0 dual (2026-10-09)
 
 - **Decision**: dual license `MIT OR Apache-2.0`. Full texts at repo root (`LICENSE-MIT`, `LICENSE-APACHE`); the Cargo workspace sets `license = "MIT OR Apache-2.0"` under `[workspace.package]` once it exists (Stage-1 trigger); generated binding artifacts ship under the same dual. Contributors must DCO-sign (`git commit -s`) from the first external contribution.

@@ -82,6 +82,8 @@ entry
 license
 agent-lint
 check-quotas
+status-size
+memory-index
 provenance
 lane-table
 wire-parity
@@ -604,6 +606,16 @@ else note "skip agent-lint (no script)"; fi
 if [ -f scripts/agents/check-quotas.py ]; then
   python3 scripts/agents/check-quotas.py || { note "FAIL check-quotas"; status=1; }
 else note "skip check-quotas (no script)"; fi
+
+# leg: status-size (opencode-v2 governance): status.md stays under 8000 bytes.
+if [ -f scripts/check-status-size.sh ]; then
+  bash scripts/check-status-size.sh || { note "FAIL status-size"; status=1; }
+else note "skip status-size (no script)"; fi
+
+# leg: memory-index (opencode-v2 governance): >100 KiB ledgers carry valid indexes.
+if [ -f scripts/agents/check-memory-index.py ]; then
+  python3 scripts/agents/check-memory-index.py || { note "FAIL memory-index"; status=1; }
+else note "skip memory-index (no script)"; fi
 
 # leg: provenance (F3): the port ledger `docs/reference/visiaengine.md` and the
 # tree must agree - every adopted destination exists, every donor side resolves

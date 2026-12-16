@@ -1,5 +1,76 @@
 # ModuKit — History Archive
 
+<!-- BEGIN:memory-index (generated; row count must equal the section count) -->
+| ID | Section |
+|---|---|
+| 2026-12-16 | 2026-12-16 - status.md offload (opencode-v2 governance Batch 3) |
+| D119 | 2026-12-14 - D119: the port ledger gets a gate; deny becomes a dependency |
+| 2026-12-14 | 2026-12-14 - repo-audit Full #1 and doc-audit Full (offloaded from status.md) |
+| D118 | 2026-12-14 - D118: docs/ restructured - rounds of record move into docs/plans |
+| D117 | 2026-12-14 - D117: the agent-governance port, round two (roles, teams, shell, five gates) |
+| D116 | 2026-12-14 - D116: the exe start door verifies the wire, not a method name |
+| D115 | 2026-12-14 - D115: the runtime-context volume landed (five rulings) |
+| D114 | 2026-12-14 - D114: call room follows the caller; sup door addresses by id |
+| D113 | 2026-12-14 - D113: the embed call door addresses a service by id |
+| 2026-12-14 | 2026-12-14 - adoption closeout WP6 EXECUTED (Slices A -> D, adoption proof) |
+| 2026-12-11 | 2026-12-11 - adoption closeout WP4 EXECUTED (Q1 -> Q6, scaffolding + doctor) |
+| 2026-12-11 | 2026-12-11 - adoption closeout WP3 EXECUTED (P1 -> P4, external consumption) |
+| 2026-12-11 | 2026-12-11 - adoption closeout WP2 EXECUTED (W1 -> W6, bundle-pack volume) |
+| 2026-12-11 | 2026-12-11 - adoption closeout WP1 EXECUTED (K2 -> K6, kernel-gaps volume) |
+| 2026-12-11 | 2026-12-11 - status offload IV (settled 2026-11-23..25 summary) |
+| 2026-12-11 | 2026-12-11 - repo-audit Full scan (10 domains, 43 gate legs, external 2B/2C) |
+| 2026-11-25 | 2026-11-25 - status offload III (onboarding volume + example sweep + unification rulings) |
+| 2026-11-23 | 2026-11-23 - status offload II (preset / territory / plan rows) |
+| 2026-11-23 | 2026-11-23 - status offload (settled audit rows) |
+| 2026-11-11 | 2026-11-11 - out/ layout hearing #44-47 |
+| 2026-11-10 | 2026-11-10 - MediaServo engineering-face hearing #38-43 |
+| 2026-11-09 | 2026-11-09 - MediaServo governance-face hearing #34-37 |
+| 2026-11-05 | 2026-11-05 - audit fixes, #27-30 landing, lesson batch, hook escalation |
+| 2026-11-04 | 2026-11-04 - status offload (host-plan counts, audit detail, completed items) |
+| 2026-10-30 | 2026-10-30 - status Phase offload (B2 housekeeping) |
+| D108 | 2026-10-27 - parent-push hearing drawn (D108, five-A) |
+| 2026-10-27 | 2026-10-27 - lesson-review sweep (plugin-door volume tail) |
+| 2026-10-27 | 2026-10-27 - plugin door batch 3: node leg thirteen, wire volume closed |
+| 2026-10-23 | 2026-10-23 - plugin door batches 0-2: exemption, ledger+goldens, python leg |
+| 2026-10-23 | 2026-10-23 - clock T2 to benchmark volume, one sweep (doc-audit H1 backfill) |
+| 2026-10-16 | 2026-10-16 - Stage-2 plan of record drafted (docs/stage-2-plan.md) |
+| D74 | 2026-10-16 - Stage-2 kickoff walkthrough, all seven verdicts (D74-D80) |
+| 2026-10-16 | 2026-10-16 - S2-M1 landed: ProcessExecutor + supervisor loop |
+| 2026-10-16 | 2026-10-16 - S2-M2 + F1 landed: shadow-runner, dual-placement table, first-consumer catch |
+| 2026-10-16 | 2026-10-16 - C3 machine-gate birth saga (three traps in one shift) |
+| 2026-10-16 | 2026-10-16 - S2-M3a landed: TL frames, SCM_RIGHTS crossing, F2 closed |
+| D17 | 2026-10-16 - S2-M3b landed: wire dial closes D17 test-2; bus clause escalated |
+| D81 | 2026-10-16 - D81: bus clause transfers to the hearing (adjudication C) |
+| 2026-10-18 | 2026-10-18 - S2-M4 landed: vendor-shm / iceoryx2 first entry |
+| 2026-10-18 | 2026-10-18 - ETXTBSY flake class eliminated (not just logged) |
+| 2026-10-18 | 2026-10-18 - S2-M5a landed: the host loop finds its home; hearing evidence complete |
+| D82 | 2026-10-18 - THE FREEZE HEARING: eight rulings, Stage-2 closed (D82-D88) |
+| D89 | 2026-10-18 - Stage-3 kickoff walked one by one (K1-K7 -> D89) |
+| D84 | 2026-10-18 - D84 gate measured and filed (no execution, maintainer order) |
+| 2026-10-18 | 2026-10-18 - profraw litter swept at maintainer word |
+| D90 | 2026-10-18 - D90 hook lifted; demo D85 drift paid (same-day follow-through) |
+| 2026-10-18 | 2026-10-18 - leftover sweep: demo leg in check.sh, PIT-10 closed |
+| D91 | 2026-10-19 - Stage-3 accepted (D91): the quiet closing of a quiet stage |
+<!-- END:memory-index -->
+
+## 2026-12-16 - status.md offload (opencode-v2 governance Batch 3)
+
+- Moved verbatim from `status.md` to enforce the < 8000 byte status budget (Batch 3 T3.2).
+
+### Old Phase narrative
+
+Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2026-12-14: D1-D124 (D53 reserved; D113 = the embed call door addresses a service by its canonical id; D114 = call room follows the caller's buffer, sup door addresses by id; D115 = runtime-context volume; D116 = the exe start door verifies the wire, not a method name; D117 = agent-governance port round two, roles + teams + shell + five gates; D118 = docs/ carries living docs only, rounds of record in docs/plans; D119 = port-ledger provenance gate + cargo-deny as a declared dependency; D120 = architecture scope clarified, governance runtime + two-layer determinism + ops-first sequencing; D121 = expert-panel correctness pass + trigger discipline, defects-first TDD + hearings gated on creditors; D122 = O sub-plan review: mcap dependency enters (D78 superseded for the O5b recorder), D8 update path is the legal stop -> RESOLVED -> install -> resolve -> start, replay pacing separate from kernel clock domain, restart budget becomes a time-window reset; D123 = O8 MED fixes + restart window tail-add (`[restart] window`, default 1h); D124 = B-lane Foxglove bridge bundle + manifest export/import gate (D83 tail-add, default nothing when present)). Stages 1-3 COMPLETE/ACCEPTED (Stage-3 UI tier stays demoted, D89-K2); Stage-4 INFRA volume ACCEPTED/CLOSED (D95); wave-2 volumes ACCEPTED through D107; wave-3 parent-push ACCEPTED/CLOSED (D108 batches 0-2 + D110 acceptance); VE-parity plan D109: B0-B7 landed, B8 COMPLETE (`ve-parity-plan` rev 17 / `agent-host-parity-plan` rev 9; counts not frozen here - live sources: skill count = `ls -d .agents/skills/*/`, rule count = `.agents/rules/{common,rust}/*.md`, chapter count = `gate-docs`'s own `book:` note; the old 43/20/75 prose drifted and was removed 2026-11-25). Full narrative: `history-archive.md` (2026-11-05 entry). Kernel v0 parked.
+
+### Repo Audit 2026-12-14 #2 and dismissals
+
+- **Full 2026-12-14 #2** (post-D117/D118, `.refinfo/OpenDIADS` as the 2C baseline; `check.sh` green ok=22 skip=2 fail=0 at `31f01b5`): 5 findings - F1 HIGH: AGENTS NOTES claims "no outbound network (curl and webfetch both dead)", measured working (curl 200 + a fetch), the root of F2 (F1+F5 fixed same day); F2 MED (fixed same day): the `cargo-deny` leg skipped on "this offline box cannot install it" - cargo-deny is now a pixi dependency and the leg runs; F3 MED (fixed same day, D119): the port ledger had no ledger<->tree gate - `scripts/check-provenance.py` now binds it three ways; F4 LOW: `.agents/skills/repo-audit/SKILL.md` says "81 rule files", the tree holds 83; F5 LOW (fixed same day): the AGENTS STRUCTURE tree omits `.github/workflows/ci.yml` and `templates/bundle_identity.h.in`. Previous scan closure 3/5; full prior text and the doc-audit record: `history-archive.md` (2026-12-14 offload entry).
+- Dismissals (do not re-investigate): browser-testing description (line 10); `demo-twin` (a ctest LABEL, not a leg); CRLF hits (untracked `__pycache__` binaries); 18 scripts without +x (callers use `bash scripts/...`); "24 verbs" in plans/snapshots (append-only); toc source web/graph.md (generated); root node_modules/ + package*.json (gitignored playwright install).
+
+### Earlier settled-row pointers
+
+- Settled rows (2026-11-04 Quick; 11-05 HIGH cleanup; 11-06 P2 #31-33, #31 LANDED, EMBED-02, D65 re-check; hearings #34-37 / #38-43 / #44-47 executed) moved verbatim to `history-archive.md` (2026-11-23 entry).
+- Settled 2026-11-23..11-25 summary moved verbatim to `history-archive.md` (offload-IV entry, 2026-12-11).
+
 ## 2026-12-14 - D119: the port ledger gets a gate; deny becomes a dependency
 
 - Source: repo-audit Full #2 findings F2 (deny leg skipping on a stale offline

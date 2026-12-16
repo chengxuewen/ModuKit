@@ -13,6 +13,7 @@ Rules are part of the `.agents/` directory, organized into a **common** layer pl
 │   ├── docker.md          # on-demand; excluded from opencode instructions[]
 │   ├── development-workflow.md
 │   ├── edit-safety.md
+│   ├── edit-safety-cases.md
 │   ├── hooks.md
 │   ├── lesson-memory.md
 │   ├── patterns.md

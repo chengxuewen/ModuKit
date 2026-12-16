@@ -32,6 +32,11 @@
 - Counts live in `docs/capability-ledger.md` or the live command, never frozen in prose.
 - The contract header is the verb/field source; the ledger row is its enforcement map.
 - A doc that states a fact a gate can prove links the gate instead of repeating the number.
+- Memory ledgers above 100 KiB carry a mechanical `memory-index` block (one row per `##` heading;
+  gate `scripts/agents/check-memory-index.py`); `status.md` stays below 8000 bytes
+  (`scripts/check-status-size.sh`). Rule splits keep the always-on core plus a number index in the
+  main file and on-demand incident cases in a `-cases.md` sibling (for example `edit-safety.md` and
+  `edit-safety-cases.md`).
 
 ## 4. Before you commit a doc change
 

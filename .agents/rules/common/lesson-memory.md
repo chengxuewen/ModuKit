@@ -23,7 +23,7 @@
 | `.agents/memorys/pitfalls.md` | problem + cause + solution + verification + forbidden | five-part (PIT-{n}) |
 | `.agents/memorys/decisions.md` | architecture/technical decision + rationale + reference | `## D{N}: title` |
 | `.agents/memorys/conventions.md` | development constraint/user preference | C{n}: "constraint" + check command |
-| `.agents/rules/common/edit-safety.md` | runnable check rule | `### N. rule name` + check command + blocking condition |
+| `.agents/rules/common/edit-safety.md` (core/index) or `edit-safety-cases.md` (incident cases) | runnable check rule | `### N. rule name` + check command + blocking condition |
 | `.agents/rules/common/testing.md` | test coverage requirement | test type + execution command + pass criteria |
 
 ## Write Timing

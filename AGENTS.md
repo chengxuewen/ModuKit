@@ -119,8 +119,8 @@ servers). Host link layers and the MCP merge are GENERATED; `.opencode/opencode.
 - Treating `compositor` / unshipped crate names as existing code — D87 froze what exists; v2 verbs are SIGNAGE (D82).
 - Editing/citing `PolyOrch/` or `.refinfo/` as project content (submodule = upstream flow per C2; reference clones git-ignored).
 - Quoting pre-2026-10-15 "zero source / docs-only repo" claims — stale, caught by doc-audit.
-- Workspace-wide `cargo fmt` (edit-safety #12), `pgrep/pkill -f` on own cmdline (#15/#16), tty-pipe test counting (PIT-9), batch doc edits mid-agent-run (PIT-14).
-- Registering the D50 fast gate as a ritual: scope the verification to the change (edit-safety #24) - but demo legs now RUN IN check.sh, don't skip them.
+- Workspace-wide `cargo fmt` (edit-safety #12, body in `edit-safety-cases.md`), `pgrep/pkill -f` on own cmdline (#15/#16), tty-pipe test counting (PIT-9), batch doc edits mid-agent-run (PIT-14).
+- Registering the D50 fast gate as a ritual: scope the verification to the change (edit-safety #24, body in `edit-safety-cases.md`) - but demo legs now RUN IN check.sh, don't skip them.
 
 ## COMMANDS
 
@@ -284,7 +284,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### history-archive
 - full text: `.agents/memorys/history-archive.md`
-- ... 47 entries omitted (read the full file)
+- ... 48 entries omitted (read the full file)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

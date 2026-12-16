@@ -86,6 +86,7 @@
         "common-development-workflow": "Use when planning, sequencing, or landing a change.",
         "common-docker": "Use when editing container, network, or deployment configuration.",
         "common-edit-safety": "Use before editing files or running destructive shell or git commands.",
+        "common-edit-safety-cases": "Use on demand: edit-tool incident case history (#8-#27, #29-#30) split from edit-safety core.",
         "common-hooks": "Use when editing hooks or lifecycle callbacks.",
         "common-lesson-memory": "Use when recording a decision, pitfall, or lesson.",
         "common-patterns": "Use when choosing implementation patterns or abstractions.",
