@@ -10,7 +10,7 @@ envelope differs):
     (.mcp.json at the repo root for the project target).
     The mcpServers key shape is the canonical one, so transfer is a verbatim copy
     of the merged map (only `command` is wrapped in the repo-relative launcher).
-  - "named": opencode's opencode.json uses a named-object mcp{} (type/enabled/
+  - "named": opencode v2's opencode.json uses mcp.servers{} (type/disabled/
     command/environment). Build the FULL expected map from the canonical local
     servers plus `opencode_extra_mcp` (host-only remote/disabled entries), then
     REWRITE the mcp{} section. A merge here leaves removed servers behind
@@ -162,13 +162,15 @@ def _extra_guard_reasons(merged, extras):
         url = entry.get("url")
         if not isinstance(url, str) or not url:
             reasons.append(f"opencode_extra_mcp[{name}]: remote url must be a non-empty string")
-        if "enabled" in entry and not isinstance(entry["enabled"], bool):
-            reasons.append(f"opencode_extra_mcp[{name}]: enabled must be boolean")
+        if "enabled" in entry:
+            reasons.append(f"opencode_extra_mcp[{name}]: use disabled, not enabled")
+        if "disabled" in entry and not isinstance(entry["disabled"], bool):
+            reasons.append(f"opencode_extra_mcp[{name}]: disabled must be boolean")
     return reasons
 
 
 def _expected_opencode_mcp(merged, extras):
-    """Build the complete opencode mcp{} map.
+    """Build the complete opencode mcp.servers{} map (v2 shape).
 
     `merged` is the canonical local set. `extras` is the host-only allowlist in
     agent-targets.json (currently the disabled remote `websearch`). Keep this
@@ -179,7 +181,7 @@ def _expected_opencode_mcp(merged, extras):
         command = [entry.get("command", "")] + list(entry.get("args") or [])
         out[name] = {
             "type": "local",
-            "enabled": bool(entry.get("enabled", True)),
+            "disabled": not bool(entry.get("enabled", True)),
             "command": command,
         }
         env = entry.get("env")
@@ -191,9 +193,11 @@ def _expected_opencode_mcp(merged, extras):
             # The project-local registry stays stdio-only; this allowlist is for
             # host-only remote/disabled entries. Reject anything else loudly.
             raise ValueError("opencode_extra_mcp[%s]: only remote extras are allowed" % name)
-        item["enabled"] = bool(item.get("enabled", True))
+        if "enabled" in item:
+            raise ValueError("opencode_extra_mcp[%s]: use disabled, not enabled" % name)
+        item["disabled"] = bool(item.get("disabled", False))
         out[name] = item
-    return out
+    return {"servers": out}
 
 
 def run(command, targets, cfg, dry_run):

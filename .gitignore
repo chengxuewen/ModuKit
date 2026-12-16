@@ -112,7 +112,7 @@ __pycache__/
 .cursor/
 .playwright-mcp/
 .codegraph/
-# CodeGraph CLI and bin links (installed by init-mcp-codegraph.sh)
+# CodeGraph local caches and legacy launcher links (live wiring: pixi run mcp-codegraph)
 .opencode/codegraph/
 .opencode/bin/
 .opencode/*.bak-*

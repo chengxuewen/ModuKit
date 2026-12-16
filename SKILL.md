@@ -1,12 +1,8 @@
 # ModuKit Skills Registry
 
-## Superpowers
-
-General-purpose skills loaded through the `superpowers` plugin; available across all projects (brainstorming, writing-plans, test-driven-development, systematic-debugging, requesting/receiving-code-review, verification-before-completion, git-master, playwright, frontend, security-research, and the rest of the built-in set).
-
 ## Project Skills
 
-ModuKit-specific skills, located in `.agents/skills/`:
+ModuKit-specific skills, located locally in `.agents/skills/` (no external skills plugin is required):
 
 <!-- BEGIN:skill-registry -->
 

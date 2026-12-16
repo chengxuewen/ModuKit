@@ -1,18 +1,78 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "new-api/deepseek-v4-pro",
+  "model": "new-api/flash",
   "compaction": {
     "auto": true,
-    "tail_turns": 15
+    "keep": {
+      "tokens": 15000
+    },
+    "buffer": "15%"
   },
-  "enabled_providers": [
-    "new-api"
+  "default_agent": "build",
+  "plugins": [
+    "@dietrichgebert/ponytail@5.3.3",
+    "context-mode@2.2.4"
   ],
-  "plugin": [
-    "superpowers@git+https://github.com/obra/superpowers.git@v7.0.0",
-    "@dietrichgebert/ponytail@5.2.0",
-    "oh-my-openagent@5.1.33",
-    "context-mode@1.0.169"
+  "policies": [
+    {
+      "action": "provider.use",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "new-api",
+      "effect": "allow"
+    },
+    {
+      "action": "skill.use",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "mcp.use",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "plugin.use",
+      "resource": "*",
+      "effect": "allow"
+    }
+  ],
+  "permissions": [
+    {
+      "action": "subagent",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "ask"
+    }
+  ],
+  "watcher": {
+    "ignore": [
+      "**/__pycache__/**",
+      "**/node_modules/**",
+      "**/target/**",
+      "**/.pixi/**",
+      "**/.git/**"
+    ]
+  },
+  "references": {
+    "memorys": {
+      "path": "../.agents/memorys",
+      "description": "Project memory (on demand)"
+    },
+    "rules": {
+      "path": "../.agents/rules",
+      "description": "Rules (on demand)"
+    }
+  },
+  "skills": [
+    ".agents/skills"
   ],
   "instructions": [
     ".agents/memorys/status.md",
@@ -34,39 +94,41 @@
     ".agents/rules/rust/hooks.md"
   ],
   "mcp": {
-    "local-codegraph": {
-      "type": "local",
-      "enabled": true,
-      "command": [
-        "pixi",
-        "run",
-        "mcp-codegraph"
-      ]
-    },
-    "local-playwright": {
-      "type": "local",
-      "enabled": true,
-      "command": [
-        "pixi",
-        "run",
-        "mcp-playwright"
-      ]
-    },
-    "local-serena": {
-      "type": "local",
-      "enabled": true,
-      "command": [
-        "pixi",
-        "run",
-        "-e",
-        "serena",
-        "mcp-serena"
-      ]
-    },
-    "websearch": {
-      "type": "remote",
-      "url": "https://websearch.opencode.ai",
-      "enabled": false
+    "servers": {
+      "local-codegraph": {
+        "type": "local",
+        "disabled": false,
+        "command": [
+          "pixi",
+          "run",
+          "mcp-codegraph"
+        ]
+      },
+      "local-playwright": {
+        "type": "local",
+        "disabled": false,
+        "command": [
+          "pixi",
+          "run",
+          "mcp-playwright"
+        ]
+      },
+      "local-serena": {
+        "type": "local",
+        "disabled": false,
+        "command": [
+          "pixi",
+          "run",
+          "-e",
+          "serena",
+          "mcp-serena"
+        ]
+      },
+      "websearch": {
+        "type": "remote",
+        "url": "https://websearch.opencode.ai",
+        "disabled": true
+      }
     }
   },
   "lsp": true

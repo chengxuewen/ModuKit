@@ -12,7 +12,7 @@
     "websearch": {
       "type": "remote",
       "url": "https://websearch.opencode.ai",
-      "enabled": false
+      "disabled": true
     }
   },
   "forbidden_paths": [

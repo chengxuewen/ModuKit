@@ -43,7 +43,7 @@ def make_targets(root):
             "websearch": {
                 "type": "remote",
                 "url": "https://websearch.opencode.ai",
-                "enabled": False,
+                "disabled": True,
             }
         },
         "targets": [
@@ -83,11 +83,11 @@ def make_root():
 def make_opencode(root, ghost=False):
     path = os.path.join(root, ".opencode", "opencode.json")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    doc = {"mcp": {}}
+    doc = {"mcp": {"servers": {}}}
     if ghost:
-        doc["mcp"]["ghost-server"] = {
+        doc["mcp"]["servers"]["ghost-server"] = {
             "type": "local",
-            "enabled": True,
+            "disabled": False,
             "command": ["echo", "ghost"],
         }
     with open(path, "w", encoding="utf-8") as handle:
@@ -168,9 +168,12 @@ class AgentConfigBehavior(unittest.TestCase):
         self.assertEqual(sorted(project), sorted(LOCAL_SERVERS))
 
         with open(os.path.join(root, ".opencode", "opencode.json"), encoding="utf-8") as handle:
-            opencode = json.load(handle)["mcp"]
+            opencode = json.load(handle)["mcp"]["servers"]
         self.assertEqual(sorted(opencode), sorted(LOCAL_SERVERS + ("websearch",)))
-        self.assertFalse(opencode["websearch"]["enabled"])
+        self.assertTrue(opencode["websearch"]["disabled"])
+        for name in LOCAL_SERVERS:
+            self.assertFalse(opencode[name]["disabled"])
+            self.assertNotIn("enabled", opencode[name])
 
     def test_generated_drift_is_repaired(self):
         root = self.temp_root()
@@ -208,20 +211,52 @@ class AgentConfigBehavior(unittest.TestCase):
         root = self.temp_root(ghost=True)
         self.assertEqual(run_mcp_links("sync", root).returncode, 0)
         with open(os.path.join(root, ".opencode", "opencode.json"), encoding="utf-8") as handle:
-            mcp = json.load(handle)["mcp"]
+            mcp = json.load(handle)["mcp"]["servers"]
         self.assertNotIn("ghost-server", mcp)
         self.assertEqual(
             mcp["websearch"],
             {
                 "type": "remote",
                 "url": "https://websearch.opencode.ai",
-                "enabled": False,
+                "disabled": True,
             },
         )
+        for name in LOCAL_SERVERS:
+            self.assertNotIn("enabled", mcp[name])
+            self.assertIs(mcp[name]["disabled"], False)
         with open(os.path.join(root, ".mcp.json"), encoding="utf-8") as handle:
             project = json.load(handle)["mcpServers"]
         self.assertNotIn("websearch", project)
         self.assertEqual(sorted(project), sorted(LOCAL_SERVERS))
+
+    def test_legacy_flat_or_missing_servers_shape_is_red_and_repaired(self):
+        for label, legacy_mcp in (
+            (
+                "flat-enabled",
+                {
+                    "local-codegraph": {
+                        "type": "local",
+                        "enabled": True,
+                        "command": ["pixi", "run", "mcp-codegraph"],
+                    }
+                },
+            ),
+            ("missing-servers", {}),
+        ):
+            with self.subTest(shape=label):
+                root = self.temp_root()
+                path = os.path.join(root, ".opencode", "opencode.json")
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump({"mcp": legacy_mcp}, handle, indent=2)
+                    handle.write("\n")
+                check = run_mcp_links("check", root)
+                self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
+                sync = run_mcp_links("sync", root)
+                self.assertEqual(sync.returncode, 0, sync.stdout + sync.stderr)
+                with open(path, encoding="utf-8") as handle:
+                    stored = json.load(handle)["mcp"]
+                self.assertEqual(sorted(stored), ["servers"])
+                self.assertIn("websearch", stored["servers"])
 
     def test_two_target_roots_are_identical_and_machine_independent(self):
         left = self.temp_root()
