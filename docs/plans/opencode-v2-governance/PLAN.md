@@ -447,6 +447,10 @@ dated note rather than deleting it); run `run-selftests.sh` and
 
 ## 13. Change log
 
+- 2026-12-16 post-review adjudication: three code-review findings walked one
+  by one with the maintainer (user-adjudicated one by one) — renderer prune
+  scope upgraded to `.md`-only, Playwright permission name confirmed by canary,
+  full `scripts/check.sh` rerun required before push; recorded in section 17.
 - 2026-12-16 v4: Three-seat short re-review residuals folded (bounded send-back
   reached two rounds; no third panel round): T4.2 census/parity inventory and
   folder-collision self-test, T4.6 named fixture and runner, Batch 1/3/4
@@ -545,3 +549,15 @@ and 15; this in-place revision is explicitly logged in section 13.)
 | Late re-review | Removed duplicated T4.3-T4.7 rows in the Batch 4 table (exactly one row per T4.1-T4.7); T4.2 parity parses `note "..."` labels statically from the `check.sh` body including fail-only labels `lock-freshness`/`leaks`; T2.4 role-count greps avoid table-escaped alternation; S2 probe wording matches T2.2 |
 
 No execution started; each batch waits for its own explicit go word.
+
+## 17. Post-review adjudication (2026-12-16)
+
+Three findings from the pre-push code review were walked one by one with the
+maintainer; all rulings were made 2026-12-16 (user-adjudicated one by one, no
+decision deferred).
+
+| # | Decision point | Ruling | Result |
+|---|---|---|---|
+| 1 | Renderer prune scope: whole agents dir vs `.md` role files | **B** | `agents-render.py` now prunes/flags only stale `.md` files; non-`.md` files in target agents dirs are preserved; render test covers `keep.txt` |
+| 2 | Playwright code-execution permission name | **A** | live canary confirmed `local-playwright_browser_run_code_unsafe` is the real tool/action: calling it succeeds without the deny and is hidden/denied with the rule; render test asserts the deny |
+| 3 | Full `scripts/check.sh` rerun before push | **A** | rerun with a longer timeout after the 590 s timeout; the `demo-ops-bridge` cold-window red was replayed warm twice green (PIT-32) and the final gate tail is recorded in the closing evidence |

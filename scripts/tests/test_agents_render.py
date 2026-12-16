@@ -86,6 +86,7 @@ class RenderDialectTests(unittest.TestCase):
         self.assertIn('action: "shell"', out)
         self.assertIn('action: "ctx_execute"', out)
         self.assertIn('action: "local-serena_*"', out)
+        self.assertIn('action: "local-playwright_browser_run_code_unsafe"', out)
         self.assertIn("effect: deny", out)
         self.assertNotIn("tools:", out)
         self.assertNotIn("name:", out)
@@ -212,6 +213,9 @@ class RenderLayerTests(unittest.TestCase):
         stale = os.path.join(self.root, ".opencode", "agents", "stale.md")
         with open(stale, "w", encoding="utf-8") as h:
             h.write("old\n")
+        keep = os.path.join(self.root, ".opencode", "agents", "keep.txt")
+        with open(keep, "w", encoding="utf-8") as h:
+            h.write("keep\n")
         os.makedirs(os.path.join(self.root, ".qoder", "rules"), exist_ok=True)
         os.makedirs(os.path.join(self.root, ".qoder", "repowiki"), exist_ok=True)
         legacy_rules = os.path.join(self.root, ".qoder", "rules", "keep.md")
@@ -221,6 +225,7 @@ class RenderLayerTests(unittest.TestCase):
                 h.write("keep\n")
         self.assertEqual(run_render("sync", self.root).returncode, 0)
         self.assertFalse(os.path.exists(stale))
+        self.assertTrue(os.path.isfile(keep))
         self.assertTrue(os.path.isfile(legacy_rules))
         self.assertTrue(os.path.isfile(legacy_repowiki))
         self.assertEqual(run_render("check", self.root).returncode, 0)

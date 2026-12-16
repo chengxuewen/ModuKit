@@ -205,7 +205,7 @@ def _check_target(target, roles, canonical_real):
             if handle.read() != content:
                 findings.append((filename, "mismatch"))
     for entry in sorted(os.listdir(target_dir)):
-        if entry in expected or ".bak-" in entry:
+        if entry in expected or ".bak-" in entry or not entry.endswith(".md"):
             continue
         if os.path.isfile(os.path.join(target_dir, entry)):
             findings.append((entry, "extra"))
@@ -239,7 +239,7 @@ def _sync_target(target, roles, canonical_real, dry_run):
                 handle.write(content)
     if os.path.isdir(target_dir):
         for entry in sorted(os.listdir(target_dir)):
-            if entry in expected or ".bak-" in entry:
+            if entry in expected or ".bak-" in entry or not entry.endswith(".md"):
                 continue
             path = os.path.join(target_dir, entry)
             if not os.path.isfile(path):
