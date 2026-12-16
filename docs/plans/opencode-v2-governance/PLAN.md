@@ -560,4 +560,4 @@ decision deferred).
 |---|---|---|---|
 | 1 | Renderer prune scope: whole agents dir vs `.md` role files | **B** | `agents-render.py` now prunes/flags only stale `.md` files; non-`.md` files in target agents dirs are preserved; render test covers `keep.txt` |
 | 2 | Playwright code-execution permission name | **A** | live canary confirmed `local-playwright_browser_run_code_unsafe` is the real tool/action: calling it succeeds without the deny and is hidden/denied with the rule; render test asserts the deny |
-| 3 | Full `scripts/check.sh` rerun before push | **A** | rerun with a longer timeout after the 590 s timeout; the `demo-ops-bridge` cold-window red was replayed warm twice green (PIT-32) and the final gate tail is recorded in the closing evidence |
+| 3 | Full `scripts/check.sh` rerun before push | **A** | rerun performed with a 900 s timeout: `gate-i18n` now passes and the governance legs pass, but the full gate stays red on pre-existing `demo-ops-bridge` WebSocket advertisement timeout (also reproduced warm in standalone repeats, ~1/20). Deferred as a product-demo issue outside this governance round; full check green remains open |
