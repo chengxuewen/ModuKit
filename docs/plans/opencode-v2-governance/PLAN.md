@@ -1,17 +1,21 @@
-# OpenCode v2 governance round - plan of record (v3)
+# OpenCode v2 governance round - plan of record (v4)
 
-> STATUS: PLAN OF RECORD v3, 2026-12-16. This plan turns the 2026-12-16 Full
+> STATUS: PLAN OF RECORD v4, 2026-12-16. This plan turns the 2026-12-16 Full
 > repo-audit of the agent governance system into a bounded four-batch queue.
 > Eight decisions were walked one at a time with the maintainer; v1 rulings
 > were A, A, A, C, A, A, A, A on 2026-12-16, none deferred. v2 (maintainer
 > revision after the plan brief) superseded decisions 2 and 3: the default
 > model is `new-api/flash`; the `superpowers` plugin is not installed and only
-> the brainstorming-related skill is ported locally. v3 folds the four-seat
+> the brainstorming-related skill is ported locally. v3 folded the four-seat
 > expert-panel review findings (P-H1..P-H7, P-M1..P-M8, low notes) into the
-> task tables, acceptance and rollback before any batch starts. This document
-> is the authorization record for the plan itself; starting each batch still
-> needs the maintainer's explicit go word. No configuration, script or memory
-> file has been changed by this document.
+> task tables, acceptance and rollback before any batch starts. v4 folds the
+> three-seat short re-review residuals (T4.2 parity inventory and folder
+> collision case, T4.6 fixture wiring, Batch 3/4 rollback gaps, stale-doc
+> greps, Qoder probe note, T4.5 canonical path, append-only sibling-plan
+> note, and the disposable probe recipe). This document is the authorization
+> record for the plan itself; starting each batch still needs the maintainer's
+> explicit go word. No configuration, script or memory file has been changed
+> by this document.
 >
 > Donor checkouts are read-only references under `.refinfo/`; nothing there is
 > project content. English only (C1); no circled numerals or classical
@@ -71,7 +75,8 @@ Adjudication-relevant anchors:
   `enabled`), `:72` (`"lsp": true`).
 - Schema (v2.5.1, `https://opencode.ai/config.json`, fetched 2026-12-16;
   sha256 `017aec7eb9003d3d3e7868a3d1886648a6263fc034a1dacaad0f8af9181b4187`,
-  local probe `/tmp/opencode/schema-v251.json`): `plugin` and
+  disposable local probe `/tmp/opencode/schema-v251.json`; reproduce by
+  downloading the URL and checking that sha256): `plugin` and
   `enabled_providers` are marked deprecated; `plugins` / `policies` /
   `permissions` / `mcp.servers` are the current shapes; `Mcp.LocalConfigEncoded`
   has `disabled`, not `enabled`; `policies` and `permissions` are ordered
@@ -109,10 +114,15 @@ Adjudication-relevant anchors:
   `.opencode/init-mcp-codegraph.sh:17` pins v1.6.2 while
   `scripts/agents/mcp-servers.json` pins 1.6.7; `.gitignore:115` still says
   "installed by init-mcp-codegraph.sh"; `.agents/AGENTS.md:15` says `C0-C5`
-  while conventions has `C0-C6`; `:21,35` cite `#1-#27`; `SKILL.md:5` says
-  skills are "loaded through the `superpowers` plugin" (with backticks) and
-  must be updated in Batch 1; `.opencode/agent-model-tiers.md` describes five
-  tiers and provider aliases that do not match the two available models.
+  and `.agents/memorys/conventions.md:120` says `(C0-C5 are live above)` while
+  conventions has `C0-C6`; `.agents/AGENTS.md:21` cites `#1-#27` and `:35`
+  cites `#8-#27`; `SKILL.md:5` says skills are "loaded through the
+  `superpowers` plugin" (with backticks; the heading is `SKILL.md:3`) and must
+  be updated in Batch 1; `.opencode/agent-model-tiers.md` describes five tiers
+  and provider aliases that do not match the two available models; root
+  `AGENTS.md:7` and `.agents/skills/repo-audit/SKILL.md:46` still say six role
+  cards, and `.agents/rules/common/agents.md:22` still says a role card is
+  "documentation, not a host registration".
 - Host layer claim vs reality: `AGENTS.md:103-107` says `.codebuddy/`,
   `.qoder/`, `.trae/`, `.claude/`, `.cursor/` are generated host layers and a
   new host enters only after a discovery probe; `agent-targets.json` has only
@@ -209,9 +219,9 @@ product behavior; every retained plugin has a real-call observation.
 | T1.1 | Change default model to `new-api/flash` (v2 revision) | `.opencode/opencode.json` | raw JSON project file has `"model": "new-api/flash"`; `opencode models` includes it; `opencode run` works; `opencode debug config` project document model is `new-api/flash` |
 | T1.2 | Convert hand-maintained keys to v2 shapes: `plugins` replaces `plugin`; `policies` is an ordered array `[{"action":"provider.use","resource":"*","effect":"deny"},{"action":"provider.use","resource":"new-api","effect":"allow"},{"action":"skill.use","resource":"*","effect":"allow"},{"action":"mcp.use","resource":"*","effect":"allow"},{"action":"plugin.use","resource":"*","effect":"allow"}]`; `permissions` is `[{"action":"subagent","resource":"*","effect":"allow"},{"action":"external_directory","resource":"*","effect":"ask"}]`; `watcher.ignore` is the array `["**/__pycache__/**","**/node_modules/**","**/target/**","**/.pixi/**","**/.git/**"]`; `references` is the named map `{"memorys":{"path":"../.agents/memorys","description":"Project memory (on demand)"},"rules":{"path":"../.agents/rules","description":"Rules (on demand)"}}`; `skills` is `[".agents/skills"]`; `default_agent` is `"build"`; `compaction` is `{"auto":true,"keep":{"tokens":15000},"buffer":"15%"}` | `.opencode/opencode.json`, `scripts/tests/test_opencode_v2.py` | raw `.opencode/opencode.json` parses with `json.load` and has `plugins`/`policies`/`permissions`/`watcher`/`references`/`skills`/`default_agent`/`compaction.keep.tokens`/`compaction.buffer`/`mcp.servers` and no `plugin`/`enabled_providers`/`tail_turns`/direct `mcp.<name>.enabled`; planted legacy file goes red; `test -d .opencode/../.agents/memorys` and `test -d .opencode/../.agents/rules`; filtered project document from `opencode debug config` retains every key |
 | T1.3 | Update generator to v2 MCP shape: emit `mcp.servers` and `disabled` (inverse of source `enabled`), update `opencode_extra_mcp` (`websearch` uses `disabled: true`), update `_extra_guard_reasons` to validate `disabled` not `enabled`, keep full-object rewrite and leak guard; update existing tests to the new shape and add the new v2 test | `scripts/mcp-links.py`, `scripts/agents/agent-targets.json`, `scripts/tests/test_agent_config.py`, `scripts/tests/test_opencode_v2.py` | `scripts/tests/test_agent_config.py` fixtures/assertions updated to `mcp.servers` + `disabled`; planted old `mcp.<name>.enabled`/missing `servers` red; `pixi run gate-agents` green; second `pixi run agents sync` writes nothing; raw JSON and filtered `opencode debug config` show `mcp.servers.*.disabled` |
-| T1.4 | Plugin cleanup per adjudication 3 (v2): keep/upgrade `@dietrichgebert/ponytail@5.3.3`, `context-mode@2.2.4`; remove `oh-my-openagent`; remove `superpowers` from config with no plugin install. Probe the host runtime first: `pixi run node --version` is currently v22.23.4 while `context-mode@2.2.4` package metadata declares `engines.node >=24.15.0`; if that blocks loading in a real session, either pin a compatible context-mode version that loads under the current runtime or remove it and record the attempt. Brainstorming-related skills stay local: `.agents/skills/brainstorming` already exists (vendored from OpenDIADS @ 3143a58; mechanism from obra/superpowers, MIT, trimmed for ModuKit); verify parity against that baseline (or a recorded upstream SHA), prose/mechanism only (exclude donor visual-companion/scripts unless needed), port only missing brainstorming-related pieces, do not port other superpowers skills. Update the stale `SKILL.md` "## Superpowers" preamble that claims plugin-loaded skills. | `.opencode/opencode.json`, `SKILL.md`, `.agents/skills/brainstorming/SKILL.md` (only if parity needs it) | `opencode plugin list` gives a real VERSION for each retained plugin and no `superpowers` entry; record the log line count/timestamp before a fresh session and grep only appended lines for `failed to load plugin` (zero); at least one named real probe per retained plugin with recorded output (for example ponytail mode check and context-mode behavior check); `grep -n '^## Superpowers' SKILL.md` is empty and observed red before the edit; `python3 scripts/agents/skill-lint.py` green; `brainstorming` remains in the SKILL.md registry |
-| T1.5 | Reconcile CodeGraph docs with live wiring (`pixi run mcp-codegraph` -> `scripts/agents/mcp-serve.mjs` + `scripts/agents/mcp-servers.json`); retire the un-wired `.opencode/init-mcp-codegraph.sh` / `.bat` twins whose v1.6.2 pin conflicts with registry 1.6.7; update the `.gitignore:115` comment and references | `docs/codegraph-bootstrap.md`, `.opencode/init-mcp-codegraph.sh`, `.opencode/init-mcp-codegraph.bat`, `.gitignore` | `git grep -n init-mcp-codegraph -- ':!.opencode/init-mcp-codegraph.*'` has no current-wiring claims outside memory/history/PolyOrch; `grep -n "installed by init-mcp-codegraph" .gitignore` empty; `gate-docs` green; `pixi run mcp status` (or `python3 scripts/agents/mcp-cli.py status`) prints 3/3 pin==installed ok |
-| T1.6 | Correct stale governance doc claims: conventions range `C0-C6`; edit-safety heading range (23 numbered sections, 8..30; no `#1-#27`); update `.opencode/agent-model-tiers.md` to the verified two-model reality (`new-api/flash` default; `new-api/max` available for heavy tasks; remove unverified five-tier/provider claims) | `.agents/AGENTS.md`, `.opencode/agent-model-tiers.md` | `grep -n "C0-C5" .agents/AGENTS.md` empty; `grep -nE "#1-#27|#1–#27" .agents/AGENTS.md` empty; `grep -nE "five-tier|deepseek-v4-pro|premium-max" .opencode/agent-model-tiers.md` empty; `gate-i18n` green |
+| T1.4 | Plugin cleanup per adjudication 3 (v2): keep/upgrade `@dietrichgebert/ponytail@5.3.3`, `context-mode@2.2.4`; remove `oh-my-openagent`; remove `superpowers` from config with no plugin install. Probe the host runtime first: `pixi run node --version` is currently v22.23.4 while `context-mode@2.2.4` package metadata declares `engines.node >=24.15.0`; if that blocks loading in a real session, either pin a compatible context-mode version that loads under the current runtime or remove it and record the attempt. Brainstorming-related skills stay local: `.agents/skills/brainstorming` already exists (vendored from OpenDIADS @ 3143a58; mechanism from obra/superpowers, MIT, trimmed for ModuKit); verify parity against that baseline (or a recorded upstream SHA), prose/mechanism only (exclude donor visual-companion/scripts unless needed), port only missing brainstorming-related pieces, do not port other superpowers skills. Update the stale `SKILL.md` "## Superpowers" preamble that claims plugin-loaded skills. | `.opencode/opencode.json`, `SKILL.md`, `.agents/skills/brainstorming/SKILL.md` (only if parity needs it) | `opencode plugin list` gives a real VERSION for each retained plugin and no `superpowers` entry; record the log line count/timestamp before a fresh session and grep only appended lines for `failed to load plugin` (zero); at least one named real probe per retained plugin with recorded output (for example ponytail mode check and context-mode behavior check); `grep -ni 'superpowers' SKILL.md` is empty and observed red before the edit (covers both the heading and the backticked sentence); `python3 scripts/agents/skill-lint.py` green; `brainstorming` remains in the SKILL.md registry |
+| T1.5 | Reconcile CodeGraph docs with live wiring (`pixi run mcp-codegraph` -> `scripts/agents/mcp-serve.mjs` + `scripts/agents/mcp-servers.json`); retire the un-wired `.opencode/init-mcp-codegraph.sh` / `.bat` twins whose v1.6.2 pin conflicts with registry 1.6.7; update the `.gitignore:115` comment and references | `docs/codegraph-bootstrap.md`, `.opencode/init-mcp-codegraph.sh`, `.opencode/init-mcp-codegraph.bat`, `.gitignore` | `git grep -n init-mcp-codegraph -- ':!.opencode/init-mcp-codegraph.*' ':!.agents/memorys/**' ':!docs/plans/**' ':!PolyOrch/**'` is empty; `grep -n "installed by init-mcp-codegraph" .gitignore` empty; `gate-docs` green; `pixi run mcp status` (or `python3 scripts/agents/mcp-cli.py status`) prints 3/3 pin==installed ok |
+| T1.6 | Correct stale governance doc claims: conventions range `C0-C6` in `.agents/AGENTS.md` and `.agents/memorys/conventions.md`; edit-safety heading range (23 numbered sections, 8..30; no `#1-#27` or `#8-#27`); update `.opencode/agent-model-tiers.md` to the verified two-model reality (`new-api/flash` default; `new-api/max` available for heavy tasks; remove unverified five-tier/provider claims) | `.agents/AGENTS.md`, `.agents/memorys/conventions.md`, `.opencode/agent-model-tiers.md` | `grep -n "C0-C5" .agents/AGENTS.md .agents/memorys/conventions.md` empty; `grep -nE "#1-#27|#1–#27|#8-#27|#8–#27" .agents/AGENTS.md` empty; `grep -niE "five-tier|deepseek-v4-pro|premium-max" .opencode/agent-model-tiers.md` empty and `grep -oE "new-api/[a-z]+" .opencode/agent-model-tiers.md \| sort -u` yields exactly `new-api/flash` and `new-api/max`; `gate-i18n` green |
 
 Batch 1 acceptance:
 
@@ -232,7 +242,8 @@ Batch 1 rollback: restore `.opencode/opencode.json`, `scripts/mcp-links.py`,
 `scripts/agents/agent-targets.json`, `scripts/tests/test_agent_config.py`,
 `scripts/tests/test_opencode_v2.py` (delete new), `docs/codegraph-bootstrap.md`,
 `.opencode/init-mcp-codegraph.sh`, `.opencode/init-mcp-codegraph.bat`,
-`.gitignore`, `.agents/AGENTS.md`, `.opencode/agent-model-tiers.md`, `SKILL.md`,
+`.gitignore`, `.agents/AGENTS.md`, `.agents/memorys/conventions.md`,
+`.opencode/agent-model-tiers.md`, `SKILL.md`,
 and `.agents/skills/brainstorming/SKILL.md` if touched; run `pixi run agents
 sync`; run `pixi run gate-agents`; no runtime state.
 
@@ -243,12 +254,12 @@ the build/CI owner gap, and make team composition explicit and bounded.
 
 | # | Task | File(s) | Verify |
 |---|---|---|---|
-| T2.1 | Add modular `agents-render` layer: parse `.agents/agents/*.md`, render per host, prune stale files only inside each target agents dir, register in `agent-links.py` LAYERS; targets: opencode (`agents_target: .opencode/agents`), codebuddy (`agents_target: .codebuddy/agents`), qoder (add `optional: true` target with `agents_target: .qoder/agents`, `rules: false`, `skills: false`, `mcp: false`; do not add `rules_dir`/`skills_dir`; keep stale `.qoder/rules`/`repowiki` untouched). Record a discovery-probe note for Qoder (root `AGENTS.md:107` requires a probe before a new host; if no local host probe exists, keep the target optional and mark probe pending). Absent ignored host dirs are SKIP (fresh clone/CI), matching `rules-links.py` precedent. Add `.opencode/agents/` to `.gitignore`; `.codebuddy/` and `.qoder/` remain ignored. Extend `test_agents_cli.py` scratch root/hash for new sync surfaces. | `scripts/agents/agents-render.py`, `scripts/agents/agent-links.py`, `scripts/agents/agent-targets.json`, `.gitignore`, `scripts/tests/test_agents_render.py`, `scripts/tests/test_agents_cli.py` | `pixi run agents sync` creates all three dirs; second run 0 writes; stale role file removed on sync; absent-dir fixture is SKIP; `.gitignore` covers `.opencode/agents/`; `git check-ignore` still hits `.codebuddy/` and `.qoder/`; `.qoder/rules`/`repowiki` untouched; qoder probe note recorded |
-| T2.2 | Renderer dialect matrix: opencode v2 frontmatter `description`, `mode`, `permissions` (allow `*`; read-only roles deny `edit` and `shell`; never emit v1 `tools`/`name`; omit `model` when the role says `inherit`); codebuddy fields `name`, `description`, `tools` mapped (`Read`, `Grep`, `Glob`, `Write`, `Edit`, `Bash`, `Task`, `WebFetch`, `WebSearch`, `Skill`), `skills`, `model` (including `inherit`); qoder dialect (read-only emits tools with `edit -> SearchReplace`, `task -> Agent`; writable omits `tools`; `skills` emitted; omit `model` when `inherit`) | `scripts/agents/agents-render.py`, `scripts/tests/test_agents_render.py` | fixture tests assert all three dialects and the `inherit` omission rules; planted read-only role produces deny rules on opencode; `opencode debug agents` shows project roles after sync |
+| T2.1 | Add modular `agents-render` layer: parse `.agents/agents/*.md`, render per host, prune stale files only inside each target agents dir, register in `agent-links.py` LAYERS; targets: opencode (`agents_target: .opencode/agents`), codebuddy (`agents_target: .codebuddy/agents`), qoder (add `optional: true` target with `agents_target: .qoder/agents`, `rules: false`, `skills: false`, `mcp: false`; do not add `rules_dir`/`skills_dir`; keep stale `.qoder/rules`/`repowiki` untouched). Record the Qoder discovery-probe status in `docs/env.md` (probe log): root `AGENTS.md:107` requires a probe before a new host; if no local Qoder probe exists, keep the target optional and mark probe pending in `docs/env.md`, never claim verified. Absent ignored host dirs are SKIP (fresh clone/CI), matching `rules-links.py` precedent. Add `.opencode/agents/` to `.gitignore`; `.codebuddy/` and `.qoder/` remain ignored. Extend `test_agents_cli.py` scratch root/hash for new sync surfaces. | `scripts/agents/agents-render.py`, `scripts/agents/agent-links.py`, `scripts/agents/agent-targets.json`, `.gitignore`, `docs/env.md`, `scripts/tests/test_agents_render.py`, `scripts/tests/test_agents_cli.py` | `pixi run agents sync` creates all three dirs; second run 0 writes; stale role file removed on sync; absent-dir fixture is SKIP; `.gitignore` covers `.opencode/agents/`; `git check-ignore` still hits `.codebuddy/` and `.qoder/`; `.qoder/rules`/`repowiki` untouched; Qoder probe status recorded in `docs/env.md` |
+| T2.2 | Renderer dialect matrix: opencode v2 frontmatter `description`, `mode`, `permissions` (allow `*`; read-only roles deny `edit` and `shell`; never emit v1 `tools`/`name`; omit `model` when the role says `inherit`); codebuddy fields `name`, `description`, `tools` mapped (`Read`, `Grep`, `Glob`, `Write`, `Edit`, `Bash`, `Task`, `WebFetch`, `WebSearch`, `Skill`), `skills`, `model` (including `inherit`); qoder dialect (read-only emits tools with `edit -> SearchReplace`, `task -> Agent`; writable omits `tools`; `skills` emitted; omit `model` when `inherit`) | `scripts/agents/agents-render.py`, `scripts/tests/test_agents_render.py` | fixture tests assert all three dialects and the `inherit` omission rules; planted read-only role produces deny rules on opencode; `opencode debug agents` shows project roles after sync. Disposable probe recipe: in a scratch directory outside the repo create `.opencode/agents/<role>.md` with the rendered opencode frontmatter and run `opencode debug agents`; the role appears with the expected permission count |
 | T2.3 | Extend `agent-lint.py`: skills resolve to `.agents/skills/<name>/SKILL.md`; tools verbs in allowed semantic set; mode allowed values; keep acceptance/Forbidden checks; update self-test to use a real skill (or create one in temp tree) and add a ghost-skill planted-red case. Add `check-quotas.py` with a fixed quota table (roles hard cap 7, team member cap 4, MCP no count cap) and wire it as a leg | `scripts/agents/agent-lint.py`, `scripts/agents/check-quotas.py`, `.agents/rules/common/agents.md`, `scripts/check.sh`, `scripts/run-selftests.sh`, `CONSTRAINTS.md` | planted ghost skill/tool red; quota over cap red; clean self-test green; new leg in `check.sh` body + `--list`, `run-selftests.sh` has its `--self-test`, `CONSTRAINTS.md` regenerated by `pixi run agents sync`; `run-selftests.sh` green |
-| T2.4 | Add `build-ci` role (pixi.toml/CMakeLists/cmake/.github/workflows/non-agent scripts owner; one acceptance command); add Build/CI category to routing; add scenario mounts and discipline to `delivery-review.md` (no re-delegation, independent conclusions, lead merges); update role roster counts in `.agents/rules/common/agents.md:18-19`, `.agents/AGENTS.md:25`, and the quota table | `.agents/agents/build-ci.md`, `.agents/teams/routing.md`, `.agents/teams/delivery-review.md`, `.agents/rules/common/agents.md`, `.agents/AGENTS.md` | `agent-lint` green with 7 roles; `grep -n "build-ci" .agents/teams/routing.md` non-empty; `delivery-review.md` names scenario mount roles and discipline; quota gate reports 7/7 roles, team members <= 4; docs do not say six roles |
+| T2.4 | Add `build-ci` role (pixi.toml/CMakeLists/cmake/.github/workflows/non-agent scripts owner; one acceptance command); add Build/CI category to routing; add scenario mounts and discipline to `delivery-review.md` (no re-delegation, independent conclusions, lead merges); update role roster counts in `.agents/rules/common/agents.md:18-19`, `.agents/AGENTS.md:25`, root `AGENTS.md:7`, `.agents/skills/repo-audit/SKILL.md:46`, and the quota table | `.agents/agents/build-ci.md`, `.agents/teams/routing.md`, `.agents/teams/delivery-review.md`, `.agents/rules/common/agents.md`, `.agents/AGENTS.md`, `AGENTS.md`, `.agents/skills/repo-audit/SKILL.md` | `agent-lint` green with 7 roles; `grep -n "build-ci" .agents/teams/routing.md` non-empty; `grep -nE "scenario|mount|no re-delegation" .agents/teams/delivery-review.md` non-empty; quota gate reports 7/7 roles, team members <= 4; `grep -nE "six role cards\|six of them" AGENTS.md .agents/AGENTS.md .agents/rules/common/agents.md .agents/skills/repo-audit/SKILL.md` empty |
 | T2.5 | Add `commands` block after roles are mounted: each entry has `description`, a required `template`, one `agent` string, and `subagent: true`: `review` -> `code-reviewer`; `audit` -> `agent-infra`; `lesson` -> `agent-infra`; `docs` -> `agent-infra` (single owner); `secure` -> `code-reviewer`; at most 8 entries | `.opencode/opencode.json` | `python3 -m json.tool .opencode/opencode.json`; filtered `opencode debug config` project doc shows commands with `template` and no missing required field; each `agent` matches a mounted role; no duplicate command names; no two-agent entries |
-| T2.6 | Update host-layer/role documentation: `.agents/AGENTS.md` roles section says roles render to host agents; root `AGENTS.md:103-107` lists actual configured host targets and generated-ignored paths; `docs/env.md` Host matrix (Qoder optional agents render, opencode agents + `mcp.servers`, optional ignored layers SKIP) and `mcp{}` merge wording; `.agents/rules/README.md` file list when rules change | `.agents/AGENTS.md`, `AGENTS.md`, `docs/env.md`, `.agents/rules/README.md` | `grep -n "NOT a generated host layer" .agents/AGENTS.md` empty; `grep -n "build-ci" ...`/host paragraphs match `agent-targets.json`; `grep -n "mcp.servers" docs/env.md` present; `gate-doc-refs`/`gate-docs`/`gate-i18n` green |
+| T2.6 | Update host-layer/role documentation: `.agents/AGENTS.md` roles section says roles render to host agents; `.agents/rules/common/agents.md:22` stops saying a card is documentation not a host registration; root `AGENTS.md:103-107` lists actual configured host targets, generated-ignored paths and the optional probe-pending host rule; `docs/env.md` Host matrix (Qoder optional agents render + probe note, opencode agents + `mcp.servers`, optional ignored layers SKIP) and `mcp{}` merge wording; `.agents/rules/README.md` file list when rules change | `.agents/AGENTS.md`, `.agents/rules/common/agents.md`, `AGENTS.md`, `docs/env.md`, `.agents/rules/README.md` | `grep -n "NOT a generated host layer" .agents/AGENTS.md` empty; `grep -n "not a host registration" .agents/rules/common/agents.md` empty; host paragraphs and probe rule match `agent-targets.json`/`docs/env.md`; `grep -n "mcp.servers" docs/env.md` present; `gate-doc-refs`/`gate-docs`/`gate-i18n` green |
 
 Batch 2 acceptance:
 
@@ -271,10 +282,10 @@ entries (including qoder target), `.agents/agents/build-ci.md`,
 `check-quotas.py`, `scripts/tests/test_agents_render.py`, restore
 `agent-links.py`, `agent-targets.json`, `.gitignore`, `agent-lint.py`,
 `test_agents_cli.py`, `.agents/teams/*`, `.agents/rules/common/agents.md`,
-`.agents/AGENTS.md`, `AGENTS.md`, `docs/env.md`, `.agents/rules/README.md`,
-`.opencode/opencode.json` commands, `scripts/check.sh`, `scripts/run-selftests.sh`
-and `CONSTRAINTS.md`; run `pixi run agents sync`; delete ignored generated
-agent dirs; no runtime state.
+`.agents/AGENTS.md`, `AGENTS.md`, `.agents/skills/repo-audit/SKILL.md`,
+`docs/env.md`, `.agents/rules/README.md`, `.opencode/opencode.json` commands,
+`scripts/check.sh`, `scripts/run-selftests.sh` and `CONSTRAINTS.md`; run
+`pixi run agents sync`; delete ignored generated agent dirs; no runtime state.
 
 ## 7. Batch 3 - instruction cost, status budget, memory index
 
@@ -304,11 +315,12 @@ Batch 3 rollback: preserve the appended archive entries in
 `history-archive.md` (append-only invariant) and leave the pointer; revert
 `.agents/rules/common/edit-safety.md`, delete the new
 `edit-safety-cases.md`, restore `.agents/AGENTS.md`, root `AGENTS.md`,
-`lesson-memory.md`, `.agents/rules/README.md`, `scripts/agents/agent-targets.json`
-description, `status.md`, remove the new gate scripts and their
-`check.sh`/`run-selftests.sh`/`CONSTRAINTS.md` wiring, and remove the mechanical
-index blocks only if reverting that task; run `pixi run agents sync`,
-`run-selftests.sh`, `gate-agents`; no product/runtime change.
+`lesson-memory.md`, `.agents/rules/README.md`, `.agents/shell/docs-convention.md`,
+`scripts/agents/agent-targets.json` description, `status.md`, remove the new
+gate scripts and their `check.sh`/`run-selftests.sh`/`CONSTRAINTS.md` wiring,
+and remove the mechanical index blocks only if reverting that task; run
+`pixi run agents sync`, `run-selftests.sh`, `gate-agents`; no
+product/runtime change.
 
 ## 8. Batch 4 - gate coverage and audit persistence
 
@@ -318,7 +330,12 @@ with a planted-red self-test, and record the audit where the skill requires.
 | # | Task | File(s) | Verify |
 |---|---|---|---|
 | T4.1 | Add scripts-domain gate: `bash -n` for every `scripts/**/*.sh`, `ast.parse` for every `scripts/**/*.py`; exclude `scripts/out/**`, `__pycache__`, dot dirs; print dynamic counts (never hardcode 61/25); orphan basename WARN-only with predicate: basename absent from `scripts/check.sh`, `pixi.toml`, `CMakeLists.txt`, `docs/**`, `.agents/**`, `README.md`, `AGENTS.md`); add `--self-test` and wire leg `scripts-lint` | `scripts/agents/scripts-lint.py`, `scripts/check.sh`, `scripts/run-selftests.sh`, `CONSTRAINTS.md` | current scripts all syntax-valid with dynamic counts printed; planted syntax error red; planted orphan WARN; leg in `--list`/body, selftest entry, `CONSTRAINTS.md` regenerated |
-| T4.2 | Add separate `rules-lint` leg: parse the existing `## Always-On Core` table in `.agents/rules/common/constraints.md` (no donor markers required); check layer-2 description budget (12000 chars total from `rule_descriptions`/H1 fallback), folder collisions, and `check.sh --list` names vs executed leg labels (explicit alias `regen-fdset` -> emitted `regen-diff`; every other list name direct); add `--self-test` and wire leg | `scripts/agents/rules-lint.py`, `scripts/check.sh`, `scripts/run-selftests.sh`, `CONSTRAINTS.md` (and `constraints.md` only if the parser needs a marker addition) | planted broken annex, over-budget descriptions, and deleted body leg each red; clean tree green; leg `rules-lint` in `--list`/body, selftest entry, `CONSTRAINTS.md` regenerated |
+| T4.2 | Add separate `rules-lint` leg: parse the existing `## Always-On Core` table in `.agents/rules/common/constraints.md` (no donor markers required); check layer-2 description budget (12000 chars total from `rule_descriptions`/H1 fallback), folder collisions, and `check.sh --list` names vs executed leg labels. Make the census truthful: add the three emitted-but-unlisted guard labels `lock-freshness`, `credential-filenames`, `leaks` to `scripts/check.sh --list` (regenerate `CONSTRAINTS.md`), keep one documented alias `regen-fdset` -> emitted `regen-diff`, and require every listed name to resolve to an emitted label with no remaining unlisted emitted labels; add `--self-test` (broken annex, over-budget descriptions, planted folder collision, deleted body leg) and wire leg | `scripts/agents/rules-lint.py`, `scripts/check.sh`, `scripts/run-selftests.sh`, `CONSTRAINTS.md` (and `constraints.md` only if the parser needs a marker addition) | planted broken annex, over-budget descriptions, folder collision, and deleted body leg each red; clean tree green; leg `rules-lint` in `--list`/body, selftest entry, `CONSTRAINTS.md` regenerated; every `--list` name resolves to an emitted label and no emitted label is unlisted |
+| T4.3 | Add generated-tracked invariant using ModuKit's schema: `generated_tracked[]` must be tracked and not ignored; target paths from `opencode_file`/`mcp_file` tracked unless target is an ignored host layer; newly ignored `.codebuddy/`, `.qoder/`, `.opencode/agents/` must be ignored and untracked; exclude `*.bak-*`; self-test planted tracked+ignored and neither red | `scripts/agents/check-generated-tracked.py`, `scripts/check.sh`, `scripts/run-selftests.sh`, `CONSTRAINTS.md` | current five tracked projections green; planted both/neither red; leg in `--list`/body, selftest entry, `CONSTRAINTS.md` regenerated |
+| T4.4 | Add MCP pin comparison to `gate-mcp` using a shared `mcp-cli` version helper: present server pin != installed => RED; missing npm package / absent pixi env stays SKIP (fresh clone/CI green); add `gate-mcp.py --self-test` using a fake registry/installed map (no real probes) and add its entry to `run-selftests.sh` | `scripts/gate-mcp.py`, `scripts/agents/mcp-cli.py` (shared helper), `scripts/run-selftests.sh` | planted wrong pin on a present fixture red; missing package/env remains SKIP; current 3 pins green; selftest entry present; no change to existing gate leg count if gate-mcp remains the existing leg |
+| T4.5 | Add version manifest check: root `[workspace.package] version` exists; every workspace member from `cargo metadata --locked` uses `version.workspace = true` with no crate-local version literal; `pixi run modukit version` matches; explicitly exclude the `pixi.toml` placeholder `0.0.0` from comparison (donor divergence documented) | `scripts/agents/check-manifest.py`, `scripts/check.sh`, `scripts/run-selftests.sh`, `CONSTRAINTS.md` | planted crate-local version literal red; clean tree green including implicit `modukit-bundle-identity`; leg `check-manifest` in `--list`/body, selftest entry, `CONSTRAINTS.md` regenerated |
+| T4.6 | Add `report-2d.sh` one-click mechanical evidence table for the eight governance assets defined in `.agents/skills/repo-audit/SKILL.md` (skills, rules, constraints, config, scripts, MCP, roles, teams); exit non-zero if any gate FAIL; it is a read-only reporter, so record it is exempt from the "new gate has planted-red self-test" clause, but add `scripts/tests/test_report_2d.py` (discovered by `gate-agents` unittest discovery) which runs it with `REPORT_2D_ROOT` pointing at a temp root and a gate-command override/`REPORT_2D_GATES` fixture containing one failing gate and expects non-zero/FAIL row | `scripts/agents/report-2d.sh`, `scripts/tests/test_report_2d.py` | output lists all eight assets with PASS/FAIL; injected failing gate produces non-zero exit/FAIL row; test runs in `gate-agents`; no edit to source gates |
+| T4.7 | Write the 2026-12-16 audit persistence paragraph into `.agents/memorys/status.md` Repo Audit (after Batch 3 slimming keeps it under budget), including dismissed/refuted claims and this plan reference; add a dated **section plus change-log line** (append-only plan convention) to `docs/plans/agent-governance-borrow/PLAN.md` recording that T4.4 closes only the GB-4 pin-gate half and the `modukit.sh mcp doctor` half remains open (owner `agent-infra`) | `.agents/memorys/status.md`, `docs/plans/agent-governance-borrow/PLAN.md` | status remains <8000 bytes; numbering/doc-refs/gate-agents green; paragraph present; sibling plan has the new dated section and change-log line, names doctor as still open |
 | T4.3 | Add generated-tracked invariant using ModuKit's schema: `generated_tracked[]` must be tracked and not ignored; target paths from `opencode_file`/`mcp_file` tracked unless target is an ignored host layer; newly ignored `.codebuddy/`, `.qoder/`, `.opencode/agents/` must be ignored and untracked; exclude `*.bak-*`; self-test planted tracked+ignored and neither red | `scripts/agents/check-generated-tracked.py`, `scripts/check.sh`, `scripts/run-selftests.sh`, `CONSTRAINTS.md` | current five tracked projections green; planted both/neither red; leg in `--list`/body, selftest entry, `CONSTRAINTS.md` regenerated |
 | T4.4 | Add MCP pin comparison to `gate-mcp` using a shared `mcp-cli` version helper: present server pin != installed => RED; missing npm package / absent pixi env stays SKIP (fresh clone/CI green); add `gate-mcp.py --self-test` using a fake registry/installed map (no real probes) and add its entry to `run-selftests.sh` | `scripts/gate-mcp.py`, `scripts/agents/mcp-cli.py` (helper if needed), `scripts/run-selftests.sh` | planted wrong pin on a present fixture red; missing package/env remains SKIP; current 3 pins green; selftest entry present; no change to existing gate leg count if gate-mcp remains the existing leg |
 | T4.5 | Add version manifest check: root `[workspace.package] version` exists; every workspace member from `cargo metadata --locked` uses `version.workspace = true` with no crate-local version literal; `pixi run modukit version` matches; explicitly exclude the `pixi.toml` placeholder `0.0.0` from comparison (donor divergence documented) | `scripts/check-manifest.py` (or `scripts/agents/check-manifest.py`), `scripts/check.sh`, `scripts/run-selftests.sh`, `CONSTRAINTS.md` | planted crate-local version literal red; clean tree green including implicit `modukit-bundle-identity`; leg in `--list`/body, selftest entry, `CONSTRAINTS.md` regenerated |
@@ -337,12 +354,17 @@ Batch 4 acceptance:
 - `bash scripts/check-memory.sh <range>` passes for the closing range; audit
   paragraph present in `status.md`; GB-4 doctor half recorded open.
 
-Batch 4 rollback: remove new gate scripts/fixtures, their `check.sh` body and
-`--list` entries, `run-selftests.sh` entries, restore `scripts/gate-mcp.py`,
-`scripts/agents/mcp-cli.py` helper edits, `scripts/agents/agent-targets.json`
-if touched, restore `CONSTRAINTS.md` via `pixi run agents sync`, revert the
-status paragraph and the append-only note in
-`docs/plans/agent-governance-borrow/PLAN.md`; run `run-selftests.sh` and
+Batch 4 rollback: remove new gate scripts/fixtures (`scripts/agents/scripts-lint.py`,
+`scripts/agents/rules-lint.py`, `scripts/agents/check-generated-tracked.py`,
+`scripts/agents/check-manifest.py`, `scripts/agents/report-2d.sh`,
+`scripts/tests/test_report_2d.py`), their `check.sh` body and `--list` entries
+(including the three guard labels added to the census), `run-selftests.sh`
+entries, restore `scripts/gate-mcp.py`, `scripts/agents/mcp-cli.py` helper
+edits, `scripts/agents/agent-targets.json` if touched,
+`.agents/rules/common/constraints.md` if touched, restore `CONSTRAINTS.md` via
+`pixi run agents sync`, revert the status paragraph, and leave the sibling
+plan's append-only dated section/change-log line in place (add a superseding
+dated note rather than deleting it); run `run-selftests.sh` and
 `check-doc-refs`; no product/runtime change.
 
 ## 9. Semantic invariants (must hold after every batch)
@@ -383,10 +405,10 @@ status paragraph and the append-only note in
 
 | Batch | Revert set | Re-sync / check | Runtime impact |
 |---|---|---|---|
-| Batch 1 | `.opencode/opencode.json`, `scripts/mcp-links.py`, `scripts/agents/agent-targets.json`, `scripts/tests/test_agent_config.py`, remove `scripts/tests/test_opencode_v2.py`, `docs/codegraph-bootstrap.md`, `.opencode/init-mcp-codegraph.sh/.bat` (restore), `.gitignore`, `.agents/AGENTS.md`, `.opencode/agent-model-tiers.md`, `SKILL.md`, any brainstorming skill file touched | `pixi run agents sync`; `pixi run gate-agents` | config only; next session reloads previous config |
-| Batch 2 | `agents-render.py`, `agent-links.py` LAYERS entry, target entries incl qoder, `.gitignore`, `agent-lint.py`, `check-quotas.py`, `build-ci.md`, team/routing/quota edits, `.agents/AGENTS.md`, root `AGENTS.md`, `docs/env.md`, `.agents/rules/README.md`, `commands`, `test_agents_render.py`, `test_agents_cli.py`, `check.sh`/`run-selftests.sh`/`CONSTRAINTS.md` wiring | `pixi run agents sync`; delete ignored agent dirs; `pixi run gate-agents` | none; generated host files are ignored |
-| Batch 3 | edit-safety pair, `.agents/AGENTS.md`/root `AGENTS.md`/lesson-memory/rules README/agent-targets description, `status.md`, new status/index gate scripts and `check.sh`/`run-selftests.sh`/`CONSTRAINTS.md` wiring; preserve appended `history-archive.md` entries | `pixi run agents sync`; `gate-agents`; `check-doc-refs` | none; memory text only |
-| Batch 4 | new gate scripts, `check.sh` body + `--list` entries, `run-selftests.sh` entries, `gate-mcp.py` pin check, `check-manifest.py`, `report-2d.sh`, `status.md` paragraph, append-only note in `agent-governance-borrow/PLAN.md` | `pixi run agents sync`; `run-selftests.sh`; `check.sh` | none |
+| Batch 1 | `.opencode/opencode.json`, `scripts/mcp-links.py`, `scripts/agents/agent-targets.json`, `scripts/tests/test_agent_config.py`, remove `scripts/tests/test_opencode_v2.py`, `docs/codegraph-bootstrap.md`, `.opencode/init-mcp-codegraph.sh/.bat` (restore), `.gitignore`, `.agents/AGENTS.md`, `.agents/memorys/conventions.md`, `.opencode/agent-model-tiers.md`, `SKILL.md`, `.agents/skills/brainstorming/SKILL.md` if touched | `pixi run agents sync`; `pixi run gate-agents` | config only; next session reloads previous config |
+| Batch 2 | `agents-render.py`, `agent-links.py` LAYERS entry, target entries incl qoder, `.gitignore`, `agent-lint.py`, `check-quotas.py`, `build-ci.md`, team/routing/quota edits, `.agents/AGENTS.md`, root `AGENTS.md`, `.agents/skills/repo-audit/SKILL.md`, `docs/env.md`, `.agents/rules/README.md`, `commands`, `test_agents_render.py`, `test_agents_cli.py`, `check.sh`/`run-selftests.sh`/`CONSTRAINTS.md` wiring | `pixi run agents sync`; delete ignored agent dirs; `pixi run gate-agents` | none; generated host files are ignored |
+| Batch 3 | edit-safety pair, `.agents/AGENTS.md`/root `AGENTS.md`/lesson-memory/rules README/`.agents/shell/docs-convention.md`/agent-targets description, `status.md`, new status/index gate scripts and `check.sh`/`run-selftests.sh`/`CONSTRAINTS.md` wiring; preserve appended `history-archive.md` entries | `pixi run agents sync`; `gate-agents`; `check-doc-refs` | none; memory text only |
+| Batch 4 | new gate scripts and `scripts/tests/test_report_2d.py`, `check.sh` body + `--list` entries (incl. three guard labels), `run-selftests.sh` entries, `gate-mcp.py` pin check, `mcp-cli.py` helper, `check-manifest.py`, `report-2d.sh`, `.agents/rules/common/constraints.md` if touched, `status.md` paragraph; leave the sibling plan's append-only note in place (add a superseding note on rollback) | `pixi run agents sync`; `run-selftests.sh`; `check.sh` | none |
 
 ## 11. Open items
 
@@ -422,14 +444,21 @@ status paragraph and the append-only note in
 
 | Batch | Command / evidence | Pass criterion |
 |---|---|---|
-| Batch 1 | `python3 -m json.tool .opencode/opencode.json`; raw JSON shape assertion for new keys/no legacy keys/mcp.servers.disabled; filtered `opencode debug config`; `opencode models`; `opencode mcp list`; `opencode plugin list`; fresh-log slice grep `failed to load plugin`; `grep -n '^## Superpowers' SKILL.md`; `python3 scripts/agents/skill-lint.py`; `pixi run gate-agents` | v2 shapes present in source, no deprecated keys, model `new-api/flash`, 3 MCP connected + websearch disabled, no superpowers plugin, every retained plugin has a real VERSION and recorded real-call probe (or documented fallback), brainstorming skill local/registered with stale preamble removed (red observed pre-edit), zero fresh-log failed-to-load lines, existing+new generator tests green with planted red |
+| Batch 1 | `python3 -m json.tool .opencode/opencode.json`; raw JSON shape assertion for new keys/no legacy keys/mcp.servers.disabled; filtered `opencode debug config`; `opencode models`; `opencode mcp list`; `opencode plugin list`; fresh-log slice grep `failed to load plugin`; `grep -ni 'superpowers' SKILL.md`; `python3 scripts/agents/skill-lint.py`; `pixi run gate-agents` | v2 shapes present in source, no deprecated keys, model `new-api/flash`, 3 MCP connected + websearch disabled, no superpowers plugin, every retained plugin has a real VERSION and recorded real-call probe (or documented fallback), brainstorming skill local/registered with stale preamble removed (red observed pre-edit), zero fresh-log failed-to-load lines, existing+new generator tests green with planted red |
 | Batch 2 | `opencode debug agents`; real read-only canary session (temp file + edit/shell denial); `pixi run agents sync` twice; `pixi run gate-agents`; `bash scripts/run-selftests.sh`; `bash scripts/check.sh --list`; `git check-ignore`; `git status --short` | 7 project roles loaded with expected permissions; read-only cannot write/shell; sync second run zero writes; quotas/lint/render tests green; new leg in `--list` and `CONSTRAINTS.md`; selftest wired; `.codebuddy/`, `.qoder/`, `.opencode/agents/` all ignored and no generated noise; docs matrix matches targets |
 | Batch 3 | `wc -c .agents/memorys/status.md`; instructions byte sum from project-document parse; heading count across edit-safety pair; new status/memory-index self-tests; `bash scripts/check.sh --list`; `pixi run gate-agents` | status < 8000; instructions <= 74,956 bytes; 23 numbered headings preserved with index; index row count == headings; each new gate wired into `--list`/body/selftests/CONSTRAINTS and observed red then green; no history deletion |
-| Batch 4 | `bash scripts/check.sh`; `bash scripts/check.sh --list`; `bash scripts/run-selftests.sh`; `bash scripts/check-memory.sh <base>..HEAD`; `bash scripts/check-doc-refs.sh`; `pixi run agents sync`; `git diff --check` | full gate green on a normal machine; every new gate leg in `--list`/body/CONSTRAINTS/selftests; reporter fixture tested; audit paragraph present; GB-4 doctor note present; no existing leg removed |
+| Batch 4 | `bash scripts/check.sh`; `bash scripts/check.sh --list`; `bash scripts/run-selftests.sh`; `python3 -m unittest discover -s scripts/tests -p 'test_report_2d.py'`; `bash scripts/check-memory.sh <base>..HEAD`; `bash scripts/check-doc-refs.sh`; `pixi run agents sync`; `git diff --check` | full gate green on a normal machine; every new gate leg in `--list`/body/CONSTRAINTS/selftests; `--list` census includes the three guard labels and every listed name resolves to an emitted label; reporter fixture runs in `gate-agents`; audit paragraph present; sibling plan has dated section + change-log line naming GB-4 doctor still open; no existing leg removed |
 | Whole round | `git status --short`; C1/C4/C3 checks; no product surface changed | clean tree after commits; all governance invariants hold; product contracts/wire/bindings untouched |
 
 ## 13. Change log
 
+- 2026-12-16 v4: Three-seat short re-review residuals folded (bounded send-back
+  reached two rounds; no third panel round): T4.2 census/parity inventory and
+  folder-collision self-test, T4.6 named fixture and runner, Batch 1/3/4
+  rollback gaps and append-only sibling-note handling, T1.6 stale-token greps
+  and conventions.md, T2.1/T2.6 Qoder probe note and role-count docs, T1.5
+  exclusions, T2.2 disposable probe recipe, T4.5 canonical path, T4.7 sibling
+  plan revision form, and section 1 anchor corrections.
 - 2026-12-16 v3: Expert-panel review folded (maintainer instruction "revise,
   re-review"; in-place body revision explicitly authorized): P-H1..P-H7 and
   P-M1..P-M8 fixes applied to task tables, acceptance, rollback and invariants
@@ -478,7 +507,7 @@ ruling was silently rewritten). No adjudication was re-opened.
 | Panel id | Fix landed in v3 |
 |---|---|
 | P-H1 | T1.3 now includes `scripts/tests/test_agent_config.py` in File(s)/rollback and updates its fixtures/assertions to `mcp.servers` + `disabled`; `_extra_guard_reasons` switches to `disabled` |
-| P-H2 | T1.1/T1.2/Batch 1 acceptance assert the raw `.opencode/opencode.json` shape with a planted-legacy red (not merely host-normalised `debug config`); T1.4 grep now matches the backticked `SKILL.md` preamble and requires a pre-edit red |
+| P-H2 | T1.1/T1.2/Batch 1 acceptance assert the raw `.opencode/opencode.json` shape with a planted-legacy red (not merely host-normalised `debug config`); T1.4 requires `grep -ni 'superpowers' SKILL.md` empty (heading plus backticked sentence) and observed red before the edit; v4 keeps this revised check |
 | P-H3 | T1.2/T2.5 spell out exact schema shapes: named `references` map, ordered `policies`/`permissions` arrays with `resource`/`effect`, `keep`/`buffer`, and each command's required `template` + single `agent` + `subagent` |
 | P-H4 | T2.3/T3.2/T3.3/T4.x now name `scripts/check.sh` body + `--list`, `scripts/run-selftests.sh` entry and `CONSTRAINTS.md` regeneration in File(s)/Verification/acceptance |
 | P-H5 | Batch 1-4 rollback lines and section 10 list every touched/deleted file; Batch 3 rollback preserves appended archive entries (append-only invariant) |
@@ -495,3 +524,28 @@ ruling was silently rewritten). No adjudication was re-opened.
 | Low | Evidence anchors corrected; no separate `HEARING.md` recorded in section 2; append-only revision history kept in sections 13-15 |
 
 No execution started; each batch still waits for its own explicit go word.
+
+## 16. Revision v4 (2026-12-16)
+
+Three-seat short re-review of v3 returned approve-with-corrections from all
+three seats (correctness+config, evidence, gates+acceptance); P-H1/P-H3/P-H7
+were confirmed fixed, P-H2/P-H4/P-H5/P-H6 were partially fixed, and residual
+MEDIUM/LOW items remained. Bounded send-back reached two rounds; this v4 folds
+the residual findings into the body without opening a third panel round and
+does not re-open any adjudication. (v2 and v3 remain recorded in sections 14
+and 15; this in-place revision is explicitly logged in section 13.)
+
+| Re-review residual | Fix landed in v4 |
+|---|---|
+| T4.2 parity/census | T4.2 adds the emitted-but-unlisted guard labels `lock-freshness`, `credential-filenames`, `leaks` to `scripts/check.sh --list` (regenerate `CONSTRAINTS.md`), keeps the `regen-fdset` -> `regen-diff` alias, requires every listed name to resolve to an emitted label with no remaining unlisted labels, and adds a planted folder-collision self-test case |
+| T4.6 fixture wiring | T4.6 names `scripts/tests/test_report_2d.py` (run by `gate-agents` unittest discovery) and `REPORT_2D_ROOT` / gate-command override fixture; added to Batch 4 rollback and section 10 |
+| P-H5 rollback gaps | Batch 3 rollback and section 10 add `.agents/shell/docs-convention.md`; Batch 4 rollback and section 10 add conditional `.agents/rules/common/constraints.md` restore and `scripts/tests/test_report_2d.py`; append-only sibling-plan note is preserved (a superseding note is added on rollback, never deletion); Batch 1 rollback/section 10 align the brainstorming path and add `.agents/memorys/conventions.md` |
+| P-H2 grep | T1.4 now requires `grep -ni 'superpowers' SKILL.md` empty (heading plus backticked sentence) and observed red before the edit; Batch 1 acceptance row 12 updated to match |
+| T1.6 stale greps | T1.6 adds `.agents/memorys/conventions.md`, catches `#8-#27` / `#8–#27`, uses a case-insensitive model-tiers grep and asserts exactly `new-api/flash` + `new-api/max`; section 1 anchors corrected |
+| T1.5 verification | T1.5 `git grep` excludes memory, plans and PolyOrch; expects an empty result |
+| T2.1/T2.6 role/host docs | T2.1 records Qoder probe status in `docs/env.md`; T2.6 updates `.agents/rules/common/agents.md:22` and root `AGENTS.md` optional probe-pending rule; T2.4/T2.6 add root `AGENTS.md:7` and `.agents/skills/repo-audit/SKILL.md:46` role-count updates and explicit greps |
+| T2.2 probe recipe | Disposable `.opencode/agents/<role>.md` probe recipe recorded in T2.2; schema probe labelled disposable in section 1 |
+| T4.5 path | Canonical path `scripts/agents/check-manifest.py`, leg `check-manifest` in `--list`/body/rollback/section 10 |
+| T4.7 sibling plan | T4.7 requires a dated section plus a change-log line in `docs/plans/agent-governance-borrow/PLAN.md` (append-only convention), naming the `modukit.sh mcp doctor` half still open |
+
+No execution started; each batch waits for its own explicit go word.
