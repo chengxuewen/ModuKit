@@ -15,8 +15,9 @@ Teams (.agents/teams/*.md):
 Also checks the shell docs exist as a set (entry, release, docs-convention) and that
 `routing.md` routes at least one category (shape only, not content).
 
-Exit 0 clean, 1 findings. `--self-test` plants a role without acceptance plus a team
-naming a ghost role in a scratch tree and expects red, then a clean copy green (C0).
+Exit 0 clean, 1 findings. `--self-test` plants a role without acceptance, a ghost
+skill, an unknown tool verb and a team naming a ghost role in a scratch tree and
+expects red, then a clean copy green (C0).
 """
 
 import os
@@ -30,11 +31,24 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 ROLE_KEYS = ("name", "description", "mode", "read_only", "tools", "skills", "model")
 SHELL_DOCS = ("entry.md", "release.md", "docs-convention.md")
 ROUTING_MAP = "routing.md"
+ALLOWED_MODES = ("subagent", "primary", "all")
+ALLOWED_TOOLS = (
+    "read", "grep", "glob", "shell", "edit", "write",
+    "task", "webfetch", "websearch", "skill",
+)
 
 
 def read(path):
     with open(path, encoding="utf-8") as handle:
         return handle.read()
+
+
+def list_field(value):
+    if not value:
+        return []
+    if value.startswith("[") and value.endswith("]"):
+        value = value[1:-1]
+    return [item.strip().strip("'\"") for item in value.split(",") if item.strip()]
 
 
 def frontmatter(text):
@@ -82,6 +96,22 @@ def check(root):
                 findings.append(f"{name}: body lacks the `My acceptance:` line")
             if meta.get("read_only") not in ("true", "false"):
                 findings.append(f"{name}: read_only must be true or false")
+            if meta.get("mode") not in ALLOWED_MODES:
+                findings.append(
+                    f"{name}: mode {meta.get('mode')!r} not in {list(ALLOWED_MODES)}"
+                )
+            for verb in list_field(meta.get("tools")):
+                if verb not in ALLOWED_TOOLS:
+                    findings.append(
+                        f"{name}: tool `{verb}` not in allowed semantic verbs"
+                    )
+            skills_dir = os.path.join(root, ".agents", "skills")
+            for skill in list_field(meta.get("skills")):
+                skill_file = os.path.join(skills_dir, skill, "SKILL.md")
+                if not os.path.isfile(skill_file):
+                    findings.append(
+                        f"{name}: skill `{skill}` has no SKILL.md under .agents/skills"
+                    )
             if not re.search(r"^## Forbidden$", text, re.M):
                 findings.append(f"{name}: body lacks a `## Forbidden` section")
 
@@ -131,10 +161,14 @@ def self_test():
         for name in SHELL_DOCS:
             with open(os.path.join(scratch, ".agents", "shell", name), "w", encoding="utf-8") as out:
                 out.write("# doc\n")
+        os.makedirs(os.path.join(scratch, ".agents", "skills", "real"))
+        with open(os.path.join(scratch, ".agents", "skills", "real", "SKILL.md"),
+                  "w", encoding="utf-8") as out:
+            out.write("# real\n")
         with open(os.path.join(scratch, ".agents", "agents", "ghost.md"), "w", encoding="utf-8") as out:
             out.write(
                 "---\nname: ghost\ndescription: x\nmode: subagent\nread_only: true\n"
-                "tools: [read]\nskills: [x]\nmodel: inherit\n---\nno acceptance here\n"
+                "tools: [read, fly]\nskills: [real, ghost-skill]\nmodel: inherit\n---\nno acceptance here\n"
             )
         with open(os.path.join(scratch, ".agents", "teams", "t.md"), "w", encoding="utf-8") as out:
             out.write("# t\n\n## Members\n- ghost\n- absent-role\n")
@@ -145,11 +179,17 @@ def self_test():
         if not any("absent-role" in f for f in planted):
             print("agent-lint self-test FAIL: ghost team member not caught")
             return 1
-        # Clean copy: give the role its acceptance and fix the member list.
+        if not any("ghost-skill" in f for f in planted):
+            print("agent-lint self-test FAIL: ghost skill not caught")
+            return 1
+        if not any("`fly`" in f for f in planted):
+            print("agent-lint self-test FAIL: unknown tool verb not caught")
+            return 1
+        # Clean copy: give the role its acceptance, real skill and valid tools.
         with open(os.path.join(scratch, ".agents", "agents", "ghost.md"), "w", encoding="utf-8") as out:
             out.write(
                 "---\nname: ghost\ndescription: x\nmode: subagent\nread_only: true\n"
-                "tools: [read]\nskills: [x]\nmodel: inherit\n---\nMy acceptance: x\n\n## Forbidden\nnone\n"
+                "tools: [read]\nskills: [real]\nmodel: inherit\n---\nMy acceptance: x\n\n## Forbidden\nnone\n"
             )
         with open(os.path.join(scratch, ".agents", "teams", "t.md"), "w", encoding="utf-8") as out:
             out.write("# t\n\n## Members\n- ghost\n")

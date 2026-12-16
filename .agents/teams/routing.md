@@ -13,6 +13,7 @@ Ask: what is the artifact surface and the blast radius? Then route:
 | Kernel code | a change under `crates/` | `rust-core` | fmt, clippy -D, workspace tests |
 | Contract / wire | `contracts/**`, `bindings/**`, a frame or verb | `contract-keeper` + `api-interface-design` | parity, ledger, wire-parity, regen-diff |
 | Governance / gates | `.agents/**`, `scripts/agents/**` | agent-infrastructure team | `agents sync`/`check`, `check.sh` |
+| Build / CI | `pixi.toml`, `CMakeLists.txt`, `cmake/**`, `.github/workflows/**`, non-agent `scripts/` | `build-ci` | `cmake-smoke`, `check.sh` |
 | Docs / decisions | `docs/**`, `.agents/memorys/**` | `doc-audit` + `evidence-critic` | gate-docs, doc-refs, numbering |
 | Review | a diff, commit or PR to judge | `code-reviewer` | `code-review-and-quality` five axes |
 | Release / pin | PolyOrch pin, version, push | `release-captain` | `check.sh` + pin consistency |

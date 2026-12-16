@@ -4,7 +4,7 @@
 
 ## OVERVIEW
 
-ModuKit — modular plugin host framework & polyglot extension toolkit (Rust core, C ABI as the only cross-language exit). **Stages 1-3 are CLOSED** (D88/D91; the UI-composition tier stays demoted until a real beachhead demand, D89-K2); **STAGE-4 INFRA volume: C/C++ bindings line shipped M1+M2** 2026-10-20, ruled in as D93/D94 (M3 service-call door landed 2026-10-21), volume ACCEPTED AND CLOSED 2026-10-21 (D95); wave-2: v2 bus LANDED (D96) + debug-reader minimal face LANDED (D97) + closeout LANDED (D98: reader gate leg, cold-census coverage - core debt cleared) + CLOCK HEARING DRAWN (D99, T1+T2 LANDED 2026-10-22) + PYTHON VOLUME ACCEPTED (D100/D101, 2026-10-23; pinned coverage boundary) + JS VOLUME ACCEPTED (D102/D103; napi bridge, tri-language fidelity; eleven-leg gate) + BENCHMARK VOLUME ACCEPTED (D104/D105; debts plan §7) + PLUGIN-DOOR HEARING DRAWN (D106 2026-10-23: wire-native C,A,A,A; plan armed) + PLUGIN-DOOR VOLUME ACCEPTED (D107 2026-10-27) + PARENT-PUSH ACCEPTED (D108/D110 2026-11-03: general wall hook, bounded outbox, HOST PUSH proven) + VE-PARITY B0-B8 COMPLETE (D109; host plan rev 9, ve-parity plan rev 17; counts not frozen here - live sources: `ls -d .agents/skills/*/`, `.agents/rules/{common,rust}/*.md`) + AGENT-GOVERNANCE PORT ROUND TWO (D117, 2026-12-14: six role cards, three team maps, shell triad, five gates with planted-defect self-tests). Working code: `crates/modukit-core / -runtime / -transport / -codegen / -js / -bundle (+ -bundle-identity helper) / -cli` + `bindings/cpp` + `bindings/py` + `bindings/js` + contracts C originals (test totals volatile — live in the plans of record; v1 surfaces frozen STABLE per D87). Design baseline whitepaper v1.0 + adjudicated architecture (`docs/architecture.md` + `docs/modules/00-11`); decision ledger `.agents/memorys/decisions.md` at D1-D124 (D53 reserved), index architecture.md §11. **Terminology (D111, 2026-11-25): the managed unit is ONE word - `bundle`** (`plugin` retires from user-facing vocabulary; <!-- vocab:plugin:allow D111 names the ruling --> `service` unchanged; `module` quarantined to docs/language units); unification waves in docs/plans/_archive/bundle-unification/PLAN.md. Kernel v0 parked outside repo.
+ModuKit — modular plugin host framework & polyglot extension toolkit (Rust core, C ABI as the only cross-language exit). **Stages 1-3 are CLOSED** (D88/D91; the UI-composition tier stays demoted until a real beachhead demand, D89-K2); **STAGE-4 INFRA volume: C/C++ bindings line shipped M1+M2** 2026-10-20, ruled in as D93/D94 (M3 service-call door landed 2026-10-21), volume ACCEPTED AND CLOSED 2026-10-21 (D95); wave-2: v2 bus LANDED (D96) + debug-reader minimal face LANDED (D97) + closeout LANDED (D98: reader gate leg, cold-census coverage - core debt cleared) + CLOCK HEARING DRAWN (D99, T1+T2 LANDED 2026-10-22) + PYTHON VOLUME ACCEPTED (D100/D101, 2026-10-23; pinned coverage boundary) + JS VOLUME ACCEPTED (D102/D103; napi bridge, tri-language fidelity; eleven-leg gate) + BENCHMARK VOLUME ACCEPTED (D104/D105; debts plan §7) + PLUGIN-DOOR HEARING DRAWN (D106 2026-10-23: wire-native C,A,A,A; plan armed) + PLUGIN-DOOR VOLUME ACCEPTED (D107 2026-10-27) + PARENT-PUSH ACCEPTED (D108/D110 2026-11-03: general wall hook, bounded outbox, HOST PUSH proven) + VE-PARITY B0-B8 COMPLETE (D109; host plan rev 9, ve-parity plan rev 17; counts not frozen here - live sources: `ls -d .agents/skills/*/`, `.agents/rules/{common,rust}/*.md`) + AGENT-GOVERNANCE PORT ROUND TWO (D117, 2026-12-14: role cards (seven including build-ci added 2026-12-16), three team maps, shell triad, five gates with planted-defect self-tests). Working code: `crates/modukit-core / -runtime / -transport / -codegen / -js / -bundle (+ -bundle-identity helper) / -cli` + `bindings/cpp` + `bindings/py` + `bindings/js` + contracts C originals (test totals volatile — live in the plans of record; v1 surfaces frozen STABLE per D87). Design baseline whitepaper v1.0 + adjudicated architecture (`docs/architecture.md` + `docs/modules/00-11`); decision ledger `.agents/memorys/decisions.md` at D1-D124 (D53 reserved), index architecture.md §11. **Terminology (D111, 2026-11-25): the managed unit is ONE word - `bundle`** (`plugin` retires from user-facing vocabulary; <!-- vocab:plugin:allow D111 names the ruling --> `service` unchanged; `module` quarantined to docs/language units); unification waves in docs/plans/_archive/bundle-unification/PLAN.md. Kernel v0 parked outside repo.
 
 ## STRUCTURE
 
@@ -99,13 +99,18 @@ servers). Host link layers and the MCP merge are GENERATED; `.opencode/opencode.
 - Regenerate with `pixi run agents sync`; verify with `pixi run agents check`
   (`gate-agents`).
 - Generated TRACKED files: the `AGENTS.md` skills/memory regions, `CONSTRAINTS.md`,
-  `.mcp.json`, `.opencode/opencode.json` `mcp{}`, `SKILL.md` registry.
-- Generated but UNTRACKED: every host link layer. `.codebuddy/` (rules `<name>/RULE.mdc`,
-  skills links), `.qoder/`, `.trae/`, `.claude/`, `.cursor/` are in `.gitignore` on
-  purpose - each host's `agents sync` target rebuilds them locally, and an absent layer
-  is a SKIP, never a gate failure (docs/env.md).
+  `.mcp.json`, `.opencode/opencode.json` `mcp.servers{}`, `SKILL.md` registry.
+- Generated but UNTRACKED: every host layer. Configured targets are opencode
+  (`.opencode/agents/`), codebuddy (`.codebuddy/rules/<name>/RULE.mdc`,
+  `.codebuddy/skills/`, `.codebuddy/agents/`) and the optional qoder target
+  (`.qoder/agents/` only; probe pending in `docs/env.md`, legacy `.qoder/rules/` and
+  `.qoder/repowiki/` untouched). `.trae/`, `.claude/`, `.cursor/` stay ignored legacy
+  paths with no configured target. All generated host dirs are in `.gitignore`; each
+  host's `agents sync` target rebuilds them locally, and an absent optional layer is a
+  SKIP, never a gate failure (`docs/env.md`).
 - A new host enters through `scripts/agents/agent-targets.json` only after a discovery
-  probe; never copy the trees.
+  probe; an optional probe-pending host stays `optional: true` and must be recorded as
+  probe-pending in `docs/env.md` until verified; never copy the trees.
 - The pre-commit hook runs sync + gate; `--no-verify` is not allowed for config
   changes.
 

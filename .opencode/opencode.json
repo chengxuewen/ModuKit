@@ -131,5 +131,37 @@
       }
     }
   },
-  "lsp": true
+  "lsp": true,
+  "commands": {
+    "review": {
+      "description": "Run a five-axis code review of the current change",
+      "template": "Review the current diff with code-reviewer discipline: correctness, safety, clarity, tests and gates; cite file:line or a command per finding and report the gate status.",
+      "agent": "code-reviewer",
+      "subagent": true
+    },
+    "audit": {
+      "description": "Audit the agent governance tree and generated layers",
+      "template": "Audit the agent governance tree with agent-infra discipline: check .agents sources, generated host layers, gates and memory ownership; report anchored findings and planted-red status.",
+      "agent": "agent-infra",
+      "subagent": true
+    },
+    "lesson": {
+      "description": "Record session lessons in project memory",
+      "template": "Review this session for project lessons with agent-infra discipline and record new pitfalls or conventions in .agents/memorys following the lesson-memory rules.",
+      "agent": "agent-infra",
+      "subagent": true
+    },
+    "docs": {
+      "description": "Update documentation and decision records",
+      "template": "Check and update project docs and decision records with agent-infra discipline: keep living docs in sync, record decisions by append, and run the doc gates.",
+      "agent": "agent-infra",
+      "subagent": true
+    },
+    "secure": {
+      "description": "Run a security review of the current change",
+      "template": "Review the current change for security issues with code-reviewer discipline: secrets, input boundaries, auth paths, unsafe/FFI surfaces and dependency risk; anchor every finding.",
+      "agent": "code-reviewer",
+      "subagent": true
+    }
+  }
 }

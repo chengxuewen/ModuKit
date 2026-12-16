@@ -43,7 +43,7 @@ The scan's local value concentrates in domains 4, 9, 10 (thin/no gate coverage),
 (toc<->SUMMARY<->sidebar has NO gate -- gate-docs book SUMMARY only resolves entries), and the judgment checks of 1-3, 5-8.
 
 **Role/team domain (LANDED, D117)**: the donor audits an `.agents/agents/` role tree and
-`.agents/teams/` files; this repo had no such substrate until D117 landed six role cards,
+`.agents/teams/` files; this repo had no such substrate until D117 landed role cards (seven including build-ci),
 three team maps and the shell triad. Their mechanical health is owned by
 `scripts/agents/agent-lint.py` (frontmatter, `My acceptance:`, `## Forbidden`, member
 resolution, routing coverage) -- do not re-audit that. The scan's judgment value here is

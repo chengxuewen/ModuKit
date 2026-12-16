@@ -81,6 +81,7 @@ ruling-evidence
 entry
 license
 agent-lint
+check-quotas
 provenance
 lane-table
 wire-parity
@@ -598,6 +599,11 @@ else note "skip license (no script)"; fi
 if [ -f scripts/agents/agent-lint.py ]; then
   python3 scripts/agents/agent-lint.py || { note "FAIL agent-lint"; status=1; }
 else note "skip agent-lint (no script)"; fi
+
+# leg: check-quotas (opencode-v2 governance): fixed role cap 7, team member cap 4.
+if [ -f scripts/agents/check-quotas.py ]; then
+  python3 scripts/agents/check-quotas.py || { note "FAIL check-quotas"; status=1; }
+else note "skip check-quotas (no script)"; fi
 
 # leg: provenance (F3): the port ledger `docs/reference/visiaengine.md` and the
 # tree must agree - every adopted destination exists, every donor side resolves

@@ -42,7 +42,9 @@
       "skills_delivery": "native",
       "opencode_file": ".opencode/opencode.json",
       "mcp_shape": "named",
-      "notes": "Native rules/skills reader; only MCP is merged into its config."
+      "notes": "Native rules/skills reader; MCP merged into mcp.servers; agent roles rendered to .opencode/agents/.",
+      "agents": true,
+      "agents_target": ".opencode/agents"
     },
     {
       "label": "project",
@@ -97,7 +99,20 @@
         "rust-security": "Use when Rust code touches unsafe, FFI, or untrusted input.",
         "rust-testing": "Use when adding or changing Rust tests."
       },
-      "notes": "CodeBuddy pilot: generated RULE.mdc rules and skills links; MCP reuses the root .mcp.json produced by the project target."
+      "notes": "CodeBuddy pilot: generated RULE.mdc rules, skills links and rendered agents; MCP reuses the root .mcp.json produced by the project target.",
+      "agents": true,
+      "agents_target": ".codebuddy/agents"
+    },
+    {
+      "label": "qoder",
+      "enabled": true,
+      "optional": true,
+      "rules": false,
+      "skills": false,
+      "mcp": false,
+      "agents": true,
+      "agents_target": ".qoder/agents",
+      "notes": "Optional host: rendered agent roles only; no rules/skills/MCP layer. Discovery probe pending (docs/env.md)."
     }
   ]
 }

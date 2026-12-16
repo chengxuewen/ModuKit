@@ -8,6 +8,7 @@ Rules are part of the `.agents/` directory, organized into a **common** layer pl
 │   ├── agents.md
 │   ├── code-review.md
 │   ├── coding-style.md
+│   ├── communication.md
 │   ├── constraints.md
 │   ├── docker.md          # on-demand; excluded from opencode instructions[]
 │   ├── development-workflow.md
@@ -17,7 +18,8 @@ Rules are part of the `.agents/` directory, organized into a **common** layer pl
 │   ├── patterns.md
 │   ├── performance.md
 │   ├── security.md
-│   └── testing.md
+│   ├── testing.md
+│   └── tool-routing.md
 ├── cpp/             # C/C++ specific
 ├── csharp/          # C# specific
 ├── dart/            # Dart specific

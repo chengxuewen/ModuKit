@@ -77,8 +77,9 @@ Single source of truth for the local quality gate. Two parts:
 54. `entry`
 55. `license`
 56. `agent-lint`
-57. `provenance`
-58. `lane-table`
-59. `wire-parity`
-60. `gate-mcp`
+57. `check-quotas`
+58. `provenance`
+59. `lane-table`
+60. `wire-parity`
+61. `gate-mcp`
 <!-- END:ci-gates -->

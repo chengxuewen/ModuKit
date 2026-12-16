@@ -51,6 +51,7 @@ LAYERS = [
         _optional_layer("skills-index", "agents"),
         _optional_layer("constraints-index", "agents"),
         _optional_layer("mcp-file-guard", "agents"),
+        _optional_layer("agents-render", "agents"),
     )
     if layer is not None
 ]

@@ -15,12 +15,26 @@ This path is configured in `.opencode/opencode.json`. Do NOT use memory_create_e
 
 ## Available Agents
 
-Addressable roles live in `.agents/agents/` (D117): `rust-core`, `contract-keeper`,
-`agent-infra`, `code-reviewer`, `evidence-critic`, `release-captain`. Each card
-opens with its one acceptance command and a `## Forbidden` boundary; the shape is
-guarded by `scripts/agents/agent-lint.py`, and `.agents/teams/routing.md` maps a
-task category to one of them. A card is documentation, not a host registration -
-dispatch through the host's live subagent tooling and name the role in the brief.
+Addressable roles live in `.agents/agents/` (D117 + build-ci): `rust-core`,
+`contract-keeper`, `agent-infra`, `code-reviewer`, `evidence-critic`,
+`release-captain`, `build-ci`. Each card opens with its one acceptance command
+and a `## Forbidden` boundary; the shape is guarded by
+`scripts/agents/agent-lint.py`, and `.agents/teams/routing.md` maps a task
+category to one of them. The cards are rendered to host subagents by
+`scripts/agents/agents-render.py` into `.opencode/agents/`, `.codebuddy/agents/`
+and `.qoder/agents/` (all ignored generated layers); dispatch through the host's
+live subagent tooling and name the role in the brief.
+
+## Role Roster and Quotas
+
+| Asset | Hard cap |
+|---|---|
+| Roles | 7 |
+| Team members | 4 |
+| MCP servers | no count cap |
+
+`scripts/agents/check-quotas.py` enforces the numeric caps; MCP count is
+reported only and pinned/routing checks live in `gate-mcp`.
 
 The table below is the PORTED Claude-Code scaffold, inoperative on this host since
 the dangling-refs sweep (2026-10-19). It survives as the intent-label table: when no

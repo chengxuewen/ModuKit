@@ -32,6 +32,7 @@ AGENTS_CLI = os.path.join(REPO, "scripts", "agents", "agents-cli.py")
 # whole: agent-links' loader loads layer modules from ac.ROOT/scripts/. The
 # generated mirrors travel along so `check` has something to compare against.
 COPY_TREES = ("scripts", ".agents", ".codebuddy")
+OPTIONAL_COPY_TREES = (".opencode/agents", ".qoder/agents")
 COPY_FILES = ("AGENTS.md", "SKILL.md", "CONSTRAINTS.md", ".mcp.json",
               ".opencode/opencode.json")
 COPY_IGNORE = shutil.ignore_patterns("__pycache__", "node_modules", "*.pyc")
@@ -41,6 +42,7 @@ COPY_SYMLINKS = True
 
 SYNC_LAYERS = ("AGENTS.md", "SKILL.md", "CONSTRAINTS.md", ".mcp.json",
                ".opencode/opencode.json")
+SYNC_AGENT_DIRS = (".opencode/agents", ".codebuddy/agents", ".qoder/agents")
 
 
 def run_cli(command, root=None):
@@ -66,6 +68,10 @@ def make_scratch():
     for tree in COPY_TREES:
         shutil.copytree(os.path.join(REPO, tree), os.path.join(root, tree),
                         ignore=COPY_IGNORE, symlinks=COPY_SYMLINKS)
+    for tree in OPTIONAL_COPY_TREES:
+        src = os.path.join(REPO, tree)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(root, tree), ignore=COPY_IGNORE)
     os.makedirs(os.path.join(root, ".opencode"), exist_ok=True)
     for rel in COPY_FILES:
         shutil.copy2(os.path.join(REPO, rel), os.path.join(root, rel))
@@ -79,6 +85,18 @@ def layer_hashes(root):
         path = os.path.join(root, rel)
         with open(path, "rb") as fh:
             hashes[rel] = hashlib.sha256(fh.read()).hexdigest()
+    for rel in SYNC_AGENT_DIRS:
+        directory = os.path.join(root, rel)
+        digest = hashlib.sha256()
+        if os.path.isdir(directory):
+            for dirpath, _dirnames, filenames in os.walk(directory):
+                for filename in sorted(filenames):
+                    full = os.path.join(dirpath, filename)
+                    name = os.path.relpath(full, directory).replace(os.sep, "/")
+                    digest.update(name.encode("utf-8") + b"\0")
+                    with open(full, "rb") as fh:
+                        digest.update(fh.read())
+        hashes["dir:" + rel] = digest.hexdigest()
     git = subprocess.run(["git", "-C", REPO, "diff", "--porcelain"],
                          capture_output=True, text=True)
     hashes["git_diff"] = hashlib.sha256(git.stdout.encode()).hexdigest()
