@@ -1,10 +1,13 @@
-# OpenCode v2 governance round - plan of record (v1)
+# OpenCode v2 governance round - plan of record (v2)
 
-> STATUS: PLAN OF RECORD v1, 2026-12-16. This plan turns the 2026-12-16 Full
+> STATUS: PLAN OF RECORD v2, 2026-12-16. This plan turns the 2026-12-16 Full
 > repo-audit of the agent governance system into a bounded four-batch queue.
-> Eight decisions were walked one at a time with the maintainer; rulings were
-> A, A, A, C, A, A, A, A on 2026-12-16, none deferred. This document is the
-> authorization record for the plan itself; starting each batch still needs
+> Eight decisions were walked one at a time with the maintainer; v1 rulings
+> were A, A, A, C, A, A, A, A on 2026-12-16, none deferred. The v2 revision
+> (section 14) supersedes decisions 2 and 3 on maintainer instruction: the
+> default model is `new-api/flash`; the `superpowers` plugin is not installed
+> and only the brainstorming-related skill is ported locally. This document is
+> the authorization record for the plan itself; starting each batch still needs
 > the maintainer's explicit go word. No configuration, script or memory file
 > has been changed by this document.
 >
@@ -110,13 +113,17 @@ Donor SHAs (local checkouts; MediaServo's `PolyOrch` gitlink is known dirty, so
 | # | Decision point | Ruling | What it fixes |
 |---|---|---|---|
 | 1 | Round scope: full four-batch upgrade vs config-only vs plan-only | **A** (full four batches, staged) | One plan covers config v2, role rendering, memory cost, gate holes |
-| 2 | Project default model | **A** (`new-api/max`) | Replaces unavailable `new-api/deepseek-v4-pro`; matches MediaServo/OpenDIADS/ms_rtc |
-| 3 | Plugin strategy | **A** (donor-verified pins: `ponytail@5.3.3`, `context-mode@2.2.4`; remove `oh-my-openagent`; try https install for `superpowers` and keep only if verified, otherwise remove) | Removes v2 empty shell and install failure; each retained plugin must pass a real-call check |
+| 2 | Project default model | **B** (`new-api/flash`; revised v2 from A/`new-api/max`) | Replaces unavailable `new-api/deepseek-v4-pro`; lower-cost default with `new-api/max` kept available for explicit heavy tasks |
+| 3 | Plugin strategy | **A revised** (no `superpowers` plugin; keep/upgrade `ponytail@5.3.3`, `context-mode@2.2.4`; remove `oh-my-openagent`; port/verify only the brainstorming-related skill locally) | Removes v2 empty shell and install failure; brainstorming capability stays local; each retained plugin must pass a real-call check |
 | 4 | Role host rendering target | **C** (`.opencode/agents/`, `.codebuddy/agents/`, `.qoder/agents/`) | Roles become real host subagents in three hosts; generated dirs stay untracked |
 | 5 | Role/team completion | **A** (add `build-ci`; routing category; `delivery-review` scenario mounts + discipline; quota table + gate) | Closes the build/CI ownerless surface and team/quota gaps |
 | 6 | Instruction cost and memory governance | **A** (split `edit-safety.md`; `status.md` budget gate; memory-index gate for >100 KiB ledgers) | Lowers per-turn cost and removes the status false-green and unindexed ledgers |
 | 7 | `lsp` handling | **A** (keep `lsp: true`; record verification as an open item) | No unproven deletion while schema/docs evidence conflicts |
 | 8 | Gate coverage | **A** (scripts lint, rules lint, generated-tracked, MCP pin, version manifest, `--list` parity, report-2d) | Closes all identified mechanical coverage holes with planted-red self-tests |
+
+Rulings 2 and 3 were revised by the maintainer on 2026-12-16 (v2). The v1
+entries (max default; superpowers trial) are superseded explicitly, not silently
+rewritten; see section 14.
 
 Hard constraint added during adjudication (maintainer instruction): **`.codebuddy/`
 and `.qoder/` must remain git-ignored**; generated role files under
@@ -171,26 +178,30 @@ product behavior; every retained plugin has a real-call observation.
 
 | # | Task | File(s) | Verify |
 |---|---|---|---|
-| T1.1 | Change default model to `new-api/max` | `.opencode/opencode.json` | `opencode models` includes it; `opencode run` works; `opencode debug config` project model is `new-api/max` |
+| T1.1 | Change default model to `new-api/flash` (v2 revision) | `.opencode/opencode.json` | `opencode models` includes it; `opencode run` works; `opencode debug config` project model is `new-api/flash` |
 | T1.2 | Convert hand-maintained keys to v2 shape: `plugins` (replaces `plugin`), `policies` (`provider.use` deny `*` + allow `new-api`; `skill.use`/`mcp.use`/`plugin.use` allow), `permissions` (`subagent` allow; `external_directory` ask), `watcher.ignore` (`**/__pycache__/**`, `**/node_modules/**`, `**/target/**`, `**/.pixi/**`, `**/.git/**`), `references` (`../.agents/memorys`, `../.agents/rules`), `skills` (`[".agents/skills"]`), `default_agent` (`"build"`), `compaction` (`auto: true`, `keep: {tokens: 15000}`, `buffer: "15%"`) | `.opencode/opencode.json` | `opencode debug config` shows all keys with no `plugin`/`enabled_providers`/`tail_turns`; `opencode mcp list` unchanged 3 connected + websearch disabled; `opencode debug config` references paths resolve |
 | T1.3 | Update generator to v2 MCP shape: emit `mcp.servers` and `disabled` (inverse of source `enabled`), update `opencode_extra_mcp` (`websearch` uses `disabled: true`), keep full-object rewrite and leak guard; add tests | `scripts/mcp-links.py`, `scripts/agents/agent-targets.json`, `scripts/tests/test_opencode_v2.py` | planted old `mcp.<name>.enabled` / missing `servers` red; `pixi run gate-agents` green; second `pixi run agent-sync` writes nothing; `opencode debug config` shows `mcp.servers.*.disabled` |
-| T1.4 | Plugin cleanup per adjudication 3: keep/upgrade `@dietrichgebert/ponytail@5.3.3`, `context-mode@2.2.4`; remove `oh-my-openagent`; try HTTPS-installable `superpowers` (candidate tag `v7.0.2`; if npm git still falls back to ssh, remove it and record the attempt) | `.opencode/opencode.json` | `opencode plugin list` gives a real VERSION for each retained plugin; a fresh session log has zero `failed to load plugin`; at least one real behavior observation per retained plugin |
+| T1.4 | Plugin cleanup per adjudication 3 (v2): keep/upgrade `@dietrichgebert/ponytail@5.3.3`, `context-mode@2.2.4`; remove `oh-my-openagent`; remove `superpowers` from config with no plugin install. Brainstorming-related skills stay local: `.agents/skills/brainstorming` already exists (vendored from OpenDIADS @ 3143a58; mechanism from obra/superpowers, MIT, trimmed for ModuKit); verify parity against upstream `skills/brainstorming`, port only missing brainstorming-related pieces, and do not port other superpowers skills. Update the stale `SKILL.md` "## Superpowers" preamble that claims plugin-loaded skills. | `.opencode/opencode.json`, `.agents/skills/brainstorming/SKILL.md` (only if parity needs it), `SKILL.md` | `opencode plugin list` gives a real VERSION for each retained plugin and no `superpowers` entry; a fresh session log has zero `failed to load plugin`; at least one real behavior observation per retained plugin; `python3 scripts/agents/skill-lint.py` green; `grep -n "loaded through the superpowers plugin" SKILL.md` empty; `brainstorming` remains in the SKILL.md registry |
 | T1.5 | Reconcile CodeGraph docs with live wiring (`pixi run mcp-codegraph` -> `scripts/agents/mcp-serve.mjs` + `scripts/agents/mcp-servers.json`); retire the un-wired `.opencode/init-mcp-codegraph.sh` / `.bat` twins whose v1.6.2 pin conflicts with registry 1.6.7; update references | `docs/codegraph-bootstrap.md`, `.opencode/init-mcp-codegraph.sh`, `.opencode/init-mcp-codegraph.bat` | `git grep -n init-mcp-codegraph` has no current-wiring claims outside memory/history; `gate-docs` green; `mcp-cli status` still 3/3 ok |
-| T1.6 | Correct stale governance doc claims: conventions range `C0-C6`; edit-safety heading range (see Batch 3 split; at minimum do not claim `#1-#27`); update `.opencode/agent-model-tiers.md` to the verified `new-api/flash` + `new-api/max` two-model reality (remove unverified five-tier/provider claims) | `.agents/AGENTS.md`, `.opencode/agent-model-tiers.md` | `grep -n "C0-C5" .agents/AGENTS.md` empty; model tiers file names only available models; `gate-i18n` green |
+| T1.6 | Correct stale governance doc claims: conventions range `C0-C6`; edit-safety heading range (see Batch 3 split; at minimum do not claim `#1-#27`); update `.opencode/agent-model-tiers.md` to the verified two-model reality (`new-api/flash` default; `new-api/max` available for heavy tasks; remove unverified five-tier/provider claims) | `.agents/AGENTS.md`, `.opencode/agent-model-tiers.md` | `grep -n "C0-C5" .agents/AGENTS.md` empty; model tiers file names only available models; `gate-i18n` green |
 
 Batch 1 acceptance:
 
 - `opencode debug config` shows the v2 keys and no deprecated top-level keys
   (`plugin`, `enabled_providers`); `compaction` carries `keep.tokens` and
   `buffer`, not `tail_turns`.
-- `opencode run` uses a real model; `opencode mcp list` keeps 3 connected + websearch disabled.
+- `opencode run` uses `new-api/flash`; `opencode mcp list` keeps 3 connected + websearch disabled.
+- `superpowers` is not installed; each retained plugin has a real version and
+  real-call observation; the brainstorming skill is local, registered, and the
+  stale plugin-loaded preamble is removed from `SKILL.md`.
 - New tests pass in `pixi run gate-agents`; every new check has a planted-red
   observation first (C0). `pixi run agents sync` is idempotent.
 - No product code, contract, binding or wire file changes.
 
 Batch 1 rollback: restore `.opencode/opencode.json`, `scripts/mcp-links.py`,
-`scripts/agents/agent-targets.json`, and remove `scripts/tests/test_opencode_v2.py`;
-run `pixi run agents sync`; run `pixi run gate-agents`; no runtime state.
+`scripts/agents/agent-targets.json`, `SKILL.md`, any brainstorming skill file
+touched, and remove `scripts/tests/test_opencode_v2.py`; run `pixi run agents
+sync`; run `pixi run gate-agents`; no runtime state.
 
 ## 6. Batch 2 - role host rendering, build-ci, teams, quotas, commands
 
@@ -322,9 +333,13 @@ selftest entries and test fixtures; regenerate `CONSTRAINTS.md` with
   only then decide whether to keep/remove. Evidence so far: schema accepts
   `lsp`; official latest `/docs/lsp/` redirects to `/v1/docs/lsp/`; v2.4.2 log
   has no LSP lines; binary strings mention rust-analyzer/typescript-language-server.
-- [ ] **Superpowers plugin disposition** (owner: `agent-infra`): attempt the
-  HTTPS install in Batch 1; if npm git still falls back to ssh, remove it and
-  record the failed attempt in the batch commit/message.
+- [ ] **Brainstorming skill port** (owner: `agent-infra`): the `superpowers`
+  plugin is NOT installed (v2 revision); local `.agents/skills/brainstorming`
+  already exists (vendored from OpenDIADS @ 3143a58; mechanism from
+  obra/superpowers, MIT, trimmed for ModuKit). Verify parity against upstream
+  `skills/brainstorming` only, port any missing brainstorming-related pieces,
+  and update `SKILL.md`'s stale "loaded through the superpowers plugin"
+  preamble in Batch 1; do not port other superpowers skills.
 - [ ] **PolyOrch config** (owner: maintainer/upstream per C2): its
   `.opencode/opencode.json` is still v1-shaped; not touched here; a separate
   decision/upstream flow is required.
@@ -342,7 +357,7 @@ selftest entries and test fixtures; regenerate `CONSTRAINTS.md` with
 
 | Batch | Command / evidence | Pass criterion |
 |---|---|---|
-| Batch 1 | `opencode debug config`; `opencode models`; `opencode mcp list`; `opencode plugin list`; fresh log grep `failed to load plugin`; `pixi run gate-agents` | v2 keys present, no deprecated keys, model max, 3 MCP connected + websearch disabled, every retained plugin has a real VERSION and real-call observation, zero failed-to-load lines, generator tests green with planted red |
+| Batch 1 | `opencode debug config`; `opencode models`; `opencode mcp list`; `opencode plugin list`; fresh log grep `failed to load plugin`; `python3 scripts/agents/skill-lint.py`; `grep -n "loaded through the superpowers plugin" SKILL.md`; `pixi run gate-agents` | v2 keys present, no deprecated keys, model `new-api/flash`, 3 MCP connected + websearch disabled, no superpowers plugin, every retained plugin has a real VERSION and real-call observation, brainstorming skill local/registered with stale preamble removed, zero failed-to-load lines, generator tests green with planted red |
 | Batch 2 | `opencode debug agents`; real read-only canary session; `pixi run agents sync` twice; `pixi run gate-agents`; `bash scripts/run-selftests.sh`; `git status --short` | 7 project roles loaded with expected permissions; read-only cannot write/shell; sync second run zero writes; quotas/lint/render tests green; `.codebuddy/`, `.qoder/`, `.opencode/agents/` all ignored and no generated noise |
 | Batch 3 | `wc -c .agents/memorys/status.md`; byte sum of `instructions[]`; new status/memory-index self-tests; `gate-agents` | status < 8000; instructions bytes reduced; index row count == headings; each new gate observed red then green; no history deletion |
 | Batch 4 | `bash scripts/check.sh`; `bash scripts/check.sh --list`; `bash scripts/run-selftests.sh`; `bash scripts/check-memory.sh <base>..HEAD`; `bash scripts/check-doc-refs.sh`; `git diff --check` | full gate green on a normal machine; new legs in `--list` and `CONSTRAINTS.md`; selftests extended; audit paragraph present; no existing leg removed |
@@ -350,7 +365,32 @@ selftest entries and test fixtures; regenerate `CONSTRAINTS.md` with
 
 ## 13. Change log
 
+- 2026-12-16 v2: Maintainer revision after the plan brief: default model is
+  `new-api/flash` (supersedes decision 2's `new-api/max`); the `superpowers`
+  plugin is not installed and only the brainstorming-related skill is ported
+  locally (supersedes decision 3's trial install). Header, section 2 rows 2-3
+  (with supersede note), section 5 T1.1/T1.4/T1.6, section 11, section 12
+  Batch 1 row and section 14 updated.
 - 2026-12-16 v1: Plan of record created. Eight adjudications walked one by one
   (A, A, A, C, A, A, A, A), including the maintainer constraint that
   `.codebuddy/` and `.qoder/` remain git-ignored. No execution started; each
   batch waits for its own explicit go word.
+
+## 14. Revision v2 (2026-12-16)
+
+Maintainer revision issued after the plan brief:
+
+| Decision | v1 ruling | v2 ruling | Scope of change |
+|---|---|---|---|
+| 2 | A: `new-api/max` | **B: `new-api/flash`** | Default model in `.opencode/opencode.json`; `new-api/max` stays available for explicit heavy tasks |
+| 3 | A: trial-install `superpowers` plugin (keep only if verified) | **A revised: do NOT install the `superpowers` plugin**; keep/upgrade `ponytail@5.3.3` and `context-mode@2.2.4`; remove `oh-my-openagent`; port/verify only the brainstorming-related skill locally | `.opencode/opencode.json` plugins; local `.agents/skills/brainstorming`; `SKILL.md` stale plugin preamble |
+
+- The brainstorming-related skill is local: `.agents/skills/brainstorming`
+  already exists (vendored from OpenDIADS @ 3143a58; mechanism from
+  obra/superpowers, MIT, trimmed for ModuKit); its plan companions
+  `writing-plans` and `executing-plans` are also local. Verify parity against
+  upstream `skills/brainstorming` and port only missing brainstorming-related
+  pieces; do not port any other superpowers skills.
+- Unchanged: rulings 1, 4, 5, 6, 7, 8; the `.codebuddy/` + `.qoder/` git-ignore
+  constraint; and the `.opencode/agents/` ignore addition in Batch 2.
+- No execution started; each batch still waits for its own explicit go word.
