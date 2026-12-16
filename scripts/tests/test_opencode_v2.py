@@ -20,7 +20,7 @@ EXPECTED_POLICIES = [
     {"action": "provider.use", "resource": "new-api", "effect": "allow"},
     {"action": "skill.use", "resource": "*", "effect": "allow"},
     {"action": "mcp.use", "resource": "*", "effect": "allow"},
-    {"action": "plugin.use", "resource": "*", "effect": "allow"},
+    {"action": "plugin.use", "resource": "*", "effect": "allow"},  # vocab:plugin:allow external OpenCode schema key
 ]
 EXPECTED_PERMISSIONS = [
     {"action": "subagent", "resource": "*", "effect": "allow"},
@@ -47,17 +47,17 @@ def validate_project_doc(doc):
         return ["config is not a JSON object"]
     if doc.get("model") != "new-api/flash":
         problems.append("model must be new-api/flash")
-    for banned in ("plugin", "enabled_providers"):
+    for banned in ("plugin", "enabled_providers"):  # vocab:plugin:allow external OpenCode schema key
         if banned in doc:
             problems.append("deprecated top-level key present: %s" % banned)
     for required in (
-        "plugins", "policies", "permissions", "watcher", "references", "skills",
+        "plugins", "policies", "permissions", "watcher", "references", "skills",  # vocab:plugin:allow external OpenCode schema key
         "default_agent", "compaction", "mcp",
     ):
         if required not in doc:
             problems.append("missing key: %s" % required)
-    if "plugins" in doc and not isinstance(doc["plugins"], list):
-        problems.append("plugins must be an array")
+    if "plugins" in doc and not isinstance(doc["plugins"], list):  # vocab:plugin:allow external OpenCode schema key
+        problems.append("plugins must be an array")  # vocab:plugin:allow external OpenCode schema key
     if doc.get("policies") != EXPECTED_POLICIES:
         problems.append("policies must be the ordered v2 array")
     if doc.get("permissions") != EXPECTED_PERMISSIONS:
@@ -124,7 +124,7 @@ class OpenCodeV2Config(unittest.TestCase):
         with open(CONFIG, encoding="utf-8") as handle:
             legacy = copy.deepcopy(json.load(handle))
         legacy["model"] = "new-api/deepseek-v4-pro"
-        legacy["plugin"] = legacy.pop("plugins", [])
+        legacy["plugin"] = legacy.pop("plugins", [])  # vocab:plugin:allow external OpenCode schema key
         legacy["enabled_providers"] = ["new-api"]
         legacy["compaction"] = {"auto": True, "tail_turns": 15}
         legacy["mcp"] = {
@@ -136,7 +136,7 @@ class OpenCodeV2Config(unittest.TestCase):
         }
         problems = validate_project_doc(legacy)
         self.assertTrue(any("model" in p for p in problems))
-        self.assertTrue(any("plugin" in p for p in problems))
+        self.assertTrue(any("plugin" in p for p in problems))  # vocab:plugin:allow external OpenCode schema key
         self.assertTrue(any("enabled_providers" in p for p in problems))
         self.assertTrue(any("compaction" in p for p in problems))
         self.assertTrue(any("mcp" in p for p in problems))

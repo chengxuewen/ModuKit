@@ -96,7 +96,7 @@ def _render_opencode(agent):
     if agent["read_only"]:
         lines.append('  - { action: "edit", resource: "*", effect: deny }')
         lines.append('  - { action: "shell", resource: "*", effect: deny }')
-        # Execution MCP/plugin tools bypass edit/shell; deny them so a
+        # Execution MCP/extension tools bypass edit/shell; deny them so a
         # read-only role cannot write or run code through a side door.
         for action in (
             "ctx_execute",
