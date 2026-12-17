@@ -22,6 +22,7 @@ dead.
 Exit: 0 if no red, 1 if any red.
 """
 
+import importlib.util
 import json
 import os
 import re
@@ -49,6 +50,77 @@ TOKEN_HINT = re.compile(
     re.I,
 )
 TIMEOUT = 300
+
+
+def _load_mcp_cli():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agents", "mcp-cli.py")
+    spec = importlib.util.spec_from_file_location("gate_mcp_cli", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+MCP_CLI = _load_mcp_cli()
+
+
+def pin_check(servers, registry, installed):
+    """Compare present versions against registry pins.
+
+    Returns (drift_rows, missing_names). Missing packages/envs are SKIP material,
+    never red; a present version that differs from the pin is a drift row.
+    """
+    drift = []
+    missing = []
+    for name in servers:
+        spec = registry.get(name)
+        if spec is None:
+            continue
+        have = installed.get(name)
+        state = MCP_CLI.pin_state(spec, have)
+        if state == "drift":
+            drift.append((name, have, spec.get("version")))
+        elif state == "missing":
+            missing.append(name)
+    return drift, missing
+
+
+def self_test():
+    registry = {
+        "npm-ok": {"kind": "npm", "pkg": "a", "version": "1.2.3"},
+        "npm-drift": {"kind": "npm", "pkg": "b", "version": "2.0.0"},
+        "npm-missing": {"kind": "npm", "pkg": "c", "version": "3.0.0"},
+        "pixi-ok": {"kind": "pixi", "pixi_env": "e", "version": "2.1.0", "probe": ["serena", "--version"]},
+        "pixi-drift": {"kind": "pixi", "pixi_env": "e", "version": "9.0.0", "probe": ["serena", "--version"]},
+        "pixi-missing": {"kind": "pixi", "pixi_env": "e", "version": "1.0.0", "probe": ["serena", "--version"]},
+    }
+    installed = {
+        "npm-ok": "1.2.3",
+        "npm-drift": "1.0.0",
+        "npm-missing": None,
+        "pixi-ok": "2.1.0-git-dirty",
+        "pixi-drift": "2.0.0",
+        "pixi-missing": None,
+    }
+    drift, missing = pin_check(list(registry), registry, installed)
+    expected = [("npm-drift", "1.0.0", "2.0.0"), ("pixi-drift", "2.0.0", "9.0.0")]
+    if drift != expected:
+        print("GATE-MCP ✗ self-test: drift rows %r != %r" % (drift, expected))
+        return 1
+    if sorted(missing) != ["npm-missing", "pixi-missing"]:
+        print("GATE-MCP ✗ self-test: missing rows %r" % (missing,))
+        return 1
+    clean = {
+        "npm-ok": "1.2.3",
+        "npm-drift": "2.0.0",
+        "pixi-ok": "2.1.0",
+        "pixi-drift": "9.0.0",
+    }
+    drift, missing = pin_check(["npm-ok", "pixi-ok"], registry, clean)
+    if drift or missing:
+        print("GATE-MCP ✗ self-test: clean pins not green")
+        return 1
+    print("GATE-MCP ✓ self-test (fake registry: drift red, missing skipped, matches green)")
+    return 0
 
 
 def _host_path():
@@ -165,7 +237,10 @@ def _run(cmd, env):
     return proc, ""
 
 
-def main():
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if "--self-test" in argv:
+        return self_test()
     with open(CFG) as handle:
         servers = json.load(handle).get("mcpServers", {})
     if not servers:
@@ -194,7 +269,20 @@ def main():
         else:
             print(" [ WARN ] " + message + " (strict: MODUKIT_GATE_MCP_STRICT=1)")
 
+    installed = {}
     for name in servers:
+        spec = registry.get(name)
+        if spec is not None:
+            installed[name] = MCP_CLI.installed_version(spec)
+    drift, _missing = pin_check(list(servers), registry, installed)
+    drift_names = set(row[0] for row in drift)
+    for name, have, pin in drift:
+        print(" [ RED  ] %-14s pin drift: installed %s != pin %s" % (name, have, pin))
+        red += 1
+
+    for name in servers:
+        if name in drift_names:
+            continue
         spec = registry.get(name)
         if spec is None:
             print(" [ RED  ] %-14s absent from scripts/agents/mcp-servers.json (registry drift)" % name)

@@ -50,6 +50,7 @@ run python3 scripts/agents/check-memory-index.py --self-test
 run python3 scripts/agents/scripts-lint.py --self-test
 run python3 scripts/agents/rules-lint.py --self-test
 run python3 scripts/agents/check-generated-tracked.py --self-test
+run python3 scripts/gate-mcp.py --self-test
 run python3 scripts/check-provenance.py --self-test
 run bash scripts/check-doc-refs.sh --self-test
 run bash scripts/check-embed-parity.sh --self-test

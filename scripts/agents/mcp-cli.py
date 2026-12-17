@@ -45,10 +45,11 @@ def _specs():
         return json.load(handle)
 
 
-def _installed_version(pkg):
+def _installed_version(pkg, root=None):
     """Version of `pkg` currently in ./node_modules, or None when absent."""
+    base = root or ac.ROOT
     parts = pkg.split("/") if pkg.startswith("@") else [pkg]
-    manifest = os.path.join(ac.ROOT, "node_modules", *parts, "package.json")
+    manifest = os.path.join(base, "node_modules", *parts, "package.json")
     if not os.path.exists(manifest):
         return None
     try:
@@ -334,27 +335,28 @@ def _is_pixi(spec):
     return spec.get("kind") == "pixi"
 
 
-def _env_bin(spec):
+def _env_bin(spec, root=None):
     """Absolute path of a pixi-kind probe binary inside its (isolated) environment."""
     name = spec["probe"][0]
     if os.name == "nt":
         name += ".exe"
-    return os.path.join(ac.ROOT, ".pixi", "envs", spec["pixi_env"], "bin", name)
+    base = root or ac.ROOT
+    return os.path.join(base, ".pixi", "envs", spec["pixi_env"], "bin", name)
 
 
-def _pixi_version(spec):
+def _pixi_version(spec, root=None):
     """Version reported by the probe binary; None when the env or the binary is absent.
 
     Deliberately does NOT shell out to `pixi`: nested pixi is not on PATH inside a task
     (review #18), and this helper is also reused by the gate.
     """
-    binary = _env_bin(spec)
+    binary = _env_bin(spec, root)
     if not os.path.exists(binary):
         return None
     try:
         proc = subprocess.run(
             [binary] + list(spec["probe"][1:]),
-            cwd=ac.ROOT,
+            cwd=root or ac.ROOT,
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
@@ -370,6 +372,23 @@ def _pixi_version(spec):
     # pin comparison is stable across re-installs (the git suffix moves every build).
     match = re.search(r"\d+\.\d+\.\d+", first)
     return match.group(0) if match else first
+
+
+def installed_version(spec, root=None):
+    """Installed/reported version for a registry spec, or None when absent."""
+    if _is_pixi(spec):
+        return _pixi_version(spec, root=root)
+    return _installed_version(spec["pkg"], root=root)
+
+
+def pin_state(spec, installed):
+    """Classify an installed version against the pin: ok | drift | missing."""
+    if installed is None:
+        return "missing"
+    version = str(spec.get("version", ""))
+    if _is_pixi(spec):
+        return "ok" if str(installed).startswith(version) else "drift"
+    return "ok" if str(installed) == version else "drift"
 
 
 def cmd_setup(args):
@@ -569,12 +588,7 @@ def cmd_status(args):
         version = spec["version"]
         if _is_pixi(spec):
             reported = _pixi_version(spec)
-            if reported is None:
-                state = "missing"
-            elif reported.startswith(version):
-                state = "ok"
-            else:
-                state = "DRIFT"
+            state = {"ok": "ok", "drift": "DRIFT", "missing": "missing"}[pin_state(spec, reported)]
             cache_dir = os.path.join(ac.ROOT, ".serena", "cache")
             langs = ",".join(sorted(os.listdir(cache_dir))) if os.path.isdir(cache_dir) else "empty"
             print(
@@ -583,12 +597,7 @@ def cmd_status(args):
             )
             continue
         have = _installed_version(spec["pkg"])
-        if have is None:
-            state = "missing"
-        elif have != version:
-            state = "DRIFT"
-        else:
-            state = "ok"
+        state = {"ok": "ok", "drift": "DRIFT", "missing": "missing"}[pin_state(spec, have)]
         print(
             "  %-16s %-38s pin=%-8s installed=%-8s %s"
             % (name, spec["pkg"], version, have or "-", state)
