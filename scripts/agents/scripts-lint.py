@@ -24,7 +24,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 CORPUS_FILES = ("scripts/check.sh", "pixi.toml", "CMakeLists.txt", "README.md", "AGENTS.md")
 CORPUS_DIRS = ("docs", ".agents")
-CORPUS_EXTS = (".md", ".toml", ".txt", ".json", ".sh", ".py", "")
 
 
 def _skip_dir(parts):
@@ -99,7 +98,7 @@ def check_root(root):
     orphans = []
     for path in sh_files + py_files:
         base = os.path.basename(path)
-        if base in ("check.sh",):
+        if base == "check.sh":
             continue
         stem = base[:-3] if base.endswith(".py") else None
         if base not in corpus and (stem is None or stem not in corpus):

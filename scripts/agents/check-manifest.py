@@ -98,22 +98,18 @@ def check_manifest(root, member_manifests, cli_version):
     return findings, version
 
 
-def _cargo_cmd():
+def _pixi_bin():
     if os.environ.get("PIXI_EXE"):
-        return [os.environ["PIXI_EXE"], "run", "cargo"]
+        return os.environ["PIXI_EXE"]
     for candidate in (shutil.which("pixi"), os.path.expanduser("~/.pixi/bin/pixi")):
         if candidate and os.path.exists(candidate):
-            return [candidate, "run", "cargo"]
-    return ["cargo"]
-
-
-def _pixi_cmd(args):
-    if os.environ.get("PIXI_EXE"):
-        return [os.environ["PIXI_EXE"]] + args
-    for candidate in (shutil.which("pixi"), os.path.expanduser("~/.pixi/bin/pixi")):
-        if candidate and os.path.exists(candidate):
-            return [candidate] + args
+            return candidate
     return None
+
+
+def _cargo_cmd():
+    pixi = _pixi_bin()
+    return [pixi, "run", "cargo"] if pixi else ["cargo"]
 
 
 def member_manifests(root):
@@ -140,14 +136,13 @@ def member_manifests(root):
 
 
 def cli_version(root):
-    pixi = _pixi_cmd(["run", "modukit", "version"])
-    if pixi is not None:
-        cmd = pixi
+    pixi = _pixi_bin()
+    if pixi:
+        cmd = [pixi, "run", "modukit", "version"]
+    elif shutil.which("cargo"):
+        cmd = ["cargo", "run", "-q", "-p", "modukit-cli", "--", "version"]
     else:
-        fallback = ["cargo", "run", "-q", "-p", "modukit-cli", "--", "version"]
-        if shutil.which("cargo") is None:
-            return None, "pixi and cargo are both absent"
-        cmd = fallback
+        return None, "pixi and cargo are both absent"
     proc = subprocess.run(
         cmd,
         cwd=root,

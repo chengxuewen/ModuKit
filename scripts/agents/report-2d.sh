@@ -31,20 +31,21 @@ default_gate() {
 }
 
 declare -A OVERRIDE=()
+GATES_FILE=""
 if [ -n "${REPORT_2D_GATES:-}" ] && [ -f "$REPORT_2D_GATES" ]; then
+  GATES_FILE="$REPORT_2D_GATES"
   while IFS=$'\t' read -r asset cmd; do
     [ -z "$asset" ] && continue
     case "$asset" in \#*) continue ;; esac
     OVERRIDE["$asset"]="$cmd"
-  done < "$REPORT_2D_GATES"
+  done < "$GATES_FILE"
 fi
 
 printf '| %-12s | %-6s | %s |\n' "Asset" "Result" "Mechanical evidence (gate)"
 printf '|--------------|--------|----------------------------------------|\n'
 fail=0
 for asset in "${ASSETS[@]}"; do
-  if [ -n "${REPORT_2D_GATES:-}" ] && [ -f "${REPORT_2D_GATES:-}" ] \
-     && [ "${OVERRIDE[$asset]+x}" = "x" ]; then
+  if [ -n "$GATES_FILE" ] && [ "${OVERRIDE[$asset]+x}" = "x" ]; then
     cmd="${OVERRIDE[$asset]}"
   else
     cmd="$(default_gate "$asset")"

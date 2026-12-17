@@ -269,13 +269,13 @@ def main(argv=None):
         else:
             print(" [ WARN ] " + message + " (strict: MODUKIT_GATE_MCP_STRICT=1)")
 
-    installed = {}
-    for name in servers:
-        spec = registry.get(name)
-        if spec is not None:
-            installed[name] = MCP_CLI.installed_version(spec)
+    installed = {
+        name: MCP_CLI.installed_version(registry[name])
+        for name in servers
+        if registry.get(name) is not None
+    }
     drift, _missing = pin_check(list(servers), registry, installed)
-    drift_names = set(row[0] for row in drift)
+    drift_names = {row[0] for row in drift}
     for name, have, pin in drift:
         print(" [ RED  ] %-14s pin drift: installed %s != pin %s" % (name, have, pin))
         red += 1

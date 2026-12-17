@@ -268,6 +268,14 @@ def build_fixture(root):
     )
 
 
+def _expect_red(root, needles, label):
+    findings, _summary = check_root(root)
+    if not any(any(n in item for n in needles) for item in findings):
+        print("RULES-LINT ✗ self-test: %s not caught" % label)
+        return False
+    return True
+
+
 def self_test():
     scratch = tempfile.mkdtemp(prefix="rules-lint-")
     try:
@@ -281,9 +289,7 @@ def self_test():
         broken = os.path.join(scratch, "broken")
         build_fixture(broken)
         _write(os.path.join(broken, ".agents", "rules", "common", "constraints.md"), "# No annex\n")
-        findings, _summary = check_root(broken)
-        if not any("annex" in item for item in findings):
-            print("RULES-LINT ✗ self-test: broken annex not caught")
+        if not _expect_red(broken, ("annex",), "broken annex"):
             return 1
 
         over = os.path.join(scratch, "over")
@@ -294,18 +300,14 @@ def self_test():
             os.path.join(over, "scripts", "agents", "agent-targets.json"),
             json.dumps(cfg, indent=2) + "\n",
         )
-        findings, _summary = check_root(over)
-        if not any("budget" in item for item in findings):
-            print("RULES-LINT ✗ self-test: over-budget descriptions not caught")
+        if not _expect_red(over, ("budget",), "over-budget descriptions"):
             return 1
 
         collision = os.path.join(scratch, "collision")
         build_fixture(collision)
         _write(os.path.join(collision, ".agents", "rules", "common", "sub", "dup.md"), "# Dup\n")
         _write(os.path.join(collision, ".agents", "rules", "rust", "sub", "dup.md"), "# Dup\n")
-        findings, _summary = check_root(collision)
-        if not any("folder collision" in item for item in findings):
-            print("RULES-LINT ✗ self-test: folder collision not caught")
+        if not _expect_red(collision, ("folder collision",), "folder collision"):
             return 1
 
         deleted = os.path.join(scratch, "deleted")
@@ -314,9 +316,7 @@ def self_test():
             os.path.join(deleted, "scripts", "check.sh"),
             CHECK.replace('note "FAIL beta"\n', ""),
         )
-        findings, _summary = check_root(deleted)
-        if not any("alpha" in item or "beta" in item for item in findings):
-            print("RULES-LINT ✗ self-test: deleted body leg not caught")
+        if not _expect_red(deleted, ("alpha", "beta"), "deleted body leg"):
             return 1
 
         print(

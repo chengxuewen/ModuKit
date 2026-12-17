@@ -45,11 +45,10 @@ def _specs():
         return json.load(handle)
 
 
-def _installed_version(pkg, root=None):
+def _installed_version(pkg):
     """Version of `pkg` currently in ./node_modules, or None when absent."""
-    base = root or ac.ROOT
     parts = pkg.split("/") if pkg.startswith("@") else [pkg]
-    manifest = os.path.join(base, "node_modules", *parts, "package.json")
+    manifest = os.path.join(ac.ROOT, "node_modules", *parts, "package.json")
     if not os.path.exists(manifest):
         return None
     try:
@@ -335,28 +334,27 @@ def _is_pixi(spec):
     return spec.get("kind") == "pixi"
 
 
-def _env_bin(spec, root=None):
+def _env_bin(spec):
     """Absolute path of a pixi-kind probe binary inside its (isolated) environment."""
     name = spec["probe"][0]
     if os.name == "nt":
         name += ".exe"
-    base = root or ac.ROOT
-    return os.path.join(base, ".pixi", "envs", spec["pixi_env"], "bin", name)
+    return os.path.join(ac.ROOT, ".pixi", "envs", spec["pixi_env"], "bin", name)
 
 
-def _pixi_version(spec, root=None):
+def _pixi_version(spec):
     """Version reported by the probe binary; None when the env or the binary is absent.
 
     Deliberately does NOT shell out to `pixi`: nested pixi is not on PATH inside a task
     (review #18), and this helper is also reused by the gate.
     """
-    binary = _env_bin(spec, root)
+    binary = _env_bin(spec)
     if not os.path.exists(binary):
         return None
     try:
         proc = subprocess.run(
             [binary] + list(spec["probe"][1:]),
-            cwd=root or ac.ROOT,
+            cwd=ac.ROOT,
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
@@ -374,11 +372,11 @@ def _pixi_version(spec, root=None):
     return match.group(0) if match else first
 
 
-def installed_version(spec, root=None):
+def installed_version(spec):
     """Installed/reported version for a registry spec, or None when absent."""
     if _is_pixi(spec):
-        return _pixi_version(spec, root=root)
-    return _installed_version(spec["pkg"], root=root)
+        return _pixi_version(spec)
+    return _installed_version(spec["pkg"])
 
 
 def pin_state(spec, installed):
