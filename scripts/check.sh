@@ -25,6 +25,7 @@ note() {
 # in step with the legs below; the constraints gate compares counts only.
 if [ "${1:-}" = "--list" ]; then
   cat <<'EOF'
+lock-freshness
 fmt
 clippy
 test
@@ -63,6 +64,8 @@ demo-ops-record
 demo-ops-replay
 demo-ops-bridge
 cargo-deny
+credential-filenames
+leaks
 ctest-stage4
 cmake-smoke
 embed-parity
@@ -85,6 +88,7 @@ check-quotas
 status-size
 memory-index
 scripts-lint
+rules-lint
 provenance
 lane-table
 wire-parity
@@ -623,6 +627,12 @@ else note "skip memory-index (no script)"; fi
 if [ -f scripts/agents/scripts-lint.py ]; then
   python3 scripts/agents/scripts-lint.py || { note "FAIL scripts-lint"; status=1; }
 else note "skip scripts-lint (no script)"; fi
+
+# leg: rules-lint (opencode-v2 governance): always-on annex, layer-2
+# description budget/folder collisions, check.sh --list vs emitted leg parity.
+if [ -f scripts/agents/rules-lint.py ]; then
+  python3 scripts/agents/rules-lint.py || { note "FAIL rules-lint"; status=1; }
+else note "skip rules-lint (no script)"; fi
 
 # leg: provenance (F3): the port ledger `docs/reference/visiaengine.md` and the
 # tree must agree - every adopted destination exists, every donor side resolves
