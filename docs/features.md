@@ -18,6 +18,10 @@ face). Numbers and verb lists live in the
 | ORPHAN-PROOF (SIGKILL census, zero strays) | `pixi run cargo test -p modukit-core --test pdeathsig` | [module 01](modules/01-bundle-placement-model.md) | automatic; the census is the proof |
 | Install-root deployment + update activation (D8/D125 active + pending markers) | `bash scripts/demo-install-root.sh` | [module 05](modules/05-manifest-and-deployment.md) §4; [module 03](modules/03-lifecycle-state-machine.md) §9 | `modukit-host --root <host-root>`; `modukit-bundle update`; tutorial 08 |
 | Script-bundle lifecycle (pack -> verify -> install -> run -> update -> uninstall) | `bash scripts/demo-script-lifecycle.sh` | [module 05](modules/05-manifest-and-deployment.md) | `modukit new py` / `modukit new js`; tutorial 06 |
+| C library wrap (existing cJSON, out-of-tree package, tamper lever) | `bash scripts/demo-wrap-c.sh` | [tutorial 07](tutorials/07-wrap-your-library.md) | `examples/wrap-c-library/` |
+| C++ library wrap (cJSON adapter + `ModuKit::cpp` host) | `bash scripts/demo-wrap-cpp.sh` | [tutorial 07](tutorials/07-wrap-your-library.md) | `examples/wrap-cpp-library/` |
+| Python module wrap (script bundle over stdlib `json`) | `bash scripts/demo-wrap-py.sh` | [tutorial 07](tutorials/07-wrap-your-library.md) | `examples/wrap-py-app/` |
+| JS module wrap (script bundle over built-in `JSON`) | `bash scripts/demo-wrap-js.sh` | [tutorial 07](tutorials/07-wrap-your-library.md) | `examples/wrap-js-app/` |
 
 ## Service model (bundle-management-plan S1-S3)
 

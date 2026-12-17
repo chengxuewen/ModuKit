@@ -58,6 +58,8 @@ demo-install-root
 demo-rs-scaffold
 demo-external-hosts
 demo-wrap-c
+demo-wrap-cpp
+demo-wrap-js
 demo-wrap-py
 demo-two-bundle
 demo-ops-status
@@ -398,6 +400,23 @@ if [ -f scripts/demo-wrap-c.sh ]; then
   elif echo "$dwc" | grep -q "demo-wrap-c: SKIP"; then note "skip demo-wrap-c (instrument absent)";
   else note "FAIL demo-wrap-c (gate did not print PASS)"; status=1; fi
 else note "skip demo-wrap-c (no script)"; fi
+# leg: demo-wrap-cpp (adoption-followups B1): the existing cJSON library
+# wrapped behind a C++ adapter bundle and C++ host on the installed prefix.
+if [ -f scripts/demo-wrap-cpp.sh ]; then
+  dwpp=$(bash scripts/demo-wrap-cpp.sh 2>/dev/null)
+  if echo "$dwpp" | grep -q "demo-wrap-cpp: PASS"; then note "ok demo-wrap-cpp";
+  elif echo "$dwpp" | grep -q "demo-wrap-cpp: SKIP"; then note "skip demo-wrap-cpp (instrument absent)";
+  else note "FAIL demo-wrap-cpp (gate did not print PASS)"; status=1; fi
+else note "skip demo-wrap-cpp (no script)"; fi
+# leg: demo-wrap-js (adoption-followups B1): a pure-JS module wrapped as a
+# script bundle - the embed-sup driver proves the module's real output over
+# the wire, and the bogus-runner lever is replayed inline.
+if [ -f scripts/demo-wrap-js.sh ]; then
+  dwjs=$(bash scripts/demo-wrap-js.sh 2>/dev/null)
+  if echo "$dwjs" | grep -q "demo-wrap-js: PASS"; then note "ok demo-wrap-js";
+  elif echo "$dwjs" | grep -q "demo-wrap-js: SKIP"; then note "skip demo-wrap-js (instrument absent)";
+  else note "FAIL demo-wrap-js (gate did not print PASS)"; status=1; fi
+else note "skip demo-wrap-js (no script)"; fi
 # leg: demo-wrap-py (WP6 Slice B, §14.2): a pure-stdlib Python module wrapped
 # as a script bundle - the embed-sup driver proves the module's real output
 # over the wire, and the bogus-runner lever is replayed inline.
@@ -545,7 +564,8 @@ if [ -d build/presets/demo ] && command -v pixi >/dev/null 2>&1; then
               twin-demo-wave2-js twin-demo-wave2-js-sup \
               twin-demo-wave2-bundle-py twin-demo-wave2-bundle-js \
               twin-demo-wave2-config twin-demo-cli twin-demo-wrap-c \
-              twin-demo-wrap-py twin-demo-two-bundle; do
+              twin-demo-wrap-cpp twin-demo-wrap-js twin-demo-wrap-py \
+              twin-demo-two-bundle; do
       grep -Eq "Test +#[0-9]+: ${_t}( |$)" build/ctest-census.log \
         || census_missing="${census_missing} ${_t}"
     done

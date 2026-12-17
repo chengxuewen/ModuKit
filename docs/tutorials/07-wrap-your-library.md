@@ -5,20 +5,24 @@ numeric kernel. This chapter turns one into a ModuKit bundle with a thin
 adapter - the library itself stays untouched, and the adapter is the only
 new code.
 
-Both halves of the chapter are standing gate legs, so every command below
-is replayed by the repo:
+The four parts of the chapter are standing gate legs, so every command
+below is replayed by the repo:
 
 ```bash
-bash scripts/demo-wrap-c.sh        # demo-wrap-c: PASS   (C: cJSON)
-bash scripts/demo-wrap-py.sh       # demo-wrap-py: PASS  (Python: stdlib json)
+bash scripts/demo-wrap-c.sh        # demo-wrap-c: PASS    (C: cJSON)
+bash scripts/demo-wrap-cpp.sh      # demo-wrap-cpp: PASS  (C++: cJSON via ModuKit::cpp)
+bash scripts/demo-wrap-py.sh       # demo-wrap-py: PASS   (Python: stdlib json)
+bash scripts/demo-wrap-js.sh       # demo-wrap-js: PASS   (JS: built-in JSON)
 ```
 
 Each leg documents its own red lever; run them to see the proof fail on
 purpose:
 
 ```bash
-DEMO_WRAP_C_SABOTAGE=1 bash scripts/demo-wrap-c.sh      # expect RED, exit 1
-DEMO_WRAP_PY_SABOTAGE=1 bash scripts/demo-wrap-py.sh    # expect RED, exit 1
+DEMO_WRAP_C_SABOTAGE=1 bash scripts/demo-wrap-c.sh          # expect RED, exit 1
+DEMO_WRAP_CPP_SABOTAGE=1 bash scripts/demo-wrap-cpp.sh      # expect RED, exit 1
+DEMO_WRAP_PY_SABOTAGE=1 bash scripts/demo-wrap-py.sh        # expect RED, exit 1
+DEMO_WRAP_JS_SABOTAGE=1 bash scripts/demo-wrap-js.sh        # expect RED, exit 1
 ```
 
 ## Part 1 - a C library (cJSON)
@@ -96,15 +100,75 @@ the leg renders it with the interpreter it resolved from PATH. The lever
 is that runner: a non-existent path must be refused when the kernel spawns
 the child, never treated as a soft failure.
 
-## What the two proofs buy you
+## Part 3 - the same library from C++ (`ModuKit::cpp` host)
 
-- The C half proves the `dl`/C-ABI path with a real library: your code
-  links nothing from ModuKit; it only exports the v1 handshake and calls
-  the borrowed host table once.
-- The Python half proves the process-band path for code that is already
-  Python: no library to vendor, no build system to fight.
-- Both are graded: every run rebuilds, repacks, reinstalls and re-runs, so
-  a drifted adapter or a rotted pin reddens immediately.
+`examples/wrap-cpp-library/` mirrors Part 1 with a C++ adapter
+(`src/bundle.cc`) and a C++ host (`host.cc`) that uses the generated
+`ModuKit::cpp` wrapper from the installed package. The adapter reuses the
+same cJSON 1.7.18 pin (`NOTICE` carries the hashes), so no new vendor
+dependency enters the tutorial.
+
+<!-- cite path="examples/wrap-cpp-library/src/bundle.cc" symbol="wrap_cpp_summarize_call" -->
+```cpp
+  cJSON *root = cJSON_Parse(text.c_str());
+...
+  const size_t len = std::strlen(encoded);
+```
+
+The host walks the same lifecycle through `modukit::Kernel` and asserts the
+library's real output:
+
+<!-- cite path="examples/wrap-cpp-library/host.cc" symbol="main" -->
+```cpp
+  auto st = kernel.install(manifest.c_str(), &id);
+...
+  st = kernel.service_call(
+```
+
+```text
+WRAP-CPP-HOST PASS (cJSON 1.7.18 summarize -> {"keys":3,"sum":6})
+```
+
+The red lever is the same packed-artifact byte tamper as Part 1, replayed
+inline by the leg:
+
+```text
+[3] SABOTAGE PASS (tampered byte -> verify red + install red)
+```
+
+## Part 4 - a JavaScript module (built-in JSON)
+
+`examples/wrap-js-app/` wraps a pure-JS module a team could already own
+(`app.mjs`, built-in `JSON` normalization). `bundle.mjs` adds only the wire
+skin over `bindings/js/bundle_runtime.mjs`, which it locates at run time
+instead of copying:
+
+<!-- cite path="examples/wrap-js-app/bundle.mjs" symbol="onCall" -->
+```js
+function onCall(method, input) {
+...
+  if (method === 'normalize') {
+```
+
+The manifest ships as `modukit.toml.in` with an absolute `@RUNNER@`
+rendered by the leg. The proof is the module's real output over the wire,
+plus the bogus-runner refusal replayed inline:
+
+```text
+[1] wrap-js green (normalize + key-count through the wire)
+[2] SABOTAGE PASS (bogus runner refused at the spawn door, raw=-1)
+```
+
+## What the four proofs buy you
+
+- The C and C++ halves prove the `dl`/C-ABI path with a real library: your
+  code links nothing from ModuKit; it only exports the v1 handshake and calls
+  the borrowed host table once. The C++ host uses the generated wrapper.
+- The Python and JS halves prove the process-band path for code that is
+  already Python or JavaScript: no library to vendor, no build system to
+  fight.
+- All four are graded: every run rebuilds, repacks, reinstalls and re-runs,
+  so a drifted adapter or a rotted pin reddens immediately.
 
 ## Next
 

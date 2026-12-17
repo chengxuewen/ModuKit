@@ -50,7 +50,8 @@ declares linux-64/win-64 only.
 6. [Script bundles](06-script-bundles.md) - the Python/JS bundle door and
    the four hidden contracts.
 7. [Wrap your library](07-wrap-your-library.md) - an existing C library
-   (cJSON) and a stdlib Python module as bundles, with pinned notices.
+   (cJSON) from C and C++, plus stdlib Python and built-in JSON JavaScript
+   modules as bundles, with pinned notices.
 8. [Compose and rehearse](08-compose-and-rehearse.md) - the two-bundle
    dependency order and the clean-clone rehearsal checklist.
 9. [Concepts and glossary](09-concepts-and-glossary.md) - shared terms and

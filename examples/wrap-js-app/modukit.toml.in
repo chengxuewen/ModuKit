@@ -1,0 +1,10 @@
+# modukit.toml.in - the exe manifest for examples/wrap-js-app (adoption-followups
+# B1). The runner is an absolute interpreter path (the current spawn door
+# checks is_file); the standing leg renders @RUNNER@ into a staged copy.
+id = "com.example.modukit.wrap-json-js"
+version = "0.1.0"
+
+[entry]
+kind = "exe"
+artifact = "bundle.mjs"
+runner = "@RUNNER@"

@@ -160,9 +160,9 @@ uninstall against a packed bundle.
 |---|---|---|---|---|---|
 | Rust | full (`modukit new rs`, cdylib handshake + C host) | `demo-rs-examples` | not a script runner | n/a (native bundle path) | library-wrap example / complete API reference |
 | C | full (`modukit new c`, CMake package) | `examples/c/host_demo.c` | n/a | `examples/external-consumer` | — |
-| C++ | full (`modukit new cpp`, package + generated wrapper) | `examples/cpp/host_demo.cc` | n/a | `examples/external-consumer` | existing-library wrap tutorial/example |
+| C++ | full (`modukit new cpp`, package + generated wrapper) | `examples/cpp/host_demo.cc` | n/a | `examples/external-consumer` | complete API reference |
 | Python | n/a | `examples/py/host_demo.py` | full (wire-native exe bundle) | `examples/external-py/host.py` on `<prefix>/bindings/py` | complete API reference |
-| JS | n/a | `examples/js/host_demo.js` | full (wire-native exe bundle) | `examples/external-js/host.mjs` on `<prefix>/bindings/js` | JS library wrap example / complete API reference |
+| JS | n/a | `examples/js/host_demo.js` | full (wire-native exe bundle) | `examples/external-js/host.mjs` on `<prefix>/bindings/js` | complete API reference |
 
 Installed bindings (B6): `cmake --install` places the generated Python floor
 at `<prefix>/bindings/py/modukit_embed.py`, the JS facade at
