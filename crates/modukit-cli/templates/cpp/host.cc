@@ -2,7 +2,11 @@
 //
 // Runs one bundle through the installed C++ wrapper (ModuKit::cpp):
 //   install -> resolve -> start -> state ACTIVE -> service_call("hello")
-//   -> stop -> uninstall.
+//   -> stop -> in-memory uninstall.
+//
+// The final uninstall is the kernel's in-memory uninstall ONLY: it does not
+// delete the on-disk install tree. Disk + data removal stays with
+// `modukit-bundle uninstall --root <host-root> <id>`.
 //
 // argv[1] is either the bundle directory (the packer's output, containing
 // modukit.toml) or the manifest file itself. The manifest's `artifact` is
@@ -122,11 +126,11 @@ int main(int argc, char **argv) {
     return fail("stop", st.raw());
   }
   if (!(st = kernel.uninstall(id)).ok()) {
-    return fail("uninstall", st.raw());
+    return fail("in-memory uninstall", st.raw());
   }
   std::printf(
       "CLI-HOST PASS (bundle %s: install/resolve/start/service_call/stop/"
-      "uninstall)\n",
+      "in-memory uninstall; disk tree stays)\n",
       kBundleId);
   return 0;
 }

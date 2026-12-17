@@ -130,6 +130,7 @@
 | D122 | D122: O sub-plan review - mcap dependency enters, D8 update path, replay pacing, restart window (2026-12-15) |
 | D123 | D123: O8 MED fixes and the restart-budget time window (2026-12-15) |
 | D124 | D124: B-lane Foxglove bridge + manifest export/import gate (2026-12-15) |
+| D125 | D125: Install-root markers - active/pending activation contract (2026-12-17) |
 <!-- END:memory-index -->
 
 ## D1: Project license = MIT OR Apache-2.0 dual (2026-10-09)
@@ -1709,3 +1710,29 @@
   D26, D61, D122/D123; `docs/modules/07-transport-architecture.md` §5;
   `crates/modukit-core/src/{manifest.rs,bus_wire.rs,executor_proc.rs}`;
   `test-bundles/rs/foxglove-bridge/`; `scripts/demo-ops-bridge.sh`.
+
+## D125: Install-root markers - active/pending activation contract (2026-12-17)
+
+- **Decision**: install-root deployment uses two host-owned markers beside the
+  version directories under `<host-root>/bundles/<id>/`:
+  1) `active` names the version the next boot starts; `modukit-bundle install`
+     writes it atomically (temp file + rename) and an initial single version
+     with no marker is selected and recorded by the host.
+  2) `update.pending` is the validated next-start candidate; `modukit-bundle
+     update` writes it atomically and leaves `active` untouched.
+  3) `modukit-host --root <host-root>` selects a valid `update.pending` over
+     `active`, else a valid `active`, else a single installed version; a
+     missing, empty, path-traversing or wrong-target marker, ambiguous
+     multi-version state, missing artifact, or failed start refuses boot and
+     never silently falls back. Promotion (write `active`, clear pending)
+     runs only after a successful start and is idempotent across the
+     promotion-crash window.
+  4) Host shutdown stops bundles and leaves the disk install tree intact;
+     disk and data removal stays with `modukit-bundle uninstall`, which
+     removes both markers with the id directory.
+- **Rationale**: the D8 update path needs a deterministic answer to "which
+  version starts next" and a safe promotion/crash story; the markers keep the
+  D28 directory layout and make rollback a pointer switch.
+- **Reference**: `docs/plans/adoption-last-mile/PLAN.md` section 9 (adjudication
+  3-A); `crates/modukit-core/src/bundle.rs`; `crates/modukit-runtime/src/root.rs`;
+  `scripts/demo-install-root.sh`, `scripts/demo-script-lifecycle.sh`.

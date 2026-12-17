@@ -15,7 +15,7 @@
 
 ## Phase
 
-Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2026-12-14: D1-D124 (D53 reserved; ledger `.agents/memorys/decisions.md`). Stages 1-3 COMPLETE/ACCEPTED (Stage-3 UI tier stays demoted, D89-K2); Stage-4 INFRA volume ACCEPTED/CLOSED (D95); wave-2 volumes ACCEPTED through D107; wave-3 parent-push ACCEPTED/CLOSED (D108 batches 0-2 + D110 acceptance); VE-parity plan D109 B0-B8 complete. Detailed D113-D124 notes and the old phase narrative: `history-archive.md` (2026-12-16 offload entry). Kernel v0 parked.
+Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2026-12-14: D1-D125 (D53 reserved; ledger `.agents/memorys/decisions.md`). Stages 1-3 COMPLETE/ACCEPTED (Stage-3 UI tier stays demoted, D89-K2); Stage-4 INFRA volume ACCEPTED/CLOSED (D95); wave-2 volumes ACCEPTED through D107; wave-3 parent-push ACCEPTED/CLOSED (D108 batches 0-2 + D110 acceptance); VE-parity plan D109 B0-B8 complete. Detailed D113-D124 notes and the old phase narrative: `history-archive.md` (2026-12-16 offload entry). Kernel v0 parked.
 
 ## Modules
 

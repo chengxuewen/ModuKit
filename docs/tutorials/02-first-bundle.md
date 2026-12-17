@@ -92,6 +92,10 @@ C host demo carries the same lever (`DEMO_C_SABOTAGE=1`, `manifest_for` in
 `examples/c/host_demo.c`). Falsifiability is part of the proof: the gallery
 legs document how to make them RED.
 
+The generated C/C++ host ends with the kernel's in-memory uninstall; it does
+not delete the on-disk install tree. Disk and data removal stay with
+`modukit-bundle uninstall --root <host-root> <id>`.
+
 ## The negative fixtures are canonical
 
 `test-bundles/cpp/cpp-bad` and the rust `bad` are the

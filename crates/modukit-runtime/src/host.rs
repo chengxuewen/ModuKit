@@ -42,6 +42,7 @@ use modukit_core::manifest::Manifest;
 
 mod recorder;
 mod replay;
+mod root;
 
 /// The checked-in runtime contract fdset the host boots with (O5a).
 const RUNTIME_FDSET: &[u8] = include_bytes!("../../../contracts/org.modukit.runtime.proto.fdset");
@@ -68,7 +69,7 @@ unsafe extern "C" {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: modukit-host <manifest.toml | deploy-dir> [--clock=step|real] [--ops=...] [--record=<file>] [--allow-topic=<topic>]..."
+        "usage: modukit-host <manifest.toml | deploy-dir | --root <host-root>> [--clock=step|real] [--ops=...] [--record=<file>] [--allow-topic=<topic>]..."
     );
     eprintln!(
         "       modukit-host --verify-record=<file> | --replay=<file> [--pacing=realtime|burst|step]"
@@ -78,6 +79,7 @@ fn usage() -> ! {
 
 struct HostArgs {
     manifest: Option<String>,
+    root: Option<String>,
     domain: ClockDomain,
     ops: Option<String>,
     record: Option<String>,
@@ -90,6 +92,7 @@ struct HostArgs {
 fn parse_args() -> HostArgs {
     let mut parsed = HostArgs {
         manifest: None,
+        root: None,
         domain: ClockDomain::Real,
         ops: None,
         record: None,
@@ -98,7 +101,8 @@ fn parse_args() -> HostArgs {
         replay: None,
         pacing: "burst".to_string(),
     };
-    for arg in std::env::args().skip(1) {
+    let mut raw_args = std::env::args().skip(1);
+    while let Some(arg) = raw_args.next() {
         if let Some(rest) = arg.strip_prefix("--clock=") {
             parsed.domain = match rest {
                 "step" => ClockDomain::Step,
@@ -132,13 +136,28 @@ fn parse_args() -> HostArgs {
             parsed.replay = Some(rest.to_string());
         } else if let Some(rest) = arg.strip_prefix("--pacing=") {
             parsed.pacing = rest.to_string();
+        } else if let Some(rest) = arg.strip_prefix("--root=") {
+            if rest.is_empty() {
+                usage();
+            }
+            parsed.root = Some(rest.to_string());
+        } else if arg == "--root" {
+            let Some(value) = raw_args.next() else {
+                usage()
+            };
+            if parsed.root.is_some() || value.starts_with("--") {
+                usage();
+            }
+            parsed.root = Some(value);
         } else if arg == "--help" {
             println!(
-                "modukit-host <manifest.toml | deploy-dir> [--clock=step|real] [--ops=lb|query:<filter>|dm|header]"
+                "modukit-host <manifest.toml | deploy-dir | --root <host-root>> [--clock=step|real] [--ops=lb|query:<filter>|dm|header]"
             );
             println!("                [--record=<file>] [--allow-topic=<topic>]...");
             println!("modukit-host --verify-record=<file>");
-            println!("  Supervise one exe bundle, or a directory of *.toml manifests:");
+            println!("  Supervise one exe bundle, a directory of *.toml manifests, or an");
+            println!("  install root (--root <dir>: bundles/<id>/<version> with active/");
+            println!("  update.pending markers).");
             println!("  install, resolve, start (boot DAG by start_level + deps), then");
             println!("  drive the supervisor loop (crash-watch, D3 restarts, due-job");
             println!("  posting) until SIGTERM/SIGINT: reverse stop order, exit 0.");
@@ -162,7 +181,14 @@ fn parse_args() -> HostArgs {
             usage()
         }
     }
-    if parsed.verify_record.is_none() && parsed.replay.is_none() && parsed.manifest.is_none() {
+    if parsed.manifest.is_some() && parsed.root.is_some() {
+        usage();
+    }
+    if parsed.verify_record.is_none()
+        && parsed.replay.is_none()
+        && parsed.manifest.is_none()
+        && parsed.root.is_none()
+    {
         usage();
     }
     parsed
@@ -423,13 +449,16 @@ fn run(
     if stop_rc == 0 && record_ok { 0 } else { 1 }
 }
 
-/// One manifest loaded from a deploy directory (O3 boot DAG).
+/// One manifest loaded from a deploy directory (O3 boot DAG) or install root.
 struct HostEntry {
     manifest: Manifest,
     id: BundleId,
     start_level: i32,
     source: String,
     raw: Vec<u8>,
+    /// Present in install-root mode: promote the selected version after a
+    /// successful start (write `active`, clear `update.pending`).
+    activation: Option<root::Activation>,
 }
 
 fn clock_domain_name(domain: ClockDomain) -> &'static str {
@@ -510,6 +539,7 @@ fn load_deploy_dir(path: &str) -> Result<Vec<HostEntry>, String> {
             start_level,
             source: file.to_string_lossy().into_owned(),
             raw: text.as_bytes().to_vec(),
+            activation: None,
         });
     }
     Ok(entries)
@@ -628,6 +658,45 @@ fn run_deploy_dir(
             return 3;
         }
     };
+    run_entries(entries, domain, ops, record, allow_topics, false)
+}
+
+fn run_root(
+    root_path: &str,
+    domain: ClockDomain,
+    ops: Option<String>,
+    record: Option<&str>,
+    allow_topics: &[String],
+) -> i32 {
+    let root_entries = match root::load_root(Path::new(root_path)) {
+        Ok(entries) => entries,
+        Err(err) => {
+            eprintln!("modukit-host: root: {err}");
+            return 3;
+        }
+    };
+    let entries: Vec<HostEntry> = root_entries
+        .into_iter()
+        .map(|entry| HostEntry {
+            manifest: entry.manifest,
+            id: entry.id,
+            start_level: entry.start_level,
+            source: entry.source,
+            raw: entry.raw,
+            activation: Some(entry.activation),
+        })
+        .collect();
+    run_entries(entries, domain, ops, record, allow_topics, true)
+}
+
+fn run_entries(
+    entries: Vec<HostEntry>,
+    domain: ClockDomain,
+    ops: Option<String>,
+    record: Option<&str>,
+    allow_topics: &[String],
+    strict_root: bool,
+) -> i32 {
     let order = boot_order(&entries);
     let sup = Supervisor::with_clock(Clock::new(domain));
     feed_host_header(
@@ -667,22 +736,55 @@ fn run_deploy_dir(
     }
     let mut started: Vec<BundleId> = Vec::new();
     let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut failure: Option<i32> = None;
     for &i in &order {
-        let id = &entries[i].id;
+        let entry = &entries[i];
+        let id = &entry.id;
+        let mut started_ok = false;
         match sup.kernel().resolve(id) {
-            Ok(()) => {
-                if let Err(err) = sup.kernel().start(id) {
+            Ok(()) => match sup.kernel().start(id) {
+                Ok(()) => started_ok = true,
+                Err(err) => {
                     eprintln!("modukit-host: start bundle={id}: {err}");
+                    if strict_root {
+                        failure = Some(6);
+                        break;
+                    }
                 }
-            }
+            },
             Err(KernelError::DependencyMissing { service }) => {
                 eprintln!("modukit-host: parked bundle={id} (missing dependency {service})");
+                if strict_root {
+                    failure = Some(5);
+                    break;
+                }
             }
             Err(err) => {
                 eprintln!("modukit-host: resolve bundle={id}: {err}");
+                if strict_root {
+                    failure = Some(5);
+                    break;
+                }
             }
         }
+        if strict_root && started_ok && !matches!(sup.kernel().state(id), Ok(BundleState::Active)) {
+            eprintln!("modukit-host: root: bundle={id} did not become ACTIVE");
+            failure = Some(6);
+            break;
+        }
         capture_active(sup.kernel(), &entries, &order, &mut started, &mut seen);
+        if started_ok && let Some(activation) = &entry.activation {
+            if let Err(err) = activation.promote() {
+                eprintln!("modukit-host: root promote {}: {err}", entry.id);
+                failure = Some(1);
+                break;
+            }
+        }
+    }
+    if let Some(code) = failure {
+        let _ = shutdown_deploy(&sup, &started, &installed);
+        let _ = finish_recorder(recorder.take(), sup.kernel());
+        return code;
     }
     if let Some(rec) = recorder.as_mut() {
         let now = sup.kernel().clock().now().raw();
@@ -818,20 +920,28 @@ fn main() {
     if let Some(path) = args.replay.as_deref() {
         std::process::exit(run_replay(path, &args.pacing));
     }
-    let path = args.manifest.unwrap_or_else(|| usage());
+    let HostArgs {
+        manifest,
+        root,
+        domain,
+        ops,
+        record,
+        allow_topics,
+        ..
+    } = args;
     // SAFETY: see the extern declaration above — two fixed signums, one
     // async-signal-safe handler.
     unsafe {
         signal(15, on_signal); // SIGTERM
         signal(2, on_signal); // SIGINT
     }
-    std::process::exit(run(
-        &path,
-        args.domain,
-        args.ops,
-        args.record.as_deref(),
-        &args.allow_topics,
-    ));
+    let code = if let Some(root_path) = root.as_deref() {
+        run_root(root_path, domain, ops, record.as_deref(), &allow_topics)
+    } else {
+        let path = manifest.unwrap_or_else(|| usage());
+        run(&path, domain, ops, record.as_deref(), &allow_topics)
+    };
+    std::process::exit(code);
 }
 
 #[cfg(test)]

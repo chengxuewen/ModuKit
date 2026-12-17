@@ -2,7 +2,11 @@
  *
  * Runs one bundle through the installed HostEmbedV1 face:
  *   install -> resolve -> start -> state ACTIVE -> service_call("hello")
- *   -> stop -> uninstall.
+ *   -> stop -> in-memory uninstall.
+ *
+ * The final uninstall is the kernel's in-memory uninstall ONLY: it does not
+ * delete the on-disk install tree. Disk + data removal stays with
+ * `modukit-bundle uninstall --root <host-root> <id>`.
  *
  * argv[1] is either the bundle directory (the packer's output, containing
  * modukit.toml) or the manifest file itself. The manifest's `artifact` is
@@ -133,12 +137,14 @@ int main(int argc, char **argv) {
         "service_call hello echoes the payload verbatim");
 
   check(modukit_stop(id) == 0, "stop -> RESOLVED");
-  check(modukit_uninstall(id) == 0, "uninstall -> UNINSTALLED");
+  check(modukit_uninstall(id) == 0,
+        "in-memory uninstall -> UNINSTALLED (disk install tree stays)");
   if (failures != 0) {
     printf("CLI-HOST FAIL (%d)\n", failures);
     return 1;
   }
-  printf("CLI-HOST PASS (bundle %s: install/resolve/start/service_call/stop/uninstall)\n",
+  printf("CLI-HOST PASS (bundle %s: install/resolve/start/service_call/stop/"
+         "in-memory uninstall; disk tree stays)\n",
          BUNDLE_ID);
   return 0;
 }

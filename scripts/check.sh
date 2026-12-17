@@ -54,6 +54,7 @@ demo-wave2-bundle-js
 demo-wave2-config
 demo-cli
 demo-script-lifecycle
+demo-install-root
 demo-wrap-c
 demo-wrap-py
 demo-two-bundle
@@ -359,6 +360,15 @@ if [ -f scripts/demo-script-lifecycle.sh ]; then
   elif echo "$dsl" | grep -q "demo-script-lifecycle: SKIP"; then note "skip demo-script-lifecycle (instrument absent)";
   else note "FAIL demo-script-lifecycle (gate did not print PASS)"; status=1; fi
 else note "skip demo-script-lifecycle (no script)"; fi
+# leg: demo-install-root (B4, adoption-last-mile): modukit-host --root
+# activation model (active/pending markers, update promotion, rollback and
+# corrupt/failed-start refusals, uninstall cleanup).
+if [ -f scripts/demo-install-root.sh ]; then
+  dir_=$(bash scripts/demo-install-root.sh 2>/dev/null)
+  if echo "$dir_" | grep -q "demo-install-root: PASS"; then note "ok demo-install-root";
+  elif echo "$dir_" | grep -q "demo-install-root: SKIP"; then note "skip demo-install-root (instrument absent)";
+  else note "FAIL demo-install-root (gate did not print PASS)"; status=1; fi
+else note "skip demo-install-root (no script)"; fi
 # leg: demo-wrap-c (WP6 Slice A, §14.1): an existing C library (cJSON, MIT,
 # pinned) wrapped as a bundle - out-of-tree build, pack, verify, install, and
 # the library's real output through service_call; the byte-tamper lever is

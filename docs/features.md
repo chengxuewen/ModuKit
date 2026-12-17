@@ -16,7 +16,7 @@ face). Numbers and verb lists live in the
 | Eight-state lifecycle + FAILED edge (D3) | `bash scripts/demo-stage1.sh` | [module 03](modules/03-lifecycle-state-machine.md) | embed verbs `install/resolve/start/state/stop/uninstall` (all bands) |
 | exe placement + supervisor + crash/revive budget | `bash scripts/demo-stage2.sh` | [module 01](modules/01-bundle-placement-model.md) §4 | `exe` manifests + the `sup_*` verbs |
 | ORPHAN-PROOF (SIGKILL census, zero strays) | `pixi run cargo test -p modukit-core --test pdeathsig` | [module 01](modules/01-bundle-placement-model.md) | automatic; the census is the proof |
-| Bundle update staging (D8 version dir + `update.pending`) | `pixi run cargo test -p modukit-bundle` | [module 05](modules/05-manifest-and-deployment.md) §4 | `modukit-bundle update`; tutorial 08 |
+| Install-root deployment + update activation (D8/D125 active + pending markers) | `bash scripts/demo-install-root.sh` | [module 05](modules/05-manifest-and-deployment.md) §4; [module 03](modules/03-lifecycle-state-machine.md) §9 | `modukit-host --root <host-root>`; `modukit-bundle update`; tutorial 08 |
 | Script-bundle lifecycle (pack -> verify -> install -> run -> update -> uninstall) | `bash scripts/demo-script-lifecycle.sh` | [module 05](modules/05-manifest-and-deployment.md) | `modukit new py` / `modukit new js`; tutorial 06 |
 
 ## Service model (bundle-management-plan S1-S3)

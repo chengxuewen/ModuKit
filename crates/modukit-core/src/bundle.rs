@@ -35,6 +35,46 @@ use crate::manifest::{Manifest, PlacementKind};
 /// the version the next host boot activates.
 pub const PENDING_UPDATE_MARKER: &str = "update.pending";
 
+/// B4 / D125 active-version marker written under `<bundles>/<id>/`; its
+/// content is the version subsequent host boots start.
+pub const ACTIVE_VERSION_MARKER: &str = "active";
+
+/// Write a version marker atomically (temporary file + rename), one trailing
+/// newline. The version must be a plain path segment (validated).
+///
+/// # Errors
+///
+/// `ManifestField` for an invalid version, `Io` on filesystem refusal.
+pub fn write_version_marker(path: &Path, version: &str) -> Result<(), BundleError> {
+    validate_version(version)?;
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, format!("{version}\n")).map_err(|e| bundle_files::io_err(&tmp, e))?;
+    std::fs::rename(&tmp, path).map_err(|e| bundle_files::io_err(path, e))?;
+    Ok(())
+}
+
+/// Read a version marker: absent -> `None`; empty or path-traversal content is
+/// a corrupt marker refusal (never a silent fallback).
+///
+/// # Errors
+///
+/// `ManifestField` for empty/invalid content, `Io` on read refusal.
+pub fn read_version_marker(path: &Path) -> Result<Option<String>, BundleError> {
+    if !path.exists() {
+        return Ok(None);
+    }
+    let text = std::fs::read_to_string(path).map_err(|e| bundle_files::io_err(path, e))?;
+    let value = text.trim();
+    if value.is_empty() {
+        return Err(BundleError::ManifestField(format!(
+            "version marker {} is empty",
+            path.display()
+        )));
+    }
+    validate_version(value)?;
+    Ok(Some(value.to_string()))
+}
+
 // The standalone failure type lives in `bundle_error` (file-size discipline).
 pub use crate::bundle_error::BundleError;
 
@@ -307,7 +347,10 @@ impl BundleInstaller {
         // with the deploy tier BEFORE the rename and before any call.
         cross_check(&manifest, &staged)?;
         let target = id_dir.join(&manifest.version);
-        self.commit_and_finish(&staged, manifest, entries, big, &id_dir, target)
+        let installed = self.commit_and_finish(&staged, manifest, entries, big, &id_dir, target)?;
+        let active = id_dir.join(ACTIVE_VERSION_MARKER);
+        write_version_marker(&active, &installed.version)?;
+        Ok(installed)
     }
 
     /// D8 update stage: verify a new version of an already-installed bundle
@@ -338,8 +381,7 @@ impl BundleInstaller {
         let version = manifest.version.clone();
         let installed = self.commit_and_finish(&staged, manifest, entries, big, &id_dir, target)?;
         let marker = id_dir.join(PENDING_UPDATE_MARKER);
-        std::fs::write(&marker, format!("{version}\n"))
-            .map_err(|e| bundle_files::io_err(&marker, e))?;
+        write_version_marker(&marker, &version)?;
         Ok(installed)
     }
 

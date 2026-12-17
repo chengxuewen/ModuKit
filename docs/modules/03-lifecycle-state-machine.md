@@ -187,12 +187,33 @@ show aggregates, not illusions); the monitor binary itself obeys this section's 
 
 
 
-## 9. Update path (D8)
+## 9. Update path (D8, D125)
 
-**Status: stop-based path landed (O7, 2026-12-15) - `modukit-bundle update` stages the
-new version with a pending marker for the next host boot; the in-process fixture
-`crates/modukit-core/tests/update_path.rs` exercises the kernel sequence for `dl` and
-`exe`. Online control of a running host stays deferred to a future hearing (D44).**
+**Status: stop-based path landed (O7, 2026-12-15; install-root activation B4,
+2026-12-17) - `modukit-bundle update` stages the new version and writes
+`update.pending`; `modukit-host --root <host-root>` validates the pending target,
+starts it, and only then promotes it to `active` and clears `update.pending`.
+The in-process fixture `crates/modukit-core/tests/update_path.rs` exercises the
+kernel sequence for `dl` and `exe`, and `scripts/demo-install-root.sh` proves the
+install-root activation, rollback and refusal paths. Online control of a running
+host stays deferred to a future hearing (D44).**
+
+Install-root marker contract (D125):
+- `<host-root>/bundles/<id>/active` names the version the next boot starts;
+  `modukit-bundle install` establishes it atomically at install time.
+- `<host-root>/bundles/<id>/update.pending` is the staged next-start candidate
+  written atomically by `modukit-bundle update`; it does not change `active`.
+- Host boot selection: valid `update.pending` wins; else valid `active`; else
+  exactly one installed version is selected and recorded. A missing, empty,
+  path-traversing or wrong-target marker, or multiple versions with no marker,
+  refuses boot and never falls back to an older version.
+- Promotion (write `active`, then remove `update.pending`) happens only after the
+  bundle starts successfully; a crash between the two writes re-runs the same
+  idempotent promotion. A failed start keeps the old `active` and the pending
+  marker for diagnosis/rollback.
+- Host shutdown stops bundles but leaves the disk install tree intact; disk and
+  data removal stays with `modukit-bundle uninstall` (which removes both marker
+  files with the id directory).
 
 The whitepaper lifecycle includes update (§4.1, `whitepaper.md:111`); year-1 semantics are
 **stop-based with a declared parallel escape hatch**:

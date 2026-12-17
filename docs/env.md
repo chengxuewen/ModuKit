@@ -52,7 +52,16 @@ the checklist and compares the artifact's descriptor with the manifest
 (printing a skip note where the artifact cannot be loaded here, e.g. a
 cross-built one — install on the target is the real gate).
 `modukit-bundle uninstall --root <host-tree> <id>` removes the install tree
-and the bundle's data slot.
+and the bundle's data slot. `modukit-host --root <host-tree>` deploys every
+installed bundle under `bundles/<id>/<version>/` using the `active` and
+`update.pending` markers: `modukit-bundle install` writes `active`,
+`modukit-bundle update` writes `update.pending`, and the next host start
+promotes the validated pending target to `active` only after a successful
+start. A corrupt or missing marker/target refuses boot; host shutdown leaves
+the disk tree intact (removal stays with `modukit-bundle uninstall`). An
+embedded C/C++ host that calls `modukit_uninstall` performs the kernel's
+in-memory uninstall only; unless it invokes the disk installer, the on-disk
+install tree also stays.
 
 ## Install the framework as a package
 

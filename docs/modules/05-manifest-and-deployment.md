@@ -126,7 +126,7 @@ export = []                          # bridged planes see NOTHING unless listed 
   every other descriptor field, inert until Stage-2 multi-instance routing exists. Nobody may
   set it to `true` speculatively and be surprised when two versions run — or when they don't.
 
-## 4. Bundles: logical unit, open physical form, verification ladder (D28)
+## 4. Bundles: logical unit, open physical form, verification ladder (D28, D125)
 
 The kernel defines **what a bundle is, not what it looks like**:
 
@@ -137,6 +137,23 @@ install:       staging dir -> cross-check (D7 three tiers + hash integrity)
 physical forms accepted: directory (dev rigs) | archive (shipping)
                -- both expand into the SAME pipeline; zero resolve-logic fork
 ```
+
+**Install-root marker contract (D125):** after the D28 rename the tree is
+`<host-root>/bundles/<id>/<version>/`. Two host-owned markers live beside the
+version directories at `<host-root>/bundles/<id>/`:
+- `active` - the version selected by the next host boot; written atomically
+  (temp file + rename) by `modukit-bundle install`;
+- `update.pending` - the validated next-start candidate staged by
+  `modukit-bundle update`, written atomically; it never changes `active`.
+
+`modukit-host --root <host-root>` selects `update.pending` (validated) over
+`active`, or the single installed version when no marker exists; every marker
+and target is validated (version directory, manifest id/version, artifact
+presence), and errors refuse boot instead of falling back. Promotion to
+`active` and clearing `update.pending` happen only after a successful start.
+Host shutdown leaves the disk tree intact; `modukit-bundle uninstall` removes
+the id directory (both markers) and the data slot. `scripts/demo-install-root.sh`
+is the standing black-box proof.
 
 Verification ladder, each rung owned by a trigger, not by taste:
 
