@@ -74,6 +74,8 @@ face). Numbers and verb lists live in the
 | One-key demo gallery | `pixi run demo` | README Quickstart | `scripts/demo.sh` |
 | Contract and codegen (proto single door, emitted faces + goldens) | `bash scripts/gate-abi.sh` | [module 04](modules/04-contract-and-codegen.md) | `modukit-codegen` |
 | Installed package + scaffold + doctor (`modukit new`, `doctor`, `version`) | `bash scripts/demo-cli.sh` | [env.md](env.md) package section | `modukit` CLI; tutorial 01 |
+| Rust author path (`modukit new rs`: cdylib handshake, C host, pack/install/boot) | `bash scripts/demo-rs-scaffold.sh` | [tutorial 16](tutorials/16-rust-author-path.md) | `modukit new rs <dir>`; legacy `modukit-bundle pack` flags |
+| Out-of-tree Python/JS host embedding (installed `bindings/` faces + external hosts) | `bash scripts/demo-external-hosts.sh` | [env.md](env.md) package bindings section; tutorial 05 | `<prefix>/bindings/{py,js}` + `modukit_embed`; `examples/external-{py,js}` |
 
 ## Deliberately NOT here (trigger-gated)
 

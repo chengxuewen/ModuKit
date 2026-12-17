@@ -151,8 +151,37 @@ uninstall against a packed bundle.
 |---|---|---|
 | C | hand-written calls on `modukit_embed.h` | `examples/c/host_demo.c` (E2) |
 | C++ | generated `modukit_cpp` wrapper | `examples/cpp/host_demo.cc` (m1 leg) |
-| Python | generated ctypes floor | `examples/py/host_demo.py` (wave2-py leg) |
-| JS | generated napi bridge + facade | `examples/js/host_demo.js` (wave2-js leg) |
+| Python | generated ctypes floor | `examples/py/host_demo.py` (wave2-py leg); out-of-tree `examples/external-py/host.py` |
+| JS | generated napi bridge + facade | `examples/js/host_demo.js` (wave2-js leg); out-of-tree `examples/external-js/host.mjs` |
+
+## Language support matrix (B6)
+
+| Band | Native author path | In-repo host demo | Script bundle door | Out-of-tree installed-prefix path | Remaining follow-ups |
+|---|---|---|---|---|---|
+| Rust | full (`modukit new rs`, cdylib handshake + C host) | `demo-rs-examples` | not a script runner | n/a (native bundle path) | library-wrap example / complete API reference |
+| C | full (`modukit new c`, CMake package) | `examples/c/host_demo.c` | n/a | `examples/external-consumer` | — |
+| C++ | full (`modukit new cpp`, package + generated wrapper) | `examples/cpp/host_demo.cc` | n/a | `examples/external-consumer` | existing-library wrap tutorial/example |
+| Python | n/a | `examples/py/host_demo.py` | full (wire-native exe bundle) | `examples/external-py/host.py` on `<prefix>/bindings/py` | complete API reference |
+| JS | n/a | `examples/js/host_demo.js` | full (wire-native exe bundle) | `examples/external-js/host.mjs` on `<prefix>/bindings/js` | JS library wrap example / complete API reference |
+
+Installed bindings (B6): `cmake --install` places the generated Python floor
+at `<prefix>/bindings/py/modukit_embed.py`, the JS facade at
+`<prefix>/bindings/js/modukit_embed.js` and the native napi bridge at
+`<prefix>/bindings/js/modukit_js.node` (Linux/WSL validated; Windows/macOS
+unverified, Node ABI/platform-specific). The Python floor is ingested by
+`PYTHONPATH=<prefix>/bindings/py`; the JS facade needs
+`MODUKIT_JS_BRIDGE=<prefix>/bindings/js/modukit_js.node` and
+`MODUKIT_CORE_SO=<prefix>/lib/libmodukit_core.so` (the example sets both).
+The installed faces are byte-identical copies of the codegen goldens; to
+regenerate from the C header use the documented `protoc-gen-modukit
+--embed_header` / `regen-golden` step. No PyPI/npm distribution packages are
+created in this round.
+
+Standing out-of-tree proof:
+
+```bash
+bash scripts/demo-external-hosts.sh    # EXTERNAL-PY PASS + EXTERNAL-JS PASS
+```
 
 ## Next
 

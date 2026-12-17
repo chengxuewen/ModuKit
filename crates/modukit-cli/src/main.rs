@@ -29,7 +29,7 @@ mod scaffold;
 
 use std::process::ExitCode;
 
-const USAGE: &str = "usage:\n  modukit new <c|cpp|py|js> <dir>\n  modukit doctor [--prefix <dir>]\n  modukit version\n  modukit status [--json] <manifest.toml>... | --root <host-root>\n  modukit graph [--view declared|observed|diff] [--format text|json|dot|mermaid] <manifest.toml>... | --root <host-root>\n  modukit config set|get|list --root <host-root> ...";
+const USAGE: &str = "usage:\n  modukit new <c|cpp|py|js|rs> <dir>\n  modukit doctor [--prefix <dir>]\n  modukit version\n  modukit status [--json] <manifest.toml>... | --root <host-root>\n  modukit graph [--view declared|observed|diff] [--format text|json|dot|mermaid] <manifest.toml>... | --root <host-root>\n  modukit config set|get|list --root <host-root> ...";
 
 fn usage() -> i32 {
     eprintln!("{USAGE}");

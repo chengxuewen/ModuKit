@@ -34,7 +34,7 @@ if [ -z "$prefix" ]; then
   fi
   if ! cmake --build "$root/pkg" --target modukit-core-static-build modukit-cpp-gen \
       modukit-cli-bin-build modukit-bundle-bin-build modukit-host-bin-build \
-      modukit-run-bin-build modukit-debug-reader-bin-build >>"$log" 2>&1; then
+      modukit-run-bin-build modukit-debug-reader-bin-build modukit-js-build >>"$log" 2>&1; then
     echo "COMPOSED-APP FAIL: package build failed"
     tail -10 "$log"
     exit 1

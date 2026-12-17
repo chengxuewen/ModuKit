@@ -139,6 +139,12 @@ type = "how-to"
 group = "Tutorials"
 
 [[chapter]]
+title = "16 - Rust author path"
+source = "docs/tutorials/16-rust-author-path.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
 title = "Call & Dependency Graph"
 source = "web/graph.md"
 type = "reference"

@@ -23,6 +23,7 @@ set(MODUKIT_RUST_LANES
     "modukit-core@crates/modukit-core@lib@modukit_core"
     "modukit-transport@crates/modukit-transport@lib@modukit_transport"
     "modukit-codegen@crates/modukit-codegen@lib@modukit_codegen"
+    "modukit-js@crates/modukit-js@shared@modukit_js"
     "example@test-bundles/rs/example@shared@example"
     "provider@test-bundles/rs/provider@shared@provider"
     "bad@test-bundles/rs/bad@shared@bad")

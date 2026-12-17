@@ -55,6 +55,8 @@ demo-wave2-config
 demo-cli
 demo-script-lifecycle
 demo-install-root
+demo-rs-scaffold
+demo-external-hosts
 demo-wrap-c
 demo-wrap-py
 demo-two-bundle
@@ -371,6 +373,21 @@ if [ -f scripts/demo-install-root.sh ]; then
   elif echo "$dir_" | grep -q "demo-install-root: SKIP"; then note "skip demo-install-root (instrument absent)";
   else note "FAIL demo-install-root (gate did not print PASS)"; status=1; fi
 else note "skip demo-install-root (no script)"; fi
+# leg: demo-rs-scaffold (B6, adoption-last-mile): `modukit new rs` Rust
+# author path + sabotage lever.
+if [ -f scripts/demo-rs-scaffold.sh ]; then
+  drs=$(bash scripts/demo-rs-scaffold.sh 2>/dev/null)
+  if echo "$drs" | grep -q "demo-rs-scaffold: PASS"; then note "ok demo-rs-scaffold";
+  elif echo "$drs" | grep -q "demo-rs-scaffold: SKIP"; then note "skip demo-rs-scaffold (instrument absent)";
+  else note "FAIL demo-rs-scaffold (gate did not print PASS)"; status=1; fi
+else note "skip demo-rs-scaffold (no script)"; fi
+# leg: demo-external-hosts (B6): out-of-tree Python/JS hosts on installed prefix.
+if [ -f scripts/demo-external-hosts.sh ]; then
+  deh=$(bash scripts/demo-external-hosts.sh 2>/dev/null)
+  if echo "$deh" | grep -q "demo-external-hosts: PASS"; then note "ok demo-external-hosts";
+  elif echo "$deh" | grep -q "demo-external-hosts: SKIP"; then note "skip demo-external-hosts (instrument absent)";
+  else note "FAIL demo-external-hosts (gate did not print PASS)"; status=1; fi
+else note "skip demo-external-hosts (no script)"; fi
 # leg: demo-wrap-c (WP6 Slice A, §14.1): an existing C library (cJSON, MIT,
 # pinned) wrapped as a bundle - out-of-tree build, pack, verify, install, and
 # the library's real output through service_call; the byte-tamper lever is

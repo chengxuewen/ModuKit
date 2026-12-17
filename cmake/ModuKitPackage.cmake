@@ -67,6 +67,32 @@ function(modukit_install_package)
       "${CMAKE_SOURCE_DIR}/contracts/modukit_bundle.h"
       DESTINATION include/modukit COMPONENT core)
 
+  # B6 generated host bindings (component `bindings`): the Python ctypes floor
+  # and JS facade are the checked-in codegen goldens (regen: scripts/
+  # regen-golden.sh / protoc-gen-modukit --embed_header); the JS napi bridge
+  # is the built modukit-js lane artifact. Out-of-tree Python/JS hosts use
+  # only these prefix files plus the core library.
+  set(_modukit_golden_dir "${CMAKE_SOURCE_DIR}/crates/modukit-codegen/testdata/golden")
+  install(FILES "${_modukit_golden_dir}/modukit_embed.py"
+      DESTINATION bindings/py COMPONENT bindings)
+  install(FILES "${_modukit_golden_dir}/modukit_embed.js"
+      DESTINATION bindings/js COMPONENT bindings)
+  install(FILES
+      "${CMAKE_SOURCE_DIR}/bindings/py/bundle_runtime.py"
+      DESTINATION bindings/py COMPONENT bindings)
+  install(FILES
+      "${CMAKE_SOURCE_DIR}/bindings/js/bundle_runtime.mjs"
+      DESTINATION bindings/js COMPONENT bindings)
+  if(TARGET modukit-js)
+    _modukit_package_artifact(modukit-js _modukit_js_bridge)
+    if(_modukit_js_bridge)
+      install(FILES "${_modukit_js_bridge}" DESTINATION bindings/js
+          RENAME "modukit_js.node" COMPONENT bindings OPTIONAL)
+    endif()
+  else()
+    message(STATUS "modukit package: modukit-js lane absent -- JS native bridge not installed")
+  endif()
+
   # Operator/developer tools (B2, adoption-last-mile): copy the already-built
   # lane artifacts into <prefix>/bin. No cargo invocation runs at install time.
   # The binaries link only the platform libc/runtime (modukit-core is statically

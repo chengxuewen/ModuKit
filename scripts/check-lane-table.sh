@@ -26,7 +26,6 @@ IN="${MODUKIT_GATE_INPUT_DIR:-}"; [ -n "$IN" ] && IN="${IN%/}/"
 # "<pkg> " token; the tail is the one-line reason).
 LANE_EXCEPTIONS=(
   "modukit-runtime # bin-only crate; modukit-host/run/debug-reader tools ride the B2 binary lanes"
-  "modukit-js # bin-like node-side face, D103 coverage-boundary exemption"
   "modukit-bundle # bin-only crate; the modukit-bundle tool rides the B2 binary lane"
   "modukit-cli # bin-only crate; the modukit tool rides the B2 binary lane"
 )

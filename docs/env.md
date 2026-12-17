@@ -71,7 +71,15 @@ install tree also stays.
 `include/modukit/…`, `lib/cmake/ModuKit/…`, `lib/pkgconfig/modukit.pc`, and
 the operator/developer tools under `<prefix>/bin` (`modukit`,
 `modukit-bundle`, `modukit-host`, `modukit-run`, `modukit-debug-reader`; the
-platform executable suffix is applied at install time). The tools are copied
+platform executable suffix is applied at install time) and generated host
+bindings under `bindings/py/` (`modukit_embed.py` ctypes floor,
+`bundle_runtime.py`) and `bindings/js/` (`modukit_embed.js` facade,
+`modukit_js.node` native napi bridge, `bundle_runtime.mjs`). The Python floor
+and JS facade are byte-identical to the codegen goldens; regenerate from
+`contracts/modukit_embed.h` with the documented `protoc-gen-modukit
+--embed_header` / `regen-golden` step. The JS bridge is a host-platform/Node
+ABI-specific `.node`; Linux/WSL is validated this round, Windows/macOS are
+unverified. No PyPI/npm packages are produced. The tools are copied
 from the already-built cargo lanes (`modukit-*-bin` targets) - `cmake --install`
 never invokes cargo and never builds anything. They link only the platform
 runtime (the ModuKit kernel is statically compiled into them), so no ModuKit

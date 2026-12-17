@@ -15,6 +15,8 @@ here restates what a chapter or a leg already says.
 | C | embed-face host (`c/host_demo.c`) + fixture at `../test-bundles/c/` | rides `bash scripts/demo-stage4-m1.sh` | tutorials 02/05 |
 | C/C++ wrapping | `wrap-c-library/` (cJSON), `wrap-py-app/` (stdlib json), `two-bundle-app/` (provider+consumer), `external-consumer/` | `bash scripts/demo-wrap-c.sh`, `demo-wrap-py.sh`, `demo-two-bundle.sh` | tutorials 07/08 |
 | Script bundles | generated/scaffolded projects and fixtures under `../test-bundles/{py,js}` | `bash scripts/demo-script-lifecycle.sh`, `demo-wave2-bundle-py.sh`, `demo-wave2-bundle-js.sh` | tutorial 06 |
+| Rust author path | `modukit new rs` scaffold (cdylib handshake + C host example) | `bash scripts/demo-rs-scaffold.sh` | tutorial 16 |
+| External host embedding | `external-py/host.py`, `external-js/host.mjs` using only an installed prefix (`<prefix>/bindings/{py,js}`) | `bash scripts/demo-external-hosts.sh` | tutorial 05 |
 | Operator | install-root, logs/config, status/graph, record/replay | `bash scripts/demo-install-root.sh`, `demo-ops-status.sh`, `demo-ops-graph.sh`, `demo-ops-record.sh`, `demo-ops-replay.sh`, `demo-ops-logs-config.sh` | tutorials 10-14 |
 
 Navigation: [tutorials](../docs/tutorials/README.md) ·

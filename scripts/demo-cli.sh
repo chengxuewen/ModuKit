@@ -71,8 +71,8 @@ cmake -S . -B "$root/pkg" -G Ninja -DCMAKE_BUILD_TYPE=Debug >"$log" 2>&1 ||
   red "package configure (cmake -S . -B out/cli-scratch/pkg)"
 cmake --build "$root/pkg" --target modukit-core-static-build modukit-cpp-gen \
   modukit-cli-bin-build modukit-bundle-bin-build modukit-host-bin-build \
-  modukit-run-bin-build modukit-debug-reader-bin-build >>"$log" 2>&1 ||
-  red "package build (libraries + tool lanes)"
+  modukit-run-bin-build modukit-debug-reader-bin-build modukit-js-build >>"$log" 2>&1 ||
+  red "package build (libraries + tool lanes + JS bridge)"
 cmake --install "$root/pkg" --prefix "$prefix" >>"$log" 2>&1 ||
   red "package install (cmake --install)"
 for f in lib/libmodukit_core.a lib/cmake/ModuKit/ModuKitConfig.cmake \

@@ -67,6 +67,8 @@ declares linux-64/win-64 only.
     typed failures and first probes.
 15. [The composed example](15-composed-example.md) - the C++ native
     end-to-end scenario and the smaller script-band examples.
+16. [Rust author path](16-rust-author-path.md) - `modukit new rs`, its C host
+    example, pack/install/boot and the sabotage proof.
 
 ## Where to go next
 

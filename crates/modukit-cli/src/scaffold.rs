@@ -31,6 +31,11 @@ const PY_ECHO: &str = include_str!("../templates/py/echo.py");
 const JS_MANIFEST: &str = include_str!("../templates/js/modukit.toml.in");
 const JS_ECHO: &str = include_str!("../templates/js/echo.mjs");
 
+const RS_CARGO: &str = include_str!("../templates/rs/Cargo.toml.in");
+const RS_LIB: &str = include_str!("../templates/rs/src/lib.rs.in");
+const RS_CMAKE: &str = include_str!("../templates/rs/CMakeLists.txt.in");
+const RS_README: &str = include_str!("../templates/rs/README.md.in");
+
 // The two bundle-side runtime skins are the tracked sources, embedded at
 // build time (the installed CLI never reads bindings/).
 const PY_SKIN: &str = include_str!("../../../bindings/py/bundle_runtime.py");
@@ -42,6 +47,7 @@ enum Band {
     Cpp,
     Py,
     Js,
+    Rs,
 }
 
 impl Band {
@@ -51,7 +57,10 @@ impl Band {
             "cpp" => Ok(Band::Cpp),
             "py" => Ok(Band::Py),
             "js" => Ok(Band::Js),
-            other => Err(format!("unknown band {other:?} (known: c, cpp, py, js)")),
+            "rs" => Ok(Band::Rs),
+            other => Err(format!(
+                "unknown band {other:?} (known: c, cpp, py, js, rs)"
+            )),
         }
     }
 
@@ -61,6 +70,7 @@ impl Band {
             Band::Cpp => "cpp",
             Band::Py => "py",
             Band::Js => "js",
+            Band::Rs => "rs",
         }
     }
 }
@@ -112,6 +122,7 @@ pub fn run(band: &str, dir: &Path) -> Result<(), String> {
             let runner = require_runner("node")?;
             js_files(&name, &id, &runner)
         }
+        Band::Rs => rs_files(&name, &id),
     };
     for (rel, text) in &files {
         write_file(dir, rel, text)?;
@@ -155,6 +166,16 @@ fn js_files(name: &str, id: &str, runner: &str) -> Vec<(&'static str, String)> {
         ),
         ("echo.mjs", render(JS_ECHO, name, id)),
         ("bundle_runtime.mjs", JS_SKIN.to_string()),
+    ]
+}
+
+fn rs_files(name: &str, id: &str) -> Vec<(&'static str, String)> {
+    vec![
+        ("Cargo.toml", render(RS_CARGO, name, id)),
+        ("src/lib.rs", render(RS_LIB, name, id)),
+        ("host.c", render(C_HOST, name, id)),
+        ("CMakeLists.txt", render(RS_CMAKE, name, id)),
+        ("README.md", render(RS_README, name, id)),
     ]
 }
 
@@ -374,6 +395,36 @@ fn print_next(band: Band, dir: &Path, name: &str, id: &str) {
             );
             println!("  {host} \"{d}/modukit.toml\"              # long-running host loop");
         }
+        Band::Rs => {
+            let prefix = detect_prefix()
+                .map(|p| show(&p))
+                .unwrap_or_else(|| "<installed-ModuKit-prefix>".to_string());
+            let packer = detect_tool("modukit-bundle")
+                .map(|p| format!("\"{}\"", show(&p)))
+                .unwrap_or_else(|| "modukit-bundle".to_string());
+            let cargo_lib = name.replace('-', "_");
+            let lib = if cfg!(windows) {
+                format!("{cargo_lib}.dll")
+            } else if cfg!(target_os = "macos") {
+                format!("lib{cargo_lib}.dylib")
+            } else {
+                format!("lib{cargo_lib}.so")
+            };
+            println!("  cd \"{d}\" && cargo build --release");
+            println!(
+                "  mkdir -p \"{d}/bundle\" && cp \"{d}/target/release/{lib}\" \"{d}/bundle/{lib}\""
+            );
+            println!(
+                "  {packer} pack \"{d}/bundle\" --id {id} --version {VERSION} --artifact {lib}"
+            );
+            println!("  {packer} verify \"{d}/bundle\"");
+            println!("  {packer} install --root <host-root> \"{d}/bundle\"");
+            println!(
+                "  cmake -S \"{d}\" -B \"{d}/build-host\" -G Ninja -DCMAKE_PREFIX_PATH=\"{prefix}\""
+            );
+            println!("  cmake --build \"{d}/build-host\"");
+            println!("  \"{d}/build-host/{name}-host\" \"<host-root>/bundles/{id}/{VERSION}\"");
+        }
     }
 }
 
@@ -456,11 +507,27 @@ mod tests {
     #[test]
     fn unknown_band_is_refused() {
         let dir = scratch("band");
-        let err = run("rust", &dir).expect_err("must refuse");
+        let err = run("wasm", &dir).expect_err("must refuse");
         assert!(err.contains("unknown band"), "got: {err}");
         assert!(
             !dir.exists(),
             "a refused band must not create the directory"
         );
+    }
+
+    #[test]
+    fn rs_scaffold_writes_a_self_contained_cdylib_project() {
+        let base = scratch("rs");
+        let dir = base.join("hello-rs");
+        run("rs", &dir).expect("scaffold rs");
+        let cargo = std::fs::read_to_string(dir.join("Cargo.toml")).expect("cargo");
+        assert!(cargo.contains("crate-type = [\"cdylib\"]"));
+        assert!(cargo.contains("name = \"hello-rs\""));
+        let lib = std::fs::read_to_string(dir.join("src/lib.rs")).expect("lib");
+        assert!(lib.contains("modukit_bundle_init"));
+        assert!(lib.contains("c\"com.example.hello-rs\""));
+        assert!(dir.join("host.c").is_file());
+        assert!(dir.join("CMakeLists.txt").is_file());
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
