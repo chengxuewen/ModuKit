@@ -64,7 +64,9 @@ demo-host-deploy
 demo-ops-header
 demo-ops-record
 demo-ops-replay
+demo-ops-logs-config
 demo-ops-bridge
+demo-composed
 cargo-deny
 credential-filenames
 leaks
@@ -445,6 +447,14 @@ if [ -f scripts/demo-ops-replay.sh ]; then
   elif echo "$dorp" | grep -q "demo-ops-replay: SKIP"; then note "skip demo-ops-replay (instrument absent)";
   else note "FAIL demo-ops-replay (gate did not print PASS)"; status=1; fi
 else note "skip demo-ops-replay (no script)"; fi
+# leg: demo-ops-logs-config (B5, adoption-last-mile): explicit host log-file
+# sink + offline config set/get/list + boot config event + uninstall cleanup.
+if [ -f scripts/demo-ops-logs-config.sh ]; then
+  dolc=$(bash scripts/demo-ops-logs-config.sh 2>/dev/null)
+  if echo "$dolc" | grep -q "demo-ops-logs-config: PASS"; then note "ok demo-ops-logs-config";
+  elif echo "$dolc" | grep -q "demo-ops-logs-config: SKIP"; then note "skip demo-ops-logs-config (instrument absent)";
+  else note "FAIL demo-ops-logs-config (gate did not print PASS)"; status=1; fi
+else note "skip demo-ops-logs-config (no script)"; fi
 # leg: demo-ops-bridge (B lane): one Foxglove WebSocket bridge bundle
 # end-to-end: mapped channel over the Foxglove v1 protocol, manifest export
 # gate default nothing, exact bytes received by a raw v1 client.
@@ -454,6 +464,15 @@ if [ -f scripts/demo-ops-bridge.sh ]; then
   elif echo "$dob" | grep -q "demo-ops-bridge: SKIP"; then note "skip demo-ops-bridge (instrument absent)";
   else note "FAIL demo-ops-bridge (gate did not print PASS)"; status=1; fi
 else note "skip demo-ops-bridge (no script)"; fi
+# leg: demo-composed (B5, adoption-last-mile): coherent composed example on
+# the C++ native band (service + bus + config + timer + ops + record/replay
+# + update) driven through the installed package prefix.
+if [ -f scripts/demo-composed.sh ]; then
+  dcomp=$(bash scripts/demo-composed.sh 2>/dev/null)
+  if echo "$dcomp" | grep -q "demo-composed: PASS"; then note "ok demo-composed";
+  elif echo "$dcomp" | grep -q "demo-composed: SKIP"; then note "skip demo-composed (instrument absent)";
+  else note "FAIL demo-composed (gate did not print PASS)"; status=1; fi
+else note "skip demo-composed (no script)"; fi
 # leg: cargo-deny (wave-2 benchmark plan T3.4): license+bans audit against
 # deny.toml. The tool is a declared pixi dependency since F2 (2026-12-14), so a
 # missing binary means a stale env, not an offline box - skip loudly with the fix.

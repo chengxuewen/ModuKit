@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
-# demo-ops-replay (O6, PLAN §10): record a Step-clock session of an ordered
-# envelope fixture, replay it burst through the virtual publisher, and assert
-# (1) consumer bytes identical to the envelope, (2) capture_ts preserved,
-# (3) replay seq fields rewritten to replay-local values, (4) ordering
-# preserved. Also runs step pacing under the Step kernel domain. Auto-SKIP
-# only when the fixture instrument (python3) or the cargo toolchain is absent;
-# a present instrument that fails is RED (C0).
+# demo-ops-replay (O6 + B5, adoption-last-mile v2 section 9): record a
+# Step-clock session of an ordered envelope fixture, then replay it into a
+# REAL booted deployment whose script bundle consumes the recorded topic across
+# the process wall. Asserts:
+#   (1) the live bundle received identical envelope bytes in order;
+#   (2) capture_ts inside each payload stayed unchanged;
+#   (3) replay-local seq fields are rewritten (1..8);
+#   (4) replay without a deployment target fails clearly;
+#   (5) a recorded topic with no live consumer is an explicit replay gap.
+# Both burst and step pacing run under the recorded Step clock domain.
+# Auto-SKIP only when python3 or the cargo toolchain is absent; a present
+# instrument that fails is RED (C0).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -77,54 +82,75 @@ grep -q '^record metadata modukit.header clock_domain=step$' "$verify" ||
 grep -q '^record messages com.example.ops.replay.topic 8$' "$verify" ||
   red "recorded session lacks the 8-message fixture topic"
 
-burst="$root/burst.txt"
-"$HOST" --replay="$mcap_file" --pacing=burst >"$burst" 2>&1
-rc=$?
-cat "$burst" || true
-[ "$rc" -eq 0 ] || red "burst replay exited $rc"
+# Real deployment target: a script bundle that consumes the recorded topic.
+consumer="$root/consumer.toml"
+cat >"$consumer" <<EOF
+id = "com.example.b5.replay-consumer"
+version = "0.1.0"
 
-step_out="$root/step.txt"
-"$HOST" --replay="$mcap_file" --pacing=step >"$step_out" 2>&1
-rc=$?
-[ "$rc" -eq 0 ] || red "step replay exited $rc"
+[entry]
+kind = "exe"
+artifact = "$PWD/test-bundles/py/replay_consumer.py"
+runner = "$PY"
+EOF
 
-python3 - "$burst" "$step_out" <<'PY'
+for pacing in burst step; do
+  capture="$root/captured-$pacing.txt"
+  rm -f "$capture"
+  out="$root/replay-$pacing.txt"
+  MODUKIT_REPLAY_CAPTURE="$capture" \
+    "$HOST" "$consumer" --replay="$mcap_file" --pacing="$pacing" >"$out" 2>&1
+  rc=$?
+  cat "$out" || true
+  [ "$rc" -eq 0 ] || red "real-deployment $pacing replay exited $rc"
+  grep -q "^replay header clock_domain=step pacing=$pacing$" "$out" ||
+    red "$pacing replay header lost the recorded clock domain/pacing"
+  [ -s "$capture" ] || red "$pacing replay bundle captured no messages"
+done
+
+python3 - "$root/replay-burst.txt" "$root/replay-step.txt" \
+  "$root/captured-burst.txt" "$root/captured-step.txt" <<'PY'
 import pathlib
 import struct
 import sys
 
 burst_lines = pathlib.Path(sys.argv[1]).read_text().splitlines()
 step_lines = pathlib.Path(sys.argv[2]).read_text().splitlines()
-
-assert burst_lines[0] == "replay header clock_domain=step pacing=burst", burst_lines[0]
-assert step_lines[0] == "replay header clock_domain=step pacing=step", step_lines[0]
+burst_capture = pathlib.Path(sys.argv[3]).read_text().splitlines()
+step_capture = pathlib.Path(sys.argv[4]).read_text().splitlines()
 
 capture_base = 1700000000000000000
 expected = []
 for i in range(8):
     body = ("frame-%03d" % i).encode("ascii")
     expected.append(struct.pack("<q", capture_base + i * 1000000) + body)
+expected_hex = [payload.hex() for payload in expected]
 
 
 def parse(lines):
     rows = []
-    for line in lines[1:]:
-        assert line.startswith("replay message "), line
+    for line in lines:
+        if not line.startswith("replay message "):
+            continue
         fields = dict(part.split("=", 1) for part in line.split(" ", 2)[2].split(" "))
         rows.append(fields)
     return rows
 
 
-for label, lines in (("burst", burst_lines), ("step", step_lines)):
+for label, lines, captured in (
+    ("burst", burst_lines, burst_capture),
+    ("step", step_lines, step_capture),
+):
     rows = parse(lines)
     assert len(rows) == 8, (label, len(rows))
     seqs = [int(row["seq"]) for row in rows]
     assert seqs == list(range(1, 9)), (label, "seq not rewritten to replay-local", seqs)
     assert all(row["topic"] == "com.example.ops.replay.topic" for row in rows), label
     assert all(row["qos"] == "lossy(64)" for row in rows), label
-    observed = [bytes.fromhex(row["data_hex"]) for row in rows]
-    assert observed == expected, (label, "envelope bytes differ or ordering changed")
-    for i, payload in enumerate(observed):
+    observed = [row["data_hex"] for row in rows]
+    assert observed == expected_hex, (label, "envelope bytes differ or ordering changed")
+    assert captured == expected_hex, (label, "live bundle consumer bytes/order differ")
+    for i, payload in enumerate(bytes.fromhex(captured[i]) for i in range(8)):
         capture_ts = struct.unpack_from("<q", payload, 0)[0]
         assert capture_ts == capture_base + i * 1000000, (label, "capture_ts not preserved")
         assert payload[8:] == ("frame-%03d" % i).encode("ascii"), (label, "body changed")
@@ -133,4 +159,19 @@ print("REPLAY-VERIFY PASS")
 PY
 py_rc=$?
 [ "$py_rc" -eq 0 ] || red "replay envelope/capture_ts/seq/order assertions failed"
+
+# Negative 1: replay without a deployment target fails clearly.
+if "$HOST" --replay="$mcap_file" --pacing=burst >"$root/no-target.txt" 2>&1; then
+  red "replay without a deployment target succeeded"
+fi
+grep -q "replay requires a deployment target" "$root/no-target.txt" ||
+  red "replay-without-target failure lacked the clear message"
+
+# Negative 2: a recorded topic with no live consumer is an explicit gap.
+if "$HOST" "$manifest" --replay="$mcap_file" --pacing=burst >"$root/no-consumer.txt" 2>&1; then
+  red "replay with no live consumer succeeded"
+fi
+grep -q "replay gap: no live consumer for com.example.ops.replay.topic" "$root/no-consumer.txt" ||
+  red "missing-consumer replay failure was not the explicit replay gap"
+
 echo "demo-ops-replay: PASS"

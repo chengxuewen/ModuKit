@@ -52,11 +52,14 @@ dual-placement suite — this is the determinism layer, not the honesty layer.
 
 ## 4. Tool faces by stage (all downstream, none privileged)
 
-- **Landed read-only faces**: `modukit status <manifest.toml>` (O1, exe-only Supervisor,
-  text snapshot over the §1 services); `modukit graph [--view ...]` (text lines);
-  `modukit-host --ops=lb|query:<filter>|dm|header`; `modukit-debug-reader`; host
-  `--record=<file> --allow-topic=<topic>`, `--verify-record=<file>`, and
-  `--replay=<file> --pacing=...`.
+- **Landed read-only faces (B5 updated)**: `modukit status [--json] <manifest>... | --root
+  <host-root>` over the exe Supervisor (text default, JSON machine output; multiple manifests
+  and installed root accepted; `dl` manifests refused); `modukit graph [--view ...]
+  [--format text|json|dot|mermaid] <manifest>... | --root <host-root>` (same exe-only rule;
+  declared/observed/diff views); `modukit-host --ops=lb|query:<filter>|dm|header`;
+  `modukit-debug-reader`; host `--record=<file> --allow-topic=<topic>`,
+  `--verify-record=<file>` (now prints `record payload <topic> <hex>`), and
+  `--replay=<file> --pacing=...` against a booted deployment.
 - **Year 1 design-only (not landed)**: `modukit ctl start|stop|restart|reap <bundle>` -
   manual lifecycle through the control panel (03 §8; gates: D37 identity, D26
   `org.modukit.control`, ring-landed audit D35). Live attach/control stays P2.
@@ -92,10 +95,13 @@ ambient authority; the ban on stray `printf` implies a formal mouth). A log reco
 `LogEvent` variant — the **same monotonic ring as frames and lifecycle events**, so:
 recordings replay with narration (D16), `graph --diff` has an audit trail, and the
 Foxglove log panel fills from the bridge for free (mcap log encoding; general knowledge,
-verify at adoption). **As built (2026-12-17):** only the in-memory event ring exists;
-`Logger` writes `LogEvent`s into it and keeps per-component counts. File/stdout/journald
-sinks are design-only ordinary subscribers (D17 constitution); the host file sink arrives
-with the adoption-last-mile B5 path. Per-bundle rate limiting and trust-tier filtering are
+verify at adoption). **As built (B5, 2026-12-17):** the in-memory event ring is the kernel floor;
+`Logger` writes `LogEvent`s into it and keeps per-component counts. `modukit-host` exposes
+an explicit host-owned file sink (`--log-file=<path>`, optional `--log-stderr`): it opens
+the file at boot (unwritable path fails clearly), drains new log records from the ring, and
+appends one JSON line per record with `level`, `seq`, `time`, `component`, `message`,
+flushed on shutdown. Rotation is external (logrotate/systemd/journald); there is no in-host
+rotation and no attach channel. Per-bundle rate limiting and trust-tier filtering remain
 design-only policy points (the ring is bounded and drop-oldest counted).
 OTLP export, when a real fleet/collector need arrives (P2), becomes a sink-subscriber of
 this ring: the OpenTelemetry world consumes B; B never depends on it.
@@ -135,9 +141,10 @@ The analyzer is a §1-class consumer (CLI `graph` exporting dot/mermaid/json, or
 rot detector. `modukit graph [--view declared|observed|diff] <manifest>...` landed in
 `modukit-cli` (O1, 2026-12-15): `declared` reads manifest files without booting,
 `observed`/`diff` boot the exe-only Supervisor and read the registry/edge ledger (zero
-kernel growth). **As built:** line-oriented text output only; dot/mermaid/json export is
-not landed (adoption-last-mile B5 target); `--diff` as a CI gate is a configuration, not
-a mechanism (D18 already left the stance).
+kernel growth). **As built (B5):** text output remains the default; `--format json|dot|
+mermaid` and `--json` provide machine exports (fields: view, nodes, edges,
+observability); `--root <host-root>` resolves installed exe manifests read-only.
+`--diff` as a CI gate is a configuration, not a mechanism (D18 already left the stance).
 
 **Live view = trigger-gated (D32)**: an animated graph (edges light up per event,
 thickness from D21 counters) is NOT built now. Trigger: bundle count > 20 or a

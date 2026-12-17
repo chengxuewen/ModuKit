@@ -261,6 +261,7 @@ pub struct VerifyReport {
     pub metadata: BTreeMap<String, BTreeMap<String, String>>,
     pub attachments: Vec<VerifiedAttachment>,
     pub messages: BTreeMap<String, u64>,
+    pub payloads: Vec<(String, Vec<u8>)>,
     pub gaps: Vec<GapRecord>,
 }
 
@@ -363,11 +364,15 @@ pub fn verify(path: &Path) -> Result<VerifyReport, String> {
         });
     }
     let mut messages = BTreeMap::new();
+    let mut payloads = Vec::new();
     let mut gaps = Vec::new();
     for message in MessageStream::new(&bytes).map_err(|e| format!("mcap message stream: {e}"))? {
         let message = message.map_err(|e| format!("mcap message: {e}"))?;
         let topic = message.channel.topic.clone();
         *messages.entry(topic.clone()).or_insert(0) += 1;
+        if topic != GAP_TOPIC {
+            payloads.push((topic.clone(), message.data.to_vec()));
+        }
         if topic == GAP_TOPIC {
             let text = String::from_utf8_lossy(&message.data);
             for line in text.lines() {
@@ -397,6 +402,7 @@ pub fn verify(path: &Path) -> Result<VerifyReport, String> {
         metadata,
         attachments,
         messages,
+        payloads,
         gaps,
     })
 }

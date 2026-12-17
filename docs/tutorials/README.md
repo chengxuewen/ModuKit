@@ -11,9 +11,10 @@ not used because they drift.
 
 | You are | Start at | Then |
 |---|---|---|
-| A newcomer ("what is this thing?") | chapter 01 | the [feature gallery](../features.md) |
+| A newcomer ("what is this thing?") | chapter 01 | chapter 09 glossary, then the [feature gallery](../features.md) |
 | A bundle author (C / C++ / Python / JS) | chapter 02 | chapters 03-04, then 06 if you write script bundles |
 | An embedder (your app drives the kernel) | chapter 05 | chapters 03-04 for the model behind the verbs |
+| An operator (configure, deploy, observe, update) | chapter 10 | chapters 11-15 |
 
 ## Platform note
 
@@ -52,6 +53,20 @@ declares linux-64/win-64 only.
    (cJSON) and a stdlib Python module as bundles, with pinned notices.
 8. [Compose and rehearse](08-compose-and-rehearse.md) - the two-bundle
    dependency order and the clean-clone rehearsal checklist.
+9. [Concepts and glossary](09-concepts-and-glossary.md) - shared terms and
+   the three laws.
+10. [Configuration and deployment](10-config-and-deploy.md) - install root,
+    markers, ConfigAdmin offline path.
+11. [Ops, logs, status and graph](11-ops-logs-status-graph.md) - read-only
+    JSON/dot/mermaid outputs and the host log sink.
+12. [Recording and replay](12-record-replay.md) - allowlist recording and
+    replay into a booted deployment.
+13. [Multi-bundle deploy, update and rollback](13-deploy-update-compose.md) -
+    update activation, promotion, refusal and rollback pointer switch.
+14. [Troubleshooting and error codes](14-troubleshooting.md) - exit codes,
+    typed failures and first probes.
+15. [The composed example](15-composed-example.md) - the C++ native
+    end-to-end scenario and the smaller script-band examples.
 
 ## Where to go next
 

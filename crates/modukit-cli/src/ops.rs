@@ -7,8 +7,9 @@
 //! runtime has no lib target and its `run_ops` is bin-private).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use modukit_core::bundle::{ACTIVE_VERSION_MARKER, PENDING_UPDATE_MARKER, read_version_marker};
 use modukit_core::clock::{Clock, ClockDomain};
 use modukit_core::error::KernelError;
 use modukit_core::executor::Supervisor;
@@ -24,6 +25,23 @@ pub enum GraphView {
     Declared,
     Observed,
     Diff,
+}
+
+/// B5 output formats: human text remains the default; `--json`, dot and
+/// mermaid are machine outputs. Read-only commands never write files.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OutputFormat {
+    Text,
+    Json,
+    Dot,
+    Mermaid,
+}
+
+/// B5 `modukit status` request: one or more manifests, or an install root.
+pub struct StatusRequest {
+    pub json: bool,
+    pub root: Option<String>,
+    pub paths: Vec<String>,
 }
 
 fn load_manifest(path: &str) -> Result<Manifest, String> {
@@ -130,21 +148,220 @@ fn observability_lines(host_view: &HostView, retained: usize, drops: u64) -> Vec
     lines
 }
 
-/// `modukit status <manifest.toml>`: boot ONE exe bundle and print a
-/// one-screen snapshot over the shipped trio/ledger/counters.
+fn resolve_artifact(manifest: &mut Manifest, base: &Path) {
+    if Path::new(&manifest.entry.artifact).is_relative() {
+        manifest.entry.artifact = base
+            .join(&manifest.entry.artifact)
+            .to_string_lossy()
+            .into_owned();
+    }
+}
+
+fn load_root_manifests(root: &str) -> Result<Vec<Manifest>, String> {
+    let root_path = Path::new(root);
+    let bundles_dir = root_path.join("bundles");
+    if !bundles_dir.is_dir() {
+        return Err(format!(
+            "install root {} has no bundles/ directory",
+            root_path.display()
+        ));
+    }
+    let mut id_dirs: Vec<PathBuf> = std::fs::read_dir(&bundles_dir)
+        .map_err(|e| format!("read {}: {e}", bundles_dir.display()))?
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir())
+        .collect();
+    id_dirs.sort();
+    if id_dirs.is_empty() {
+        return Err(format!(
+            "install root {} carries no installed bundles",
+            root_path.display()
+        ));
+    }
+    let mut manifests = Vec::new();
+    for id_dir in id_dirs {
+        let id_name = id_dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(|| format!("unusable bundle directory {}", id_dir.display()))?
+            .to_string();
+        let active = read_version_marker(&id_dir.join(ACTIVE_VERSION_MARKER))
+            .map_err(|e| format!("{id_name}: active marker: {e}"))?;
+        let pending = read_version_marker(&id_dir.join(PENDING_UPDATE_MARKER))
+            .map_err(|e| format!("{id_name}: pending marker: {e}"))?;
+        let version = match (pending, active) {
+            (Some(v), _) => v,
+            (None, Some(v)) => v,
+            (None, None) => {
+                let mut versions: Vec<String> = std::fs::read_dir(&id_dir)
+                    .map_err(|e| format!("read {}: {e}", id_dir.display()))?
+                    .filter_map(|entry| entry.ok())
+                    .filter_map(|entry| {
+                        let path = entry.path();
+                        if path.is_dir() && path.join("modukit.toml").is_file() {
+                            entry.file_name().into_string().ok()
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+                versions.sort();
+                match versions.len() {
+                    1 => versions.remove(0),
+                    0 => return Err(format!("{id_name}: no installed version")),
+                    _ => {
+                        return Err(format!(
+                            "{id_name}: multiple installed versions {versions:?} and no active marker"
+                        ));
+                    }
+                }
+            }
+        };
+        let version_dir = id_dir.join(&version);
+        let manifest_path = version_dir.join("modukit.toml");
+        let text = std::fs::read_to_string(&manifest_path)
+            .map_err(|e| format!("read {}: {e}", manifest_path.display()))?;
+        let mut manifest = Manifest::from_toml_str(&text)
+            .map_err(|e| format!("parse {}: {e}", manifest_path.display()))?;
+        if manifest.id.as_str() != id_name {
+            return Err(format!(
+                "{id_name}: manifest id {:?} disagrees with its directory",
+                manifest.id.as_str()
+            ));
+        }
+        if manifest.version != version {
+            return Err(format!(
+                "{id_name}: selected version {version} disagrees with manifest {}",
+                manifest.version
+            ));
+        }
+        resolve_artifact(&mut manifest, &version_dir);
+        manifests.push(manifest);
+    }
+    Ok(manifests)
+}
+
+fn load_manifests(root: Option<&str>, paths: &[String]) -> Result<Vec<Manifest>, String> {
+    if let Some(root) = root {
+        return load_root_manifests(root);
+    }
+    paths
+        .iter()
+        .map(|path| load_manifest(path))
+        .collect::<Result<Vec<_>, _>>()
+}
+
+fn json_escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+fn print_status_json(view: &HostView, retained: usize, drops: u64) {
+    let mut out = String::from("{\n  \"bundles\": [");
+    for (i, b) in view.bundles.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(&format!(
+            "\n    {{\"id\":\"{}\",\"state\":\"{}\",\"placement\":\"{}\",\"version\":\"{}\"}}",
+            json_escape(&b.id),
+            json_escape(&b.state),
+            json_escape(&b.placement),
+            json_escape(&b.version)
+        ));
+    }
+    out.push_str("\n  ],\n  \"services\": [");
+    for (i, s) in view.services.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(&format!(
+            "\n    {{\"id\":\"{}\",\"ranking\":{}}}",
+            json_escape(s.service_id.as_str()),
+            s.ranking
+        ));
+    }
+    out.push_str("\n  ],\n  \"topics\": [");
+    for (i, t) in view.topics.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(&format!(
+            "\n    {{\"topic\":\"{}\",\"subscribers\":{},\"published\":{},\"delivered\":{},\"dropped\":{},\"retention_dropped\":{},\"queue_high_water\":{}}}",
+            json_escape(&t.topic),
+            t.subscribers,
+            t.published,
+            t.delivered,
+            t.dropped,
+            t.retention_dropped,
+            t.queue_high_water
+        ));
+    }
+    out.push_str(&format!(
+        "\n  ],\n  \"ledger\": {{\"retained\":{retained},\"drops\":{drops},\"edges\":["
+    ));
+    for (i, e) in view.edges.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(&format!(
+            "\n    {{\"seq\":{},\"ts\":{},\"kind\":\"{}\",\"subject\":\"{}\",\"detail\":\"{}\"}}",
+            e.seq,
+            e.ts_raw,
+            json_escape(&format!("{:?}", e.kind)),
+            json_escape(&e.subject),
+            json_escape(&e.detail)
+        ));
+    }
+    out.push_str("\n  ]},\n  \"counters\": {");
+    let c = &view.counters;
+    out.push_str(&format!(
+        "\"registry_acquires\":{},\"registry_releases\":{},\"lifecycle_transitions\":{},\"load_ok\":{},\"load_fail\":{},\"process_crashes\":{},\"process_restarts\":{},\"bus_published\":{},\"bus_delivered\":{},\"bus_dropped\":{}}}",
+        c.registry_acquires,
+        c.registry_releases,
+        c.lifecycle_transitions,
+        c.load_ok,
+        c.load_fail,
+        c.process_crashes,
+        c.process_restarts,
+        c.bus_published,
+        c.bus_delivered,
+        c.bus_dropped
+    ));
+    out.push('\n');
+    out.push('}');
+    println!("{out}");
+}
+
+/// `modukit status [--json] <manifest.toml>... | --root <host-root>`: boot the
+/// exe bundles and print a snapshot over the shipped trio/ledger/counters.
 ///
 /// # Errors
 ///
 /// Manifest read/parse/install failures and non-exe manifests.
-pub fn status(path: &str) -> Result<(), String> {
-    let manifest = load_manifest(path)?;
-    if manifest.entry.kind != PlacementKind::Exe {
-        return Err(format!(
-            "status serves exe manifests only (got {})",
-            manifest.entry.kind
-        ));
+pub fn status(request: StatusRequest) -> Result<(), String> {
+    let manifests = load_manifests(request.root.as_deref(), &request.paths)?;
+    for manifest in &manifests {
+        if manifest.entry.kind != PlacementKind::Exe {
+            return Err(format!(
+                "status serves exe manifests only (got {})",
+                manifest.entry.kind
+            ));
+        }
     }
-    let (sup, ids) = boot_all(std::slice::from_ref(&manifest))?;
+    let (sup, ids) = boot_all(&manifests)?;
     let captured = capture_host_view(sup.kernel());
     shutdown(&sup, &ids);
     let captured = captured?;
@@ -154,6 +371,10 @@ pub fn status(path: &str) -> Result<(), String> {
         .sort_by(|a, b| a.service_id.as_str().cmp(b.service_id.as_str()));
     view.topics.sort_by(|a, b| a.topic.cmp(&b.topic));
     view.edges.sort_by_key(|e| e.seq);
+    if request.json {
+        print_status_json(&view, captured.ledger_retained, captured.ledger_drops);
+        return Ok(());
+    }
     for b in &view.bundles {
         println!(
             "bundle {} state={} placement={} version={}",
@@ -181,51 +402,208 @@ pub fn status(path: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// `modukit graph [--view declared|observed|diff] <manifest.toml>...`
+fn graph_model(lines: &[String]) -> (Vec<(String, String)>, Vec<(String, String, String)>) {
+    let mut nodes: BTreeMap<String, String> = BTreeMap::new();
+    let mut edges: Vec<(String, String, String)> = Vec::new();
+    for line in lines {
+        let tokens: Vec<&str> = line.split_whitespace().collect();
+        match tokens.as_slice() {
+            ["bundle", id, ..] => {
+                nodes.insert((*id).to_string(), "bundle".to_string());
+            }
+            ["service", id] => {
+                nodes.insert((*id).to_string(), "service".to_string());
+            }
+            ["edge", from, kind @ ("provides" | "requires"), to] => {
+                edges.push(((*from).to_string(), (*kind).to_string(), (*to).to_string()));
+                nodes
+                    .entry((*from).to_string())
+                    .or_insert_with(|| "node".to_string());
+                nodes
+                    .entry((*to).to_string())
+                    .or_insert_with(|| "node".to_string());
+            }
+            [
+                "diff",
+                "declared-not-observed",
+                kind @ ("provides" | "requires"),
+                bundle,
+                svc,
+            ] => {
+                edges.push((
+                    (*bundle).to_string(),
+                    format!("declared-not-observed/{kind}"),
+                    (*svc).to_string(),
+                ));
+                nodes
+                    .entry((*bundle).to_string())
+                    .or_insert_with(|| "bundle".to_string());
+                nodes
+                    .entry((*svc).to_string())
+                    .or_insert_with(|| "service".to_string());
+            }
+            ["diff", "observed-undeclared", svc] => {
+                edges.push((
+                    "?".to_string(),
+                    "observed-undeclared".to_string(),
+                    (*svc).to_string(),
+                ));
+                nodes
+                    .entry((*svc).to_string())
+                    .or_insert_with(|| "service".to_string());
+            }
+            _ => {}
+        }
+    }
+    let mut node_list: Vec<(String, String)> = nodes.into_iter().collect();
+    node_list.sort();
+    edges.sort();
+    edges.dedup();
+    (node_list, edges)
+}
+
+fn print_graph_view(
+    view: GraphView,
+    format: OutputFormat,
+    graph_lines: &[String],
+    obs_lines: &[String],
+) -> Result<(), String> {
+    let view_name = match view {
+        GraphView::Declared => "declared",
+        GraphView::Observed => "observed",
+        GraphView::Diff => "diff",
+    };
+    match format {
+        OutputFormat::Text => {
+            for line in graph_lines.iter().chain(obs_lines.iter()) {
+                println!("{line}");
+            }
+        }
+        OutputFormat::Json => {
+            let (nodes, edges) = graph_model(graph_lines);
+            let mut out = String::from("{");
+            out.push_str(&format!("\"view\":\"{view_name}\",\n  \"nodes\": ["));
+            for (i, (id, kind)) in nodes.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                out.push_str(&format!(
+                    "\n    {{\"id\":\"{}\",\"kind\":\"{}\"}}",
+                    json_escape(id),
+                    json_escape(kind)
+                ));
+            }
+            out.push_str("\n  ],\n  \"edges\": [");
+            for (i, (from, kind, to)) in edges.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                out.push_str(&format!(
+                    "\n    {{\"from\":\"{}\",\"kind\":\"{}\",\"to\":\"{}\"}}",
+                    json_escape(from),
+                    json_escape(kind),
+                    json_escape(to)
+                ));
+            }
+            out.push_str("\n  ],\n  \"observability\": [");
+            for (i, line) in obs_lines.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                out.push_str(&format!("\n    \"{}\"", json_escape(line)));
+            }
+            out.push_str("\n  ]\n}");
+            println!("{out}");
+        }
+        OutputFormat::Dot => {
+            let (nodes, edges) = graph_model(graph_lines);
+            println!("digraph modukit_graph {{");
+            println!("  graph [label=\"modukit graph view={view_name}\"];");
+            for (id, kind) in &nodes {
+                println!(
+                    "  \"{}\" [shape={}];",
+                    json_escape(id),
+                    if kind == "bundle" { "box" } else { "ellipse" }
+                );
+            }
+            for (from, kind, to) in &edges {
+                println!(
+                    "  \"{}\" -> \"{}\" [label=\"{}\"];",
+                    json_escape(from),
+                    json_escape(to),
+                    json_escape(kind)
+                );
+            }
+            println!("}}");
+        }
+        OutputFormat::Mermaid => {
+            let (nodes, edges) = graph_model(graph_lines);
+            let mut ids: Vec<String> = Vec::new();
+            for (id, _) in &nodes {
+                ids.push(id.clone());
+            }
+            for (from, _, to) in &edges {
+                for id in [from, to] {
+                    if !ids.iter().any(|known| known == id) {
+                        ids.push(id.clone());
+                    }
+                }
+            }
+            let index = |id: &str| ids.iter().position(|known| known == id).unwrap_or(0);
+            println!("flowchart LR");
+            for (i, id) in ids.iter().enumerate() {
+                println!("  n{i}[\"{}\"]", json_escape(id));
+            }
+            for (from, kind, to) in &edges {
+                println!(
+                    "  n{} -->|\"{}\"| n{}",
+                    index(from),
+                    json_escape(kind),
+                    index(to)
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `modukit graph [--view declared|observed|diff] [--format ...] <manifest>... | --root <host-root>`
 ///
 /// # Errors
 ///
-/// Manifest read/parse/install failures and non-exe manifests for the
-/// observed/diff views (declared reads files without booting and accepts
-/// manifest files as written).
-pub fn graph(view: GraphView, paths: &[String]) -> Result<(), String> {
-    let manifests = paths
-        .iter()
-        .map(|path| load_manifest(path))
-        .collect::<Result<Vec<_>, _>>()?;
-    if view == GraphView::Declared {
-        for line in declared_lines(&manifests) {
-            println!("{line}");
-        }
-        return Ok(());
-    }
+/// Manifest read/parse/install failures and non-exe manifests (all views
+/// serve the supported exe deployment path only).
+pub fn graph(
+    view: GraphView,
+    format: OutputFormat,
+    root: Option<&str>,
+    paths: &[String],
+) -> Result<(), String> {
+    let manifests = load_manifests(root, paths)?;
     for manifest in &manifests {
         if manifest.entry.kind != PlacementKind::Exe {
             return Err(format!(
-                "graph observed/diff serves exe manifests only (got {} for {})",
+                "graph serves exe manifests only (got {} for {})",
                 manifest.entry.kind, manifest.id
             ));
         }
+    }
+    if view == GraphView::Declared {
+        let lines = declared_lines(&manifests);
+        return print_graph_view(view, format, &lines, &[]);
     }
     let (sup, ids) = boot_all(&manifests)?;
     let captured = capture_host_view(sup.kernel());
     shutdown(&sup, &ids);
     let captured = captured?;
     let host_view = &captured.view;
-    let mut lines = match view {
+    let lines = match view {
         GraphView::Declared => unreachable!("handled above"),
         GraphView::Observed => observed_lines(&manifests, host_view),
         GraphView::Diff => diff_lines(&manifests, host_view),
     };
-    lines.extend(observability_lines(
-        host_view,
-        captured.ledger_retained,
-        captured.ledger_drops,
-    ));
-    for line in lines {
-        println!("{line}");
-    }
-    Ok(())
+    let obs = observability_lines(host_view, captured.ledger_retained, captured.ledger_drops);
+    print_graph_view(view, format, &lines, &obs)
 }
 
 fn declared_lines(manifests: &[Manifest]) -> Vec<String> {

@@ -54,15 +54,17 @@ face). Numbers and verb lists live in the
 | Capability | Run it | Read it | Use it |
 |---|---|---|---|
 | Introspect trio (snapshot/events/ledger, documented codecs) | `bash scripts/demo-stage4-m1.sh` | [module 10](modules/10-observability-and-debugging.md) | embed verbs `introspect_snapshot/events`; platform services |
-| Logger (event ring, D19; file sink arrives with the ops path) | `bash scripts/demo-wave2-reader.sh` | [module 10](modules/10-observability-and-debugging.md) | the `modukit.logger` platform service |
+| Logger (event ring, D19; explicit file sink via `--log-file`, optional `--log-stderr`) | `bash scripts/demo-ops-logs-config.sh` | [module 10](modules/10-observability-and-debugging.md) | the `modukit.logger` platform service; `modukit-host --log-file=<file>` |
+| ConfigAdmin operator path (offline `modukit config set/get/list --root`; boot event/persistence) | `bash scripts/demo-ops-logs-config.sh` | [module 05](modules/05-manifest-and-deployment.md) §6 | `modukit config ... --root <host-root>`; `modukit-host --root` boot load |
 | Debug reader (observability floor) | `bash scripts/demo-wave2-reader.sh` | [module 10](modules/10-observability-and-debugging.md) | the `modukit-debug-reader` bin |
 | Ops face: lb / query / dm / header (read-only) | `bash scripts/demo-host-deploy.sh` | [module 03](modules/03-lifecycle-state-machine.md); `kernel.rs` `dm_report` | the `modukit-host --ops=<cmd>` binary |
-| Read-only status snapshot (`modukit status`, exe manifests) | `bash scripts/demo-ops-status.sh` | [module 10](modules/10-observability-and-debugging.md) §6 | `modukit status <manifest.toml>` |
-| Dependency graph views (`modukit graph` declared/observed/diff) | `bash scripts/demo-ops-graph.sh` | [module 10](modules/10-observability-and-debugging.md) §6 | `modukit graph [--view ...] <manifest>...` |
+| Read-only status snapshot (`modukit status [--json]` manifests or `--root`; exe manifests) | `bash scripts/demo-ops-status.sh` | [module 10](modules/10-observability-and-debugging.md) §6 | `modukit status ...` |
+| Dependency graph views (`modukit graph` declared/observed/diff; text/json/dot/mermaid) | `bash scripts/demo-ops-graph.sh` | [module 10](modules/10-observability-and-debugging.md) §6 | `modukit graph [--view ...] [--format ...] ...` |
 | Boot header / manifest snapshot (O5a) | `bash scripts/demo-ops-header.sh` | [module 09](modules/09-recording-and-replay.md) §1 | `modukit-host --ops=header` |
 | Recording (mcap, explicit topic allowlist, gap stats) | `bash scripts/demo-ops-record.sh` | [module 09](modules/09-recording-and-replay.md) §1 | `modukit-host --record=<file> --allow-topic=<topic>` |
-| Replay (virtual publisher, realtime/burst/step pacing) | `bash scripts/demo-ops-replay.sh` | [module 09](modules/09-recording-and-replay.md) §3 | `modukit-host --replay=<file> --pacing=<mode>` |
+| Replay against a booted deployment (virtual publisher on the live bus, realtime/burst/step pacing) | `bash scripts/demo-ops-replay.sh` | [module 09](modules/09-recording-and-replay.md) §3 | `modukit-host <manifest|--root> --replay=<file> --pacing=<mode>` |
 | Foxglove WebSocket bridge (mapped channel, export/import gate) | `bash scripts/demo-ops-bridge.sh` | [module 07](modules/07-transport-architecture.md); D124 | the `foxglove-bridge` bundle |
+| Coherent composed example (C++ native band: service + bus + config/timer + ops + record/replay + update) | `bash scripts/demo-composed.sh` | [tutorial 15](tutorials/15-composed-example.md) | `examples/composed-app/run.sh` |
 
 ## Build and toolchain
 

@@ -168,12 +168,20 @@ impl TopicId {
 
     /// Grammar-checked constructor (M7); see `BundleId::try_new`. The bus
     /// publish path is deliberately NOT retrofitted with validation
-    /// (hot-path cost) — declaration sites use this door.
+    /// (hot-path cost) — declaration sites use this door. The kernel-authored
+    /// config event shape `config/<reverse-dns-id>` is also accepted so
+    /// ordinary subscribers (recorder, script bundles) can observe the
+    /// documented config event topic.
     ///
     /// # Errors
     ///
-    /// `IdGrammar` when `value` violates the reverse-DNS rule.
+    /// `IdGrammar` when `value` violates the reverse-DNS rule (and is not a
+    /// valid `config/<reverse-dns-id>` topic).
     pub fn try_new(value: String) -> Result<Self, IdGrammar> {
+        if let Some(rest) = value.strip_prefix("config/") {
+            validate_reverse_dns(rest)?;
+            return Ok(Self(value));
+        }
         validate_reverse_dns(&value)?;
         Ok(Self(value))
     }

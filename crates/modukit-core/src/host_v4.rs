@@ -28,7 +28,7 @@ use crate::embed_codec as codec;
 use crate::error::KernelError;
 use crate::executor::LoadedPlugin;
 use crate::host_v2::{
-    trampoline_bus_publish, trampoline_bus_recv, trampoline_bus_subscribe,
+    V2Context, trampoline_bus_publish, trampoline_bus_recv, trampoline_bus_subscribe,
     trampoline_bus_unsubscribe, trampoline_register_service, v3_context,
 };
 use crate::host_v3::{trampoline_clock_now, trampoline_timer_schedule};
@@ -114,11 +114,13 @@ fn context<'a>(user: *mut c_void) -> Option<&'a RuntimeContext> {
 pub(crate) unsafe extern "C" fn trampoline_acquire_context(
     user: *mut c_void,
 ) -> *const RuntimeContextV1 {
-    // SAFETY: as above.
-    match unsafe { user.cast::<RuntimeContext>().as_ref() } {
-        Some(ctx) => std::ptr::from_ref(&ctx.table),
-        None => std::ptr::null(),
-    }
+    // SAFETY: the kernel only ever passes its own V2Context token here for
+    // the v4 table; the stored context table pointer lives in the kernel's
+    // boxed RuntimeContext from start until stop.
+    let Some(ctx) = (unsafe { user.cast::<V2Context>().as_ref() }) else {
+        return std::ptr::null();
+    };
+    ctx.v4_context.unwrap_or(std::ptr::null())
 }
 
 /// `log` slot: one record into the kernel ring.
@@ -316,10 +318,11 @@ pub(crate) fn start_v4(
     bundle_id: BundleId,
     bundle_timers: &Mutex<std::collections::HashMap<u64, BundleId>>,
 ) -> (Result<(), KernelError>, Vec<RegistrationId>) {
-    let ctx = v3_context(registry, bus, clock, bundle_id, bundle_timers);
+    let mut ctx = v3_context(registry, bus, clock, bundle_id, bundle_timers);
+    ctx.v4_context = Some(std::ptr::from_ref(&context.table));
     let table = HostAbiV4 {
         size: HostAbiV4::expected_size(),
-        user: std::ptr::from_ref(context).cast_mut().cast::<c_void>(),
+        user: (&raw mut ctx).cast::<c_void>(),
         register_service: trampoline_register_service as RegisterServiceFn,
         bus_publish: trampoline_bus_publish as BusPublishFn,
         bus_subscribe: trampoline_bus_subscribe as BusSubscribeFn,

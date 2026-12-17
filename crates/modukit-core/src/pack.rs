@@ -132,7 +132,7 @@ pub fn pack(
     version: &str,
     artifact: Option<&str>,
 ) -> Result<PackedBundle, PackError> {
-    pack_entry(dir, id, version, PlacementKind::Dl, artifact, None)
+    pack_entry(dir, id, version, PlacementKind::Dl, artifact, None, None)
 }
 
 /// Pack a directory in manifest-input mode (adjudication 6-B): read
@@ -173,9 +173,11 @@ pub fn pack_manifest(dir: &Path, manifest_path: &Path) -> Result<PackedBundle, P
         manifest.entry.kind,
         Some(&manifest.entry.artifact),
         runner.as_deref(),
+        Some(&manifest),
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn pack_entry(
     dir: &Path,
     id: &str,
@@ -183,6 +185,7 @@ fn pack_entry(
     kind: PlacementKind,
     artifact: Option<&str>,
     runner: Option<&str>,
+    source_manifest: Option<&Manifest>,
 ) -> Result<PackedBundle, PackError> {
     if !dir.is_dir() {
         return Err(PackError::NotADirectory(dir.display().to_string()));
@@ -223,11 +226,28 @@ fn pack_entry(
         let hex = sha256::hash_file_hex(&path).map_err(|e| io_err(&path, e))?;
         hashed.push((rel.clone(), hex, size));
     }
-    let text = render(id, version, kind, &artifact, runner, &hashed);
+    let text = render(
+        id,
+        version,
+        kind,
+        &artifact,
+        runner,
+        source_manifest,
+        &hashed,
+    );
 
     // Self-check BEFORE the write: the parser pair the installer uses must
     // accept this text, and the checklist must cover exactly the walked set.
-    self_check(&text, id, version, kind, &artifact, runner, &hashed)?;
+    self_check(
+        &text,
+        id,
+        version,
+        kind,
+        &artifact,
+        runner,
+        source_manifest,
+        &hashed,
+    )?;
 
     let manifest_path = dir.join(MANIFEST_NAME);
     std::fs::write(&manifest_path, text.as_bytes()).map_err(|e| io_err(&manifest_path, e))?;
@@ -276,21 +296,91 @@ pub fn verify(dir: &Path) -> Result<usize, PackError> {
 
 /// Deterministic manifest text: fixed top-level order, `[[files]]` sorted by
 /// path (the walk already sorts), newline-separated, nothing ambient.
+fn quote_list(values: &[String]) -> String {
+    let items: Vec<String> = values.iter().map(|value| quote(value)).collect();
+    format!("[{}]", items.join(", "))
+}
+
 fn render(
     id: &str,
     version: &str,
     kind: PlacementKind,
     artifact: &str,
     runner: Option<&str>,
+    source: Option<&Manifest>,
     members: &[(String, String, u64)],
 ) -> String {
     let mut text = String::new();
     text.push_str(&format!("id = {}\n", quote(id)));
     text.push_str(&format!("version = {}\n", quote(version)));
+    if let Some(source) = source {
+        if source.team != "default" {
+            text.push_str(&format!("team = {}\n", quote(&source.team)));
+        }
+        if source.start_level != 0 {
+            text.push_str(&format!("start_level = {}\n", source.start_level));
+        }
+        if !source.config_live.is_empty() {
+            text.push_str(&format!(
+                "config_live = {}\n",
+                quote_list(&source.config_live)
+            ));
+        }
+        if let Some(export) = &source.export {
+            text.push_str(&format!("export = {}\n", quote_list(export)));
+        }
+        if let Some(import) = &source.import {
+            text.push_str(&format!("import = {}\n", quote_list(import)));
+        }
+    }
     text.push_str(&format!("\n[entry]\nkind = \"{}\"\n", kind.as_str()));
     text.push_str(&format!("artifact = {}\n", quote(artifact)));
     if let Some(runner) = runner {
         text.push_str(&format!("runner = {}\n", quote(runner)));
+    }
+    if let Some(source) = source {
+        if !source.config_defaults.is_empty() {
+            text.push_str("\n[config]\n");
+            for (key, value) in &source.config_defaults {
+                text.push_str(&format!("{} = {}\n", quote(key), quote(value)));
+            }
+        }
+        for req in &source.requires {
+            text.push_str(&format!(
+                "\n[[requires]]\nservice = {}\n",
+                quote(req.service.as_str())
+            ));
+            if req.required {
+                text.push_str("required = true\n");
+            }
+            match req.policy {
+                crate::manifest::DepPolicy::Wait => {}
+                crate::manifest::DepPolicy::FailFast => text.push_str("policy = \"failfast\"\n"),
+            }
+            if let Some(on_down) = &req.on_down {
+                let word = match on_down {
+                    crate::manifest::OnDown::RestartSelf => "restart-self",
+                    crate::manifest::OnDown::Block => "block",
+                    crate::manifest::OnDown::FailSelf => "fail-self",
+                };
+                text.push_str(&format!("on_down = \"{word}\"\n"));
+            }
+            if let Some(version) = &req.version {
+                text.push_str(&format!("version = {}\n", quote(&version.to_string())));
+            }
+        }
+        for prov in &source.provides {
+            text.push_str(&format!(
+                "\n[[provides]]\nservice = {}\n",
+                quote(prov.service.as_str())
+            ));
+            if prov.ranking != 0 {
+                text.push_str(&format!("ranking = {}\n", prov.ranking));
+            }
+            if prov.parallel_ok {
+                text.push_str("parallel_ok = true\n");
+            }
+        }
     }
     for (path, sha, size) in members {
         text.push_str(&format!(
@@ -310,6 +400,7 @@ fn self_check(
     kind: PlacementKind,
     artifact: &str,
     runner: Option<&str>,
+    source: Option<&Manifest>,
     members: &[(String, String, u64)],
 ) -> Result<(), PackError> {
     let manifest =
@@ -322,6 +413,18 @@ fn self_check(
     {
         return Err(PackError::SelfCheck(
             "parsed identity does not equal the request".into(),
+        ));
+    }
+    if let Some(source) = source
+        && (manifest.config_live != source.config_live
+            || manifest.config_defaults != source.config_defaults
+            || manifest.export != source.export
+            || manifest.import != source.import
+            || manifest.requires.len() != source.requires.len()
+            || manifest.provides.len() != source.provides.len())
+    {
+        return Err(PackError::SelfCheck(
+            "parsed manifest fields do not equal the manifest input".into(),
         ));
     }
     let listed = bundle_files::parse(text).map_err(|e| PackError::SelfCheck(e.to_string()))?;

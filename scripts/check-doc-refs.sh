@@ -174,7 +174,7 @@ if [ -n "$cands" ]; then
       NAME)
         case "$cand" in
           # Generated, runtime, or symbolic names: not source-tree files.
-          CODEBUDDY.md|graph.json|meta.json|mise.toml|rust-toolchain.toml|modukit.rs|modukit.toml|package-lock.json|package.json|skills-link-map.json|bundle_identity.h|request.proto|reply.proto) continue ;;
+          CODEBUDDY.md|graph.json|meta.json|mise.toml|rust-toolchain.toml|modukit.rs|modukit.toml|config.toml|package-lock.json|package.json|skills-link-map.json|bundle_identity.h|request.proto|reply.proto) continue ;;
         esac
         checked=$((checked + 1))
         if ! printf '%s\n' "$tracked_names" | grep -qxF "$cand"; then

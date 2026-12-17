@@ -145,6 +145,14 @@ bash scripts/demo-script-lifecycle.sh   # pack/verify/install/boot/update/uninst
 (`no artifact`) - both before any bundle directory lands under the install
 root. A tampered member reddens `verify`.
 
+Script-band limits (see the [capability ledger](../capability-ledger.md)):
+py/js bundles support the service + bus wire doors and the full
+pack/verify/install/update protocol, but no bundle-side timer or v4 runtime
+context; a script may declare `config_live` and subscribe explicitly to
+`config/<bundle-id>`, and the scaffolded templates do not subscribe by
+default. The full C++ native composed scenario lives in
+[tutorial 15](15-composed-example.md).
+
 ## Run the door (both languages)
 
 ```bash

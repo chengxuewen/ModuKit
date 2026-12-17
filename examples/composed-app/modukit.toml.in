@@ -1,0 +1,16 @@
+# @PROJECT@ - generated from examples/composed-app/modukit.toml.in.
+# Packing rewrites this manifest deterministically (comments are not kept).
+id = "com.example.composed"
+version = "@VERSION@"
+config_live = ["greeting"]
+
+[entry]
+kind = "exe"
+artifact = "libcomposed.so"
+runner = "@RUNNER@"
+
+[config]
+greeting = "hello"
+
+[[provides]]
+service = "com.example.composed"

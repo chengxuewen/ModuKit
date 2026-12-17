@@ -291,6 +291,15 @@ Persistence and shipped defaults are LANDED too (K4/K5, kernel-gaps-plan 2026-12
 Values are strings until the proto `Config` schema lands; the deploy-TOML seeder arrives
 with the deploy-tier file type (M7+) and stays the value source.
 
+**Operator path (B5, 2026-12-17)**: `modukit config set|get|list --root <host-root>
+<bundle-id> ...` validates the installed manifest's `config_live`, stores accepted overrides
+in `<root>/data/<bundle-id>/config.toml` (manifest `[config]` defaults < persisted
+overrides), and refuses undeclared keys with the same NotLive wording. `modukit-host --root`
+loads the persisted slot, applies the overrides through the kernel config door at boot
+(emitting the normal `config/<bundle-id>` event), and uninstall removes the data slot with
+its config. Script bundles can declare `config_live` and subscribe to `config/<bundle-id>`,
+but the scaffolded script templates do not subscribe by default.
+
 ## 6.1 Layout, precedence, and effect timing (D37)
 
 File layout (per host tree; directory IS the instance boundary - one host_id, one tree,

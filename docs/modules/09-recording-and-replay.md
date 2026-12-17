@@ -73,15 +73,18 @@ userspace file management beside the D16 recorder and remains unlanded.
 
 ## 3. Replay
 
-- **As built (O6, 2026-12-15):** `modukit-host --replay=<file> [--pacing=...]` boots an empty
-  kernel, subscribes its own receivers for the recorded topics, and re-publishes each stored
-  payload envelope through the bus as a virtual publisher; it prints `replay message` rows
-  and exits. It does **not** start deployed bundles: feeding a recording into a live
-  deployment (bundles ACTIVE, recorded topics delivered to real subscribers) is the
-  adoption-last-mile B5 target (`docs/plans/adoption-last-mile/PLAN.md` §9).
-- **Virtual publisher (contract):** the recorded bytes re-enter the bus with identical
-  envelopes; content is deterministic, timing is not. A file with a recorded topic that has
-  no consumer fails with `no consumer for <topic>` rather than dropping it silently.
+- **As built (O6 + B5):** `modukit-host <manifest|deploy-dir|--root <dir>> --replay=<file>
+  [--pacing=...]` boots the target deployment normally, waits for bundles to become ACTIVE
+  and for a live subscriber on every recorded topic (bundle subscription or a recorder
+  allowlist), then injects the stored payload envelopes into the live bus in recorded order
+  and exits cleanly after graceful stop. `modukit-host --replay=<file>` with no deployment
+  target exits 2 (`replay requires a deployment target`).
+- **Virtual publisher (contract):** the recorded bytes re-enter the live bus with identical
+  envelopes; content is deterministic, timing is not. A recorded topic with no live consumer
+  is an explicit failure (`replay gap: no live consumer for <topic>`), never a silent drop.
+  Bundle-originated publishes and side effects during replay are normal bus behaviour.
+  Spawned script/native bundles may publish their own boot messages into a concurrent
+  recording; the replay output still prints the injected message stream.
 - Clock modes: `realtime` (wall pacing) | `burst` (bus-max — advances a Step/Sim dial by
   the recorded deltas) | `step` (one message at a time under the dial).
 - **Honest determinism claim**: content replays, timing does not (transport jitter never

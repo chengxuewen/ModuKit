@@ -209,6 +209,20 @@ impl ConfigAdmin {
             .cloned()
     }
 
+    /// All effective values for one bundle (seeded defaults + persisted /
+    /// explicit overrides), sorted by key. Read-only listing surface for the
+    /// offline `modukit config list` operator path.
+    #[must_use]
+    pub fn list(&self, bundle: &BundleId) -> BTreeMap<String, String> {
+        self.store
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .filter(|((owner, _), _)| owner == bundle)
+            .map(|((_, key), value)| (key.clone(), value.clone()))
+            .collect()
+    }
+
     fn persist(&self, bundle: &BundleId) -> Result<(), ConfigError> {
         let Some(root) = &self.dir else {
             return Ok(()); // no persistence attached: the store is the door
@@ -231,6 +245,18 @@ impl Default for ConfigAdmin {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// Read the persisted override file for one bundle from the install tree data
+/// slot (`<data_root>/<bundle-id>/config.toml`). Missing/corrupt files answer
+/// an empty map (the host boot path reports only declared keys it can apply).
+#[must_use]
+pub fn read_persisted_values(data_root: &Path, bundle: &BundleId) -> BTreeMap<String, String> {
+    let path = data_root.join(bundle.as_str()).join("config.toml");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return BTreeMap::new();
+    };
+    toml::from_str::<BTreeMap<String, String>>(&text).unwrap_or_default()
 }
 
 #[cfg(test)]

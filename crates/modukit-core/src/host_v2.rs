@@ -58,6 +58,11 @@ pub(crate) struct V2Context<'a> {
     pub(crate) clock: Option<Clock>,
     pub(crate) bundle_id: Option<BundleId>,
     pub(crate) bundle_timers: Option<&'a Mutex<HashMap<u64, BundleId>>>,
+    /// D115 v4 door: the HostAbiV4 `acquire_context` slot returns this
+    /// kernel-owned context table pointer (the table's `user` stays the
+    /// V2Context so the shared register/bus/timer trampolines keep their one
+    /// context shape).
+    pub(crate) v4_context: Option<*const crate::abi::RuntimeContextV1>,
 }
 
 /// Borrow a caller NUL-string and parse it as a canonical topic id
@@ -291,6 +296,7 @@ pub(crate) fn start_v2(
         clock: None,
         bundle_id: None,
         bundle_timers: None,
+        v4_context: None,
     };
     let table = HostAbiV2 {
         size: HostAbiV2::expected_size(),
@@ -332,5 +338,6 @@ pub(crate) fn v3_context<'a>(
         clock: Some(clock),
         bundle_id: Some(bundle_id),
         bundle_timers: Some(bundle_timers),
+        v4_context: None,
     }
 }

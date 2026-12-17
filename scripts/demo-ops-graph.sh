@@ -135,4 +135,67 @@ case "$diff" in
   *"diff observed-undeclared com.example.graph-consumer"*) ;;
   *) red "diff lacks the undeclared observed service" ;;
 esac
+# B5: machine graph export formats (dot, mermaid, json) on the same fixture.
+dot=$("$CLI" graph --view declared --format dot "$mp" "$mc" 2>&1)
+rc=$?
+[ "$rc" -eq 0 ] || {
+  printf '%s\n' "$dot"
+  red "graph --format dot exited $rc"
+}
+case "$dot" in
+  *"digraph modukit_graph {"*) ;;
+  *) printf '%s\n' "$dot"; red "dot graph lacks the digraph header" ;;
+esac
+case "$dot" in
+  *"label=\"provides\""*) ;;
+  *) printf '%s\n' "$dot"; red "dot graph lacks provides edges" ;;
+esac
+case "$dot" in
+  *"label=\"requires\""*) ;;
+  *) printf '%s\n' "$dot"; red "dot graph lacks requires edges" ;;
+esac
+
+mermaid=$("$CLI" graph --view observed --format mermaid "$mp" "$mc" 2>&1)
+rc=$?
+[ "$rc" -eq 0 ] || {
+  printf '%s\n' "$mermaid"
+  red "graph --format mermaid exited $rc"
+}
+case "$mermaid" in
+  *"flowchart LR"*"provides"*) ;;
+  *) printf '%s\n' "$mermaid"; red "mermaid graph lacks nodes/edges" ;;
+esac
+
+graph_json="$root/graph.json"
+"$CLI" graph --view diff --json "$mp" "$mc" >"$graph_json" 2>"$root/graph-json.err" ||
+  red "graph --json exited non-zero"
+python3 - "$graph_json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+assert data["view"] == "diff", data
+assert data["nodes"], data
+assert any(e["kind"].endswith("provides") for e in data["edges"]), data["edges"]
+assert any(e["kind"] == "observed-undeclared" for e in data["edges"]), data["edges"]
+print("GRAPH-JSON PASS")
+PY
+rc=$?
+[ "$rc" -eq 0 ] || red "graph --json assertions failed"
+
+# B5 negative: a dl manifest is refused by graph too (including declared).
+dl_manifest="$root/graph-dl.toml"
+cat >"$dl_manifest" <<EOF
+id = "com.example.graph-dl"
+version = "0.1.0"
+[entry]
+kind = "dl"
+artifact = "$root/graph-provider/echo.py"
+EOF
+if "$CLI" graph --view declared "$dl_manifest" >"$root/graph-dl.txt" 2>&1; then
+  red "graph accepted a dl manifest"
+fi
+grep -q "graph serves exe manifests only" "$root/graph-dl.txt" ||
+  red "graph dl refusal lacked the documented message"
+
 echo "demo-ops-graph: PASS"

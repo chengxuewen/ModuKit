@@ -106,8 +106,17 @@ impl Supervisor {
     /// host's, so the backoff windows gate deterministically on `advance`.
     #[must_use]
     pub fn with_clock(clock: Clock) -> Self {
+        Self::with_clock_at_root(clock, std::path::PathBuf::from("build/config-live"))
+    }
+
+    /// B5: supervisor whose kernel knows the install tree's data slot as its
+    /// config persistence root (`<host-root>/data`), so persisted overrides
+    /// load at boot and `set_config` writes back to the same slot.
+    #[must_use]
+    pub fn with_clock_at_root(clock: Clock, config_root: std::path::PathBuf) -> Self {
         let (executor, live) = ProcessExecutor::paired();
-        let kernel = Kernel::with_clock_and_executor(clock, Box::new(executor));
+        let kernel =
+            Kernel::with_clock_and_executor_at_root(clock, Box::new(executor), config_root);
         // S2-M3a: the exe executor installs kernel-side proxies for the
         // child's REGISTER announcements through the kernel's own registry
         // door — one shared storage, wired once here.

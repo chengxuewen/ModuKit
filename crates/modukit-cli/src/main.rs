@@ -22,13 +22,14 @@
 //!
 //! Exit codes: 0 ok, 1 environment/template failure, 2 usage.
 
+mod config_cmd;
 mod doctor;
 mod ops;
 mod scaffold;
 
 use std::process::ExitCode;
 
-const USAGE: &str = "usage:\n  modukit new <c|cpp|py|js> <dir>\n  modukit doctor [--prefix <dir>]\n  modukit version\n  modukit status <manifest.toml>\n  modukit graph [--view declared|observed|diff] <manifest.toml>...";
+const USAGE: &str = "usage:\n  modukit new <c|cpp|py|js> <dir>\n  modukit doctor [--prefix <dir>]\n  modukit version\n  modukit status [--json] <manifest.toml>... | --root <host-root>\n  modukit graph [--view declared|observed|diff] [--format text|json|dot|mermaid] <manifest.toml>... | --root <host-root>\n  modukit config set|get|list --root <host-root> ...";
 
 fn usage() -> i32 {
     eprintln!("{USAGE}");
@@ -65,25 +66,39 @@ fn main() -> ExitCode {
             }
             if doctor::run(prefix.as_deref()) { 0 } else { 1 }
         }
-        Some("status") => match args.as_slice() {
-            [_, path] => match ops::status(path) {
-                Ok(()) => 0,
-                Err(err) => {
-                    eprintln!("modukit status: {err}");
-                    1
+        Some("status") => match parse_status_args(&args[1..]) {
+            Some((json, root, paths)) => {
+                match ops::status(ops::StatusRequest { json, root, paths }) {
+                    Ok(()) => 0,
+                    Err(err) => {
+                        eprintln!("modukit status: {err}");
+                        1
+                    }
                 }
-            },
-            _ => usage(),
+            }
+            None => usage(),
         },
         Some("graph") => match parse_graph_args(&args[1..]) {
-            Some((view, paths)) => match ops::graph(view, &paths) {
+            Some((view, format, root, paths)) => {
+                match ops::graph(view, format, root.as_deref(), &paths) {
+                    Ok(()) => 0,
+                    Err(err) => {
+                        eprintln!("modukit graph: {err}");
+                        1
+                    }
+                }
+            }
+            None => usage(),
+        },
+        Some("config") => match config_cmd::parse(&args[1..]) {
+            Some(command) => match config_cmd::run(command) {
                 Ok(()) => 0,
                 Err(err) => {
-                    eprintln!("modukit graph: {err}");
+                    eprintln!("modukit config: {err}");
                     1
                 }
             },
-            None => usage(),
+            None => config_cmd::usage_error(),
         },
         Some("version") if args.len() == 1 => {
             println!("modukit {}", env!("CARGO_PKG_VERSION"));
@@ -103,8 +118,46 @@ fn main() -> ExitCode {
     ExitCode::from(u8::try_from(code).unwrap_or(1))
 }
 
-fn parse_graph_args(args: &[String]) -> Option<(ops::GraphView, Vec<String>)> {
+fn parse_status_args(args: &[String]) -> Option<(bool, Option<String>, Vec<String>)> {
+    let mut json = false;
+    let mut root: Option<String> = None;
+    let mut paths = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--json" => json = true,
+            "--root" if i + 1 < args.len() => {
+                if root.is_some() {
+                    return None;
+                }
+                root = Some(args[i + 1].clone());
+                i += 1;
+            }
+            option if option.starts_with("--") => return None,
+            path => paths.push(path.to_string()),
+        }
+        i += 1;
+    }
+    if root.is_some() && !paths.is_empty() {
+        return None;
+    }
+    if root.is_none() && paths.is_empty() {
+        return None;
+    }
+    Some((json, root, paths))
+}
+
+fn parse_graph_args(
+    args: &[String],
+) -> Option<(
+    ops::GraphView,
+    ops::OutputFormat,
+    Option<String>,
+    Vec<String>,
+)> {
     let mut view = ops::GraphView::Diff;
+    let mut format = ops::OutputFormat::Text;
+    let mut root: Option<String> = None;
     let mut paths = Vec::new();
     let mut i = 0;
     while i < args.len() {
@@ -119,14 +172,36 @@ fn parse_graph_args(args: &[String]) -> Option<(ops::GraphView, Vec<String>)> {
                     _ => return None,
                 };
             }
+            "--json" => format = ops::OutputFormat::Json,
+            "--format" => {
+                i += 1;
+                let value = args.get(i)?;
+                format = match value.as_str() {
+                    "text" => ops::OutputFormat::Text,
+                    "json" => ops::OutputFormat::Json,
+                    "dot" => ops::OutputFormat::Dot,
+                    "mermaid" => ops::OutputFormat::Mermaid,
+                    _ => return None,
+                };
+            }
+            "--root" if i + 1 < args.len() => {
+                if root.is_some() {
+                    return None;
+                }
+                root = Some(args[i + 1].clone());
+                i += 1;
+            }
             option if option.starts_with("--") => return None,
             path => paths.push(path.to_string()),
         }
         i += 1;
     }
-    if paths.is_empty() {
+    if root.is_some() && !paths.is_empty() {
+        return None;
+    }
+    if root.is_none() && paths.is_empty() {
         None
     } else {
-        Some((view, paths))
+        Some((view, format, root, paths))
     }
 }

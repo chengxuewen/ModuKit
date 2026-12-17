@@ -66,6 +66,33 @@ fn cmp_versions(a: &[u64], b: &[u64]) -> std::cmp::Ordering {
     std::cmp::Ordering::Equal
 }
 
+impl std::fmt::Display for VersionRange {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut first = true;
+        for comparator in &self.comparators {
+            if !first {
+                f.write_str(",")?;
+            }
+            first = false;
+            let op = match comparator.op {
+                Op::Gt => ">",
+                Op::Ge => ">=",
+                Op::Lt => "<",
+                Op::Le => "<=",
+                Op::Eq => "=",
+            };
+            f.write_str(op)?;
+            let version: Vec<String> = comparator
+                .version
+                .iter()
+                .map(|segment| segment.to_string())
+                .collect();
+            f.write_str(&version.join("."))?;
+        }
+        Ok(())
+    }
+}
+
 impl VersionRange {
     /// Parse a comma-separated comparator range (e.g. `>=1.2,<2`).
     ///

@@ -97,6 +97,48 @@ type = "how-to"
 group = "Tutorials"
 
 [[chapter]]
+title = "09 - Concepts and glossary"
+source = "docs/tutorials/09-concepts-and-glossary.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "10 - Configuration and deployment"
+source = "docs/tutorials/10-config-and-deploy.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "11 - Ops, logs, status and graph"
+source = "docs/tutorials/11-ops-logs-status-graph.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "12 - Recording and replay"
+source = "docs/tutorials/12-record-replay.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "13 - Deploy, update and rollback"
+source = "docs/tutorials/13-deploy-update-compose.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "14 - Troubleshooting and error codes"
+source = "docs/tutorials/14-troubleshooting.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "15 - The composed example"
+source = "docs/tutorials/15-composed-example.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
 title = "Call & Dependency Graph"
 source = "web/graph.md"
 type = "reference"

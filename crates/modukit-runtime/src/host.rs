@@ -38,8 +38,10 @@ use modukit_core::identity::BundleId;
 use modukit_core::introspect::{HostHeader, LedgerDump, ManifestSnapshot};
 use modukit_core::kernel::Kernel;
 use modukit_core::lifecycle::BundleState;
+use modukit_core::logger::LogLevel;
 use modukit_core::manifest::Manifest;
 
+mod log_sink;
 mod recorder;
 mod replay;
 mod root;
@@ -81,12 +83,15 @@ struct HostArgs {
     manifest: Option<String>,
     root: Option<String>,
     domain: ClockDomain,
+    clock_explicit: bool,
     ops: Option<String>,
     record: Option<String>,
     allow_topics: Vec<String>,
     verify_record: Option<String>,
     replay: Option<String>,
     pacing: String,
+    log_file: Option<String>,
+    log_stderr: bool,
 }
 
 fn parse_args() -> HostArgs {
@@ -94,16 +99,20 @@ fn parse_args() -> HostArgs {
         manifest: None,
         root: None,
         domain: ClockDomain::Real,
+        clock_explicit: false,
         ops: None,
         record: None,
         allow_topics: Vec::new(),
         verify_record: None,
         replay: None,
         pacing: "burst".to_string(),
+        log_file: None,
+        log_stderr: false,
     };
     let mut raw_args = std::env::args().skip(1);
     while let Some(arg) = raw_args.next() {
         if let Some(rest) = arg.strip_prefix("--clock=") {
+            parsed.clock_explicit = true;
             parsed.domain = match rest {
                 "step" => ClockDomain::Step,
                 "real" => ClockDomain::Real,
@@ -112,6 +121,21 @@ fn parse_args() -> HostArgs {
                     usage()
                 }
             };
+        } else if let Some(rest) = arg.strip_prefix("--log-file=") {
+            if rest.is_empty() {
+                usage();
+            }
+            parsed.log_file = Some(rest.to_string());
+        } else if arg == "--log-file" {
+            let Some(value) = raw_args.next() else {
+                usage()
+            };
+            if value.starts_with("--") {
+                usage();
+            }
+            parsed.log_file = Some(value);
+        } else if arg == "--log-stderr" {
+            parsed.log_stderr = true;
         } else if let Some(rest) = arg.strip_prefix("--ops=") {
             parsed.ops = Some(rest.to_string());
         } else if let Some(rest) = arg.strip_prefix("--record=") {
@@ -154,6 +178,8 @@ fn parse_args() -> HostArgs {
                 "modukit-host <manifest.toml | deploy-dir | --root <host-root>> [--clock=step|real] [--ops=lb|query:<filter>|dm|header]"
             );
             println!("                [--record=<file>] [--allow-topic=<topic>]...");
+            println!("                [--log-file=<file>] [--log-stderr]");
+            println!("                [--replay=<file> [--pacing=realtime|burst|step]]");
             println!("modukit-host --verify-record=<file>");
             println!("  Supervise one exe bundle, a directory of *.toml manifests, or an");
             println!("  install root (--root <dir>: bundles/<id>/<version> with active/");
@@ -161,6 +187,9 @@ fn parse_args() -> HostArgs {
             println!("  install, resolve, start (boot DAG by start_level + deps), then");
             println!("  drive the supervisor loop (crash-watch, D3 restarts, due-job");
             println!("  posting) until SIGTERM/SIGINT: reverse stop order, exit 0.");
+            println!("  --log-file: append structured log records; --log-stderr mirrors them.");
+            println!("  --replay=<file>: boot the target deployment, then inject recorded");
+            println!("  messages into its live bus (missing consumer = replay gap failure).");
             println!("  --ops: READ-ONLY diagnose mode - boot, run one command over the");
             println!("  live state, print, graceful stop, exit 0 (lb = bundles, query =");
             println!("  property-filter over services, dm = dependency report, header =");
@@ -184,6 +213,10 @@ fn parse_args() -> HostArgs {
     if parsed.manifest.is_some() && parsed.root.is_some() {
         usage();
     }
+    if parsed.log_stderr && parsed.log_file.is_none() {
+        eprintln!("modukit-host: --log-stderr requires --log-file");
+        usage();
+    }
     if parsed.verify_record.is_none()
         && parsed.replay.is_none()
         && parsed.manifest.is_none()
@@ -194,49 +227,47 @@ fn parse_args() -> HostArgs {
     parsed
 }
 
-fn run_replay(path: &str, pacing_text: &str) -> i32 {
-    let pacing = match replay::Pacing::parse(pacing_text) {
-        Ok(pacing) => pacing,
-        Err(err) => {
-            eprintln!("modukit-host: replay: {err}");
-            return 2;
-        }
-    };
-    let mut replay = match replay::Replay::open(Path::new(path), pacing) {
-        Ok(replay) => replay,
-        Err(err) => {
-            eprintln!("modukit-host: replay: {err}");
-            return 1;
-        }
-    };
-    let clock_domain = replay.clock_domain();
-    let kernel = Kernel::with_clock(Clock::new(clock_domain));
-    let mut receivers = BTreeMap::new();
-    for topic in replay.topics() {
-        let topic_id = match modukit_core::identity::TopicId::try_new(topic.clone()) {
-            Ok(topic_id) => topic_id,
-            Err(err) => {
-                eprintln!("modukit-host: replay: bad recorded topic {topic:?}: {err:?}");
-                return 1;
-            }
-        };
-        match kernel.bus().subscribe(&topic_id) {
-            Ok(receiver) => {
-                receivers.insert(topic, receiver);
-            }
-            Err(err) => {
-                eprintln!("modukit-host: replay subscribe {topic}: {err:?}");
-                return 1;
-            }
-        }
-    }
+/// B5: inject a recorded file into a booted target deployment's live bus.
+/// The recorded topics must already have live consumers (bundle subscriptions
+/// or a recorder allowlist); a missing consumer is an explicit replay gap
+/// failure, never a silent drop.
+fn replay_into(
+    kernel: &Kernel,
+    replay: &mut replay::Replay,
+    recorder: &mut Option<recorder::Recorder>,
+    log_sink: &mut Option<log_sink::LogSink>,
+) -> i32 {
     println!(
         "replay header clock_domain={} pacing={}",
-        clock_domain_name(clock_domain),
+        clock_domain_name(replay.clock_domain()),
         replay.pacing().name()
     );
+    let topics = replay.topics();
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
     loop {
-        let next = match replay.next(&kernel) {
+        let stats = kernel.bus().topic_stats();
+        let mut missing = Vec::new();
+        for topic in &topics {
+            let live = stats
+                .iter()
+                .any(|stat| &stat.topic == topic && stat.subscribers > 0);
+            if !live {
+                missing.push(topic.clone());
+            }
+        }
+        if missing.is_empty() {
+            break;
+        }
+        if std::time::Instant::now() >= deadline {
+            for topic in missing {
+                eprintln!("modukit-host: replay gap: no live consumer for {topic}");
+            }
+            return 1;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    loop {
+        let next = match replay.next(kernel) {
             Ok(next) => next,
             Err(err) => {
                 eprintln!("modukit-host: replay: {err}");
@@ -246,24 +277,33 @@ fn run_replay(path: &str, pacing_text: &str) -> i32 {
         let Some(message) = next else {
             break;
         };
-        let Some(receiver) = receivers.get_mut(&message.topic) else {
-            eprintln!("modukit-host: replay: no consumer for {}", message.topic);
-            return 1;
-        };
-        let Some(observed) = receiver.try_recv() else {
-            eprintln!(
-                "modukit-host: replay: consumer saw no message for {}",
-                message.topic
-            );
-            return 1;
-        };
         println!(
             "replay message topic={} seq={} qos={} data_hex={}",
             message.topic,
             message.seq,
             message.qos,
-            hex_encode(&observed)
+            hex_encode(&message.data)
         );
+        if let Some(rec) = recorder.as_mut() {
+            let now = kernel.clock().now().raw();
+            if let Err(err) = rec.pump(kernel, now) {
+                eprintln!("modukit-host: record pump: {err}");
+                return 1;
+            }
+        }
+        if let Some(sink) = log_sink.as_mut() {
+            if let Err(err) = sink.pump(kernel) {
+                eprintln!("modukit-host: {err}");
+                return 1;
+            }
+        }
+    }
+    if let Some(rec) = recorder.as_mut() {
+        let now = kernel.clock().now().raw();
+        if let Err(err) = rec.pump(kernel, now) {
+            eprintln!("modukit-host: record pump: {err}");
+            return 1;
+        }
     }
     0
 }
@@ -287,6 +327,9 @@ fn run_verify_record(path: &str) -> i32 {
             }
             for (topic, count) in &report.messages {
                 println!("record messages {topic} {count}");
+            }
+            for (topic, bytes) in &report.payloads {
+                println!("record payload {topic} {}", hex_encode(bytes));
             }
             for gap in &report.gaps {
                 println!(
@@ -316,15 +359,49 @@ fn finish_recorder(recorder: Option<recorder::Recorder>, kernel: &Kernel) -> boo
     }
 }
 
+fn finish_log_sink(log_sink: &mut Option<log_sink::LogSink>, kernel: &Kernel) -> bool {
+    let Some(sink) = log_sink.as_mut() else {
+        return true;
+    };
+    match sink.finish(kernel) {
+        Ok(()) => true,
+        Err(err) => {
+            eprintln!("modukit-host: {err}");
+            false
+        }
+    }
+}
+
+fn pump_log_sink(log_sink: &mut Option<log_sink::LogSink>, kernel: &Kernel) {
+    if let Some(sink) = log_sink.as_mut() {
+        if let Err(err) = sink.pump(kernel) {
+            eprintln!("modukit-host: {err}");
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn run(
     path: &str,
     domain: ClockDomain,
     ops: Option<String>,
     record: Option<&str>,
     allow_topics: &[String],
+    log_file: Option<&str>,
+    log_stderr: bool,
+    replay_session: Option<replay::Replay>,
 ) -> i32 {
     if Path::new(path).is_dir() {
-        return run_deploy_dir(path, domain, ops, record, allow_topics);
+        return run_deploy_dir(
+            path,
+            domain,
+            ops,
+            record,
+            allow_topics,
+            log_file,
+            log_stderr,
+            replay_session,
+        );
     }
     let text = match std::fs::read_to_string(Path::new(path)) {
         Ok(text) => text,
@@ -360,6 +437,16 @@ fn run(
 
     // The production pair in one constructor (proc_supervisor.rs with_clock).
     let sup = Supervisor::with_clock(Clock::new(domain));
+    let mut log_sink = match log_file {
+        Some(path) => match log_sink::LogSink::open(Path::new(path), log_stderr) {
+            Ok(sink) => Some(sink),
+            Err(err) => {
+                eprintln!("modukit-host: {err}");
+                return 8;
+            }
+        },
+        None => None,
+    };
     feed_host_header(sup.kernel(), domain, vec![raw_manifest]);
     let mut recorder = match record {
         Some(record_path) => {
@@ -386,11 +473,45 @@ fn run(
         return 6;
     }
     println!("modukit-host: ACTIVE bundle={id}");
+    sup.kernel().logger().log(
+        LogLevel::Info,
+        "org.modukit.host",
+        &format!("ACTIVE bundle={id}"),
+        Vec::new(),
+    );
     if let Some(rec) = recorder.as_mut() {
         let now = sup.kernel().clock().now().raw();
         if let Err(err) = rec.pump(sup.kernel(), now) {
             eprintln!("modukit-host: record pump: {err}");
         }
+    }
+    pump_log_sink(&mut log_sink, sup.kernel());
+
+    // B5 replay: inject into the booted deployment's live bus once ACTIVE.
+    if let Some(mut replay_session) = replay_session {
+        let replay_rc = replay_into(
+            sup.kernel(),
+            &mut replay_session,
+            &mut recorder,
+            &mut log_sink,
+        );
+        let stop_rc = match sup.kernel().stop(&pid) {
+            Ok(()) => {
+                println!("modukit-host: stopped bundle={id}");
+                0
+            }
+            Err(err) => {
+                eprintln!("modukit-host: graceful stop failed: {err}");
+                1
+            }
+        };
+        let record_ok = finish_recorder(recorder.take(), sup.kernel());
+        let sink_ok = finish_log_sink(&mut log_sink, sup.kernel());
+        return if replay_rc == 0 && stop_rc == 0 && record_ok && sink_ok {
+            0
+        } else {
+            1
+        };
     }
 
     // S4 ops mode: boot, run ONE read-only command over the live state,
@@ -407,7 +528,12 @@ fn run(
             }
         };
         let record_ok = finish_recorder(recorder.take(), sup.kernel());
-        return if stop_rc == 0 && record_ok { 0 } else { 1 };
+        let sink_ok = finish_log_sink(&mut log_sink, sup.kernel());
+        return if stop_rc == 0 && record_ok && sink_ok {
+            0
+        } else {
+            1
+        };
     }
 
     // The host loop (S2-M1 E1's home): one bounded drive per pass; pacing
@@ -431,6 +557,7 @@ fn run(
                 eprintln!("modukit-host: record pump: {err}");
             }
         }
+        pump_log_sink(&mut log_sink, sup.kernel());
         if domain == ClockDomain::Real {
             std::thread::sleep(IDLE_PARK);
         }
@@ -446,7 +573,12 @@ fn run(
         }
     };
     let record_ok = finish_recorder(recorder.take(), sup.kernel());
-    if stop_rc == 0 && record_ok { 0 } else { 1 }
+    let sink_ok = finish_log_sink(&mut log_sink, sup.kernel());
+    if stop_rc == 0 && record_ok && sink_ok {
+        0
+    } else {
+        1
+    }
 }
 
 /// One manifest loaded from a deploy directory (O3 boot DAG) or install root.
@@ -644,12 +776,16 @@ fn shutdown_deploy(sup: &Supervisor, started: &[BundleId], installed: &[BundleId
     rc
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_deploy_dir(
     path: &str,
     domain: ClockDomain,
     ops: Option<String>,
     record: Option<&str>,
     allow_topics: &[String],
+    log_file: Option<&str>,
+    log_stderr: bool,
+    replay_session: Option<replay::Replay>,
 ) -> i32 {
     let entries = match load_deploy_dir(path) {
         Ok(entries) => entries,
@@ -658,15 +794,30 @@ fn run_deploy_dir(
             return 3;
         }
     };
-    run_entries(entries, domain, ops, record, allow_topics, false)
+    run_entries(
+        entries,
+        domain,
+        ops,
+        record,
+        allow_topics,
+        None,
+        log_file,
+        log_stderr,
+        replay_session,
+        false,
+    )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_root(
     root_path: &str,
     domain: ClockDomain,
     ops: Option<String>,
     record: Option<&str>,
     allow_topics: &[String],
+    log_file: Option<&str>,
+    log_stderr: bool,
+    replay_session: Option<replay::Replay>,
 ) -> i32 {
     let root_entries = match root::load_root(Path::new(root_path)) {
         Ok(entries) => entries,
@@ -686,19 +837,50 @@ fn run_root(
             activation: Some(entry.activation),
         })
         .collect();
-    run_entries(entries, domain, ops, record, allow_topics, true)
+    let data_root = Path::new(root_path).join("data");
+    run_entries(
+        entries,
+        domain,
+        ops,
+        record,
+        allow_topics,
+        Some(&data_root),
+        log_file,
+        log_stderr,
+        replay_session,
+        true,
+    )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_entries(
     entries: Vec<HostEntry>,
     domain: ClockDomain,
     ops: Option<String>,
     record: Option<&str>,
     allow_topics: &[String],
+    data_root: Option<&Path>,
+    log_file: Option<&str>,
+    log_stderr: bool,
+    replay_session: Option<replay::Replay>,
     strict_root: bool,
 ) -> i32 {
     let order = boot_order(&entries);
-    let sup = Supervisor::with_clock(Clock::new(domain));
+    let sup = if let Some(data_root) = data_root {
+        Supervisor::with_clock_at_root(Clock::new(domain), data_root.to_path_buf())
+    } else {
+        Supervisor::with_clock(Clock::new(domain))
+    };
+    let mut log_sink = match log_file {
+        Some(path) => match log_sink::LogSink::open(Path::new(path), log_stderr) {
+            Ok(sink) => Some(sink),
+            Err(err) => {
+                eprintln!("modukit-host: {err}");
+                return 8;
+            }
+        },
+        None => None,
+    };
     feed_host_header(
         sup.kernel(),
         domain,
@@ -733,6 +915,16 @@ fn run_entries(
             return 4;
         }
         installed.push(entry.id.clone());
+    }
+    if let Some(data_root) = data_root {
+        for entry in &entries {
+            let persisted = modukit_core::config::read_persisted_values(data_root, &entry.id);
+            for (key, value) in persisted {
+                if let Err(err) = sup.kernel().set_config(&entry.id, &key, &value) {
+                    eprintln!("modukit-host: persisted config {} {key}: {err}", entry.id);
+                }
+            }
+        }
     }
     let mut started: Vec<BundleId> = Vec::new();
     let mut seen: BTreeSet<String> = BTreeSet::new();
@@ -772,6 +964,14 @@ fn run_entries(
             failure = Some(6);
             break;
         }
+        if started_ok {
+            sup.kernel().logger().log(
+                LogLevel::Info,
+                "org.modukit.host",
+                &format!("ACTIVE bundle={id}"),
+                Vec::new(),
+            );
+        }
         capture_active(sup.kernel(), &entries, &order, &mut started, &mut seen);
         if started_ok && let Some(activation) = &entry.activation {
             if let Err(err) = activation.promote() {
@@ -784,6 +984,7 @@ fn run_entries(
     if let Some(code) = failure {
         let _ = shutdown_deploy(&sup, &started, &installed);
         let _ = finish_recorder(recorder.take(), sup.kernel());
+        let _ = finish_log_sink(&mut log_sink, sup.kernel());
         return code;
     }
     if let Some(rec) = recorder.as_mut() {
@@ -792,13 +993,48 @@ fn run_entries(
             eprintln!("modukit-host: record pump: {err}");
         }
     }
+    pump_log_sink(&mut log_sink, sup.kernel());
+
+    if let Some(mut replay_session) = replay_session {
+        let replay_rc = replay_into(
+            sup.kernel(),
+            &mut replay_session,
+            &mut recorder,
+            &mut log_sink,
+        );
+        sup.kernel().logger().log(
+            LogLevel::Info,
+            "org.modukit.host",
+            "stopping deployment",
+            Vec::new(),
+        );
+        let stop_rc = shutdown_deploy(&sup, &started, &installed);
+        let record_ok = finish_recorder(recorder.take(), sup.kernel());
+        let sink_ok = finish_log_sink(&mut log_sink, sup.kernel());
+        return if replay_rc == 0 && stop_rc == 0 && record_ok && sink_ok {
+            0
+        } else {
+            1
+        };
+    }
 
     if let Some(cmd) = ops {
         let out = run_ops(sup.kernel(), &cmd);
         print!("{out}");
+        sup.kernel().logger().log(
+            LogLevel::Info,
+            "org.modukit.host",
+            "stopping deployment",
+            Vec::new(),
+        );
         let stop_rc = shutdown_deploy(&sup, &started, &installed);
         let record_ok = finish_recorder(recorder.take(), sup.kernel());
-        return if stop_rc == 0 && record_ok { 0 } else { 1 };
+        let sink_ok = finish_log_sink(&mut log_sink, sup.kernel());
+        return if stop_rc == 0 && record_ok && sink_ok {
+            0
+        } else {
+            1
+        };
     }
 
     while RUNNING.load(Ordering::Relaxed) {
@@ -825,13 +1061,25 @@ fn run_entries(
                 eprintln!("modukit-host: record pump: {err}");
             }
         }
+        pump_log_sink(&mut log_sink, sup.kernel());
         if domain == ClockDomain::Real {
             std::thread::sleep(IDLE_PARK);
         }
     }
+    sup.kernel().logger().log(
+        LogLevel::Info,
+        "org.modukit.host",
+        "stopping deployment",
+        Vec::new(),
+    );
     let stop_rc = shutdown_deploy(&sup, &started, &installed);
     let record_ok = finish_recorder(recorder.take(), sup.kernel());
-    if stop_rc == 0 && record_ok { 0 } else { 1 }
+    let sink_ok = finish_log_sink(&mut log_sink, sup.kernel());
+    if stop_rc == 0 && record_ok && sink_ok {
+        0
+    } else {
+        1
+    }
 }
 
 /// The three READ-ONLY ops commands (S4; the celix shell shape, bounded).
@@ -917,18 +1165,49 @@ fn main() {
     if let Some(path) = args.verify_record.as_deref() {
         std::process::exit(run_verify_record(path));
     }
-    if let Some(path) = args.replay.as_deref() {
-        std::process::exit(run_replay(path, &args.pacing));
-    }
     let HostArgs {
         manifest,
         root,
         domain,
+        clock_explicit,
         ops,
         record,
         allow_topics,
+        replay,
+        pacing,
+        log_file,
+        log_stderr,
         ..
     } = args;
+    let mut domain = domain;
+    let replay_session = if let Some(path) = replay.as_deref() {
+        if manifest.is_none() && root.is_none() {
+            eprintln!(
+                "modukit-host: replay requires a deployment target (manifest.toml, deploy-dir, or --root <host-root>)"
+            );
+            std::process::exit(2);
+        }
+        let pacing = match replay::Pacing::parse(&pacing) {
+            Ok(pacing) => pacing,
+            Err(err) => {
+                eprintln!("modukit-host: replay: {err}");
+                std::process::exit(2);
+            }
+        };
+        let session = match replay::Replay::open(Path::new(path), pacing) {
+            Ok(session) => session,
+            Err(err) => {
+                eprintln!("modukit-host: replay: {err}");
+                std::process::exit(1);
+            }
+        };
+        if !clock_explicit {
+            domain = session.clock_domain();
+        }
+        Some(session)
+    } else {
+        None
+    };
     // SAFETY: see the extern declaration above — two fixed signums, one
     // async-signal-safe handler.
     unsafe {
@@ -936,10 +1215,28 @@ fn main() {
         signal(2, on_signal); // SIGINT
     }
     let code = if let Some(root_path) = root.as_deref() {
-        run_root(root_path, domain, ops, record.as_deref(), &allow_topics)
+        run_root(
+            root_path,
+            domain,
+            ops,
+            record.as_deref(),
+            &allow_topics,
+            log_file.as_deref(),
+            log_stderr,
+            replay_session,
+        )
     } else {
         let path = manifest.unwrap_or_else(|| usage());
-        run(&path, domain, ops, record.as_deref(), &allow_topics)
+        run(
+            &path,
+            domain,
+            ops,
+            record.as_deref(),
+            &allow_topics,
+            log_file.as_deref(),
+            log_stderr,
+            replay_session,
+        )
     };
     std::process::exit(code);
 }
