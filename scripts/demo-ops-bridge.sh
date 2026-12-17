@@ -139,6 +139,7 @@ header, rest = buf.split(b"\r\n\r\n", 1)
 text = header.decode("latin1")
 assert text.startswith("HTTP/1.1 101"), text
 assert "foxglove.sdk.v1" in text, "subprotocol echo missing"
+rx_buf = bytearray(rest)
 
 
 def send_frame(opcode, payload):
@@ -159,21 +160,17 @@ def send_frame(opcode, payload):
 
 
 def read_exact(n):
-    data = bytearray()
-    while len(data) < n:
-        chunk = sock.recv(n - len(data))
+    while len(rx_buf) < n:
+        chunk = sock.recv(4096)
         assert chunk, "websocket EOF"
-        data += chunk
-    return bytes(data)
+        rx_buf.extend(chunk)
+    data = bytes(rx_buf[:n])
+    del rx_buf[:n]
+    return data
 
 
 def read_frame():
-    global rest
-    if rest:
-        head = rest[:2]
-        rest = rest[2:]
-    else:
-        head = read_exact(2)
+    head = read_exact(2)
     b1, b2 = head[0], head[1]
     opcode = b1 & 0x0F
     length = b2 & 0x7F
