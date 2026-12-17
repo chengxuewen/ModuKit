@@ -720,6 +720,10 @@ bare donor number and observes red.
 
 ## 9. Change log
 
+- 2026-12-16: GB-4 pin-gate half closed by opencode-v2 governance T4.4
+  (gate-mcp compares present MCP server versions against the registry pins);
+  the `modukit.sh mcp doctor` half remains open with owner `agent-infra`;
+  see section 10.
 - 2026-12-14 v5: GB-13 added and landed as D117 - the OpenDIADS round two
   (six roles, three team maps, shell triad, five gates); v1's "role tree has no
   substrate" discard superseded by the donor's own role rule; donor batch,
@@ -739,3 +743,18 @@ bare donor number and observes red.
   and GB-11 multi-project memory evidence.
 - 2026-11-04 v1: plan created from the MediaServo / VisiaEngine governance
   review; P1/P2/P3 split, explicit non-goals, and D111 gate recorded.
+
+## 10. 2026-12-16 - GB-4 status update (opencode-v2 governance T4.4)
+
+- **Closed (pin-gate half)**: `scripts/gate-mcp.py` now compares present MCP
+  server versions against the pins in `scripts/agents/mcp-servers.json` through
+  the shared `scripts/agents/mcp-cli.py` helpers (`installed_version`,
+  `pin_state`). A present pin mismatch is RED; a missing npm package or absent
+  pixi env stays SKIP. `python3 scripts/gate-mcp.py --self-test` covers the
+  fake-registry map; the change is recorded under T4.4 in
+  `docs/plans/opencode-v2-governance/PLAN.md`.
+- **Still open (doctor half)**: `modukit.sh mcp doctor` is not implemented; the
+  environment doctor acceptance (pixi availability, launcher paths, config
+  shape, server names, GUI PATH inheritance, `http_proxy`/`no_proxy` localhost
+  bypass, TMPDIR writability, always exit 0) remains open with owner
+  `agent-infra`.

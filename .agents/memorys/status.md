@@ -44,7 +44,8 @@ Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2
 
 ## Repo Audit
 
-- **2026-12-14 #2 audit findings/dismissals** and earlier settled rows moved verbatim to `history-archive.md` (2026-12-16 offload entry); the 2026-12-16 repo-audit paragraph lands here after the opencode-v2 governance round.
+- **2026-12-14 #2 audit findings/dismissals** and earlier settled rows moved verbatim to `history-archive.md` (2026-12-16 offload entry).
+- **Full 2026-12-16 agent-governance audit** (plan of record `docs/plans/opencode-v2-governance/PLAN.md` v4, executed in four batches): findings were v1 OpenCode config drift (unavailable model, broken extensions, legacy keys), unrendered role cards, an 89,956-byte instruction payload with a false status `< 8000` claim, and uncovered gate holes. Fixed: v2 config + `new-api/flash`, three-host role rendering + `build-ci` + quotas, edit-safety split + status budget + memory indexes, and standing gates for scripts, rules/leg parity, generated-tracked, MCP pins, workspace manifest and the 2D reporter. Refuted assumptions: OpenCode v2 drops LSP (schema still accepts `lsp: true`; probe stays open); role cards were documentation-only (now rendered to three hosts); `superpowers` extension needed (ruling: local brainstorming skill only); status size was already gated (it was prose-only). Dismissed/deferred: PolyOrch v1 config (upstream per C2), MediaServo donor gitlink drift (donor evidence pinned to local SHAs), GB-4 `mcp doctor` half (owner `agent-infra`, recorded in the sibling plan), and full `check.sh` green blocked by the pre-existing `demo-ops-bridge` flake (product demo, deferred).
 
 ## Open Items
 
