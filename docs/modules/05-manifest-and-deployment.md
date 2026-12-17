@@ -399,7 +399,11 @@ triggers - this section is the exhibit for the D37 standalone-tool hearing:
 
 ## 6.6 Build-to-bundle: `modukit build` (D55)
 
-The build endpoint for a bundle is a deploy-ready bundle. `modukit build` detects the
+> **Landing state (2026-12-17): design-only, not landed.** No `modukit build` command exists
+> yet; the shipped path is the CMake pack adapter plus `modukit-bundle pack` (manifest +
+> `[[files]]` checklist) and D28 install. The text below is the D55 design record.
+
+The build endpoint for a bundle is a deploy-ready bundle. The design for `modukit build` detects the
 author's build system (CMake/Cargo/build.zig), compiles into a temp area, assembles the
 standard layout (modukit.toml + artifact + lib/ + vendor/ + resources/), locks $ORIGIN
 RPATH, collects dependencies, and emits the hash manifest -

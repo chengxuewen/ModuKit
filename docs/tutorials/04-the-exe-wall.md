@@ -29,8 +29,10 @@ The transcript walks: exe bundle -> HELLO cross-check -> proxy echo
 kernel-side -> wire dial -> crash/revive budget -> ORPHAN-PROOF (SIGKILL
 the host, the runner self-dies, zero stray processes). The census at the
 end is the point: a killed host leaves zero orphans. The proof's own
-arrangement is quoted from `examples/rs/stage2_demo.rs:291-298`:
+arrangement is quoted from the `count_runner_procs` check in
+`examples/rs/stage2_demo.rs`:
 
+<!-- cite path="examples/rs/stage2_demo.rs" symbol="count_runner_procs" -->
 ```rust
     // [12] ORPHAN-PROOF (new proof, nothing like it anywhere): modukit-host
     // as a REAL child process; its runner grandchild must die ALONE when the
@@ -60,11 +62,11 @@ pair also carries the C band: the same leg ends with `C-DEMO PASS`
 
 ## The sabotage levers
 
-Every exe leg documents how to make it RED: stage2 and m2 carry
-`DEMO_STAGE2_SABOTAGE`-class hooks, and the script-bundle legs prove
-theirs inline on every green run (chapter 06). Run a leg with its lever
-set, watch the typed refusal, then re-run green - the refusals are the
-product, not the failure.
+The exe legs document how to make themselves RED: stage2 and the
+stage4-m2 leg carry sabotage hooks, and the script-bundle legs prove theirs
+inline on every green run (chapter 06). Check a leg's header for its exact
+lever name; run it with the lever set, watch the typed refusal, then re-run
+green - the refusals are the product, not the failure.
 
 ## Why a wall at all
 

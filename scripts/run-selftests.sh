@@ -54,6 +54,8 @@ run python3 scripts/agents/check-manifest.py --self-test
 run python3 scripts/gate-mcp.py --self-test
 run python3 scripts/check-provenance.py --self-test
 run bash scripts/check-doc-refs.sh --self-test
+run python3 scripts/check-feature-gallery.py --self-test
+run python3 scripts/check-tutorial-citations.py --self-test
 run bash scripts/check-embed-parity.sh --self-test
 run bash scripts/check-lane-table.sh --self-test
 run bash scripts/check-promises.sh --self-test

@@ -1,6 +1,6 @@
 # 09 — Recording and Replay
 
-<!-- module-status: partial - mcap file recorder as an ordinary bus subscriber ships (O5b, D122); replay and retention tiers remain design-only -->
+<!-- module-status: partial - mcap recorder (O5b, D122) and virtual-publisher replay (O6) shipped; retention tiers, log/lifecycle/counter recording and real-deployment replay are design-only -->
 D16. The bus is the instrument (06 §3): a recorder is an ordinary `export`-gated subscriber,
 replay re-enters through a virtual publisher. No side channels, no kernel additions.
 
@@ -39,24 +39,28 @@ replay re-enters through a virtual publisher. No side channels, no kernel additi
   honest absence, never silently-missing data. D16 explicitly REJECTED a deep-kernel
   pre-QoS probe (would tax the common path for a minority diagnostic); the revisit
   trigger is gap-stat insufficiency in practice.
-- **Logs ride the same ring** (D19): `LogEvent`s interleave with frames and lifecycle
-  events by construction — a replay narrates itself.
-- **Counter ticks too** (D21): periodic `CountersTick` events land in the same file — plot
-  curves exist even for replays of replays.
-- Descriptor `local` arms are archived as slot snapshots with one copy — the zero-copy
-  chain legitimately ends at the disk; the copy is on the budget table, not hidden.
+- **Design-only (not in the current mcap file):** logs/lifecycle events sharing the ring
+  (D19), counter ticks (D21), and descriptor-local slot snapshots. The shipped recorder writes
+  only the explicitly allowlisted bus topic payloads plus header metadata/attachments and gap
+  records; a topic with no `--allow-topic` flag is not recorded (default nothing).
+- **Logs and counters boundary:** `Logger` and `Counters` exist in the kernel ring, but the
+  O5b recorder does not subscribe to or serialize them; a recording of a deployment therefore
+  narrates nothing unless the same bytes also cross an allowlisted bus topic.
 
 ## 2. What gets recorded (policy)
 
-**Storage operations (D49)**: every session carries a retention tier - `debug` (default,
-evicted first), `evidence` (protected, weeks), `golden` (never auto-evicted). Eviction =
-lowest tier then oldest; total quota from deploy-TOML with per-tier shares; exhausted =
-evict debug/evidence oldest, and if nothing evictable remains, PAUSE recording with an
-alarm event on the ring (D19) - golden is never quota-overwritten. Rolling ~256MB shard
-cap keeps replay/upload cheap (cloud upload is a SITE-side decision: Foxlet /
-Data Platform read the ordinary files, the framework is uninvolved - D61).
-The scheduler is userspace file management beside the D16
-recorder.
+**As built (2026-12-17):** one mcap file per host run, written from the explicit
+`--allow-topic` allowlist; no rotation, no retention tiers, no quota, no sharding. External
+file management is the operator's side.
+
+**Storage operations (D49, design-only, not landed):** every session carries a retention tier -
+`debug` (default, evicted first), `evidence` (protected, weeks), `golden` (never auto-evicted).
+Eviction = lowest tier then oldest; total quota from deploy-TOML with per-tier shares;
+exhausted = evict debug/evidence oldest, and if nothing evictable remains, PAUSE recording
+with an alarm event on the ring (D19) - golden is never quota-overwritten. Rolling ~256MB
+shard cap keeps replay/upload cheap (cloud upload is a SITE-side decision: Foxlet / Data
+Platform read the ordinary files, the framework is uninvolved - D61). The scheduler is
+userspace file management beside the D16 recorder and remains unlanded.
 
 - Default: **nothing** — recording subscribes per an allowlist that mirrors the D11
   bridge export gates.
@@ -69,19 +73,25 @@ recorder.
 
 ## 3. Replay
 
-- **Virtual publisher**: the file re-enters the bus with identical envelopes; consumers
-  cannot tell replay from live — that is the acceptance property (dogfooding, 07 §5 style).
-- Clock modes: `realtime` (wall pacing) | `burst` (bus-max — feeds the contract suite,
-  incl. its second-placement runs, as fixtures) | `step` (one message at a time — the
-  debugger lane, adjudication 13, expected to merge here).
+- **As built (O6, 2026-12-15):** `modukit-host --replay=<file> [--pacing=...]` boots an empty
+  kernel, subscribes its own receivers for the recorded topics, and re-publishes each stored
+  payload envelope through the bus as a virtual publisher; it prints `replay message` rows
+  and exits. It does **not** start deployed bundles: feeding a recording into a live
+  deployment (bundles ACTIVE, recorded topics delivered to real subscribers) is the
+  adoption-last-mile B5 target (`docs/plans/adoption-last-mile/PLAN.md` §9).
+- **Virtual publisher (contract):** the recorded bytes re-enter the bus with identical
+  envelopes; content is deterministic, timing is not. A file with a recorded topic that has
+  no consumer fails with `no consumer for <topic>` rather than dropping it silently.
+- Clock modes: `realtime` (wall pacing) | `burst` (bus-max — advances a Step/Sim dial by
+  the recorded deltas) | `step` (one message at a time under the dial).
 - **Honest determinism claim**: content replays, timing does not (transport jitter never
   returns); monotonic-offset rule per `dora.md:222`; `capture_ts` stays in the payload,
   seq fields are rewritten to the replay clock.
 - **The dial turns with the film (D20)**: under `step|burst` the replay advances the kernel
   clock (03 §9); the file header records which clock domain was in force (`real|sim|step`)
   beside the manifest snapshot — so sleeps, timeouts and backoffs replay truthfully.
-- Replayed topics carry the file-header QoS; LOSSY during `burst` means readers fast-forward
-  — an ordinary outcome, not a replay bug.
+- Replayed topics carry the recorded channel QoS; LOSSY during `burst` means readers
+  fast-forward — an ordinary outcome, not a replay bug.
 
 ## 4. Container
 
@@ -94,8 +104,12 @@ Adoption acceptance target (D17): a Stage-2 recording must open in Foxglove Stud
 (mcap + protobuf encoding + fdset in the schema header) — failure there triggers the
 fallback container, not a format negotiation with the kernel.
 
-## 5. Year plan
+## 5. Landing status and boundaries
 
-Year 1: this document; recorder-as-subscriber as a DESIGN record only (zero code, zero
-dependency — D5 thin edge intact). Stage 2: recorder bundle + mcap dependency + replay
-publisher; CLI packaging arrives with `modukit-cli` (still out of Stage-1).
+- **Landed:** `modukit-host --record=<file> --allow-topic=<topic>` (O5b), headless
+  `--verify-record=<file>`, and the virtual-publisher `--replay=<file> --pacing=...` (O6);
+  gates `demo-ops-record` / `demo-ops-replay` / `demo-ops-header`.
+- **Not landed (design-only):** retention tiers/quota/sharding (D49), recording of
+  logs/lifecycle events/counter ticks in the mcap stream, generic Foxglove configuration or
+  writeback, and live attach. P2 trigger table:
+  `docs/plans/adoption-last-mile/PLAN.md` §4.

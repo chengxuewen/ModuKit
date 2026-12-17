@@ -155,6 +155,10 @@ The named gates:
 - `cmake-smoke`: cold configure plus two negative paths in `ci`; the full cold
   build/ctest is `pixi run cmake-smoke` at acceptance.
 - `gate-agents`: verifies the generated layers.
+- `feature-gallery`: every `Run it` cell in `docs/features.md` is an executable
+  command whose script/task/gate leg resolves.
+- `tutorial-citations`: every source code block in `docs/tutorials/*.md` carries
+  a path + symbol anchor whose quoted snippet still matches the source.
 
 ## Skills
 
@@ -195,12 +199,13 @@ Generation rules:
 - Forbidden paths (`CODEBUDDY.md`, the `mcp.json` mirror under `.codebuddy/`,
   shadow host skill directories) are checked by `gate-agents`; one red
   observation is recorded in the plan review trail.
-- Activation policy: **full inventory (live count; 42 on 2026-11-04)** (H2b, 2026-10-30).
-  H3 confirmed the host cost is acceptable; no `skills_allowlist` is active.
+- Activation policy: **full inventory** (live count; the gate is the source) (H2b,
+  2026-10-30). H3 confirmed the host cost is acceptable; no `skills_allowlist` is active.
   Revisit only if the skill surface grows or routing noise appears.
 - Repository-side check: `python3 scripts/verify-codebuddy-host.py` verifies the
-  AGENTS.md fallback, 20 RULE.mdc files, 42 skill links, root `.mcp.json`, and
-  `agents-cli.py check`. It cannot see an already-running IDE session.
+  AGENTS.md fallback, the generated RULE.mdc set, the skill links, root `.mcp.json`, and
+  `agents-cli.py check` (counts are measured live, never frozen here). It cannot see an
+  already-running IDE session.
 
 ### Probe log
 
@@ -232,9 +237,10 @@ Generation rules:
 Book sources are English-only (VE D46, 2026-10-30). Other languages are covered by
 reader-side browser translation (Edge/Chrome built-in, Immersive Translate): there
 are no PO catalogs, no `BOOK_LANG` builds, no gettext preprocessor, and no
-per-release translation maintenance. `book-build` writes build/book/en only;
-`book-serve` is a foreground LAN server with a rebuild watcher; `book-graph`
-refreshes `graph.json`/`meta.json` without rebuilding the site. The SDD clauses
+per-release translation maintenance. `book-build` writes build/book/en only and defaults
+to the public build (internal plan chapters excluded; pass `--internal` to include them
+for maintainer builds); `book-serve` is a foreground LAN server with a rebuild watcher;
+`book-graph` refreshes `graph.json`/`meta.json` without rebuilding the site. The SDD clauses
 under `docs/sdd/` are index entries; `scripts/spec-trace.sh` proves each one has a
 matching `spec:` tag on an existing test.
 

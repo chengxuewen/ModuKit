@@ -114,6 +114,8 @@ The Rust column here is the frozen v1 truth: `abi.rs` layout, consumed by
 | `version` (BundleAbiV1) | hand-written (c band) | planned | native | planned | planned |
 | `start` (BundleAbiV1) | hand-written (c band) | planned | native | planned | planned |
 | `stop` (BundleAbiV1) | hand-written (c band) | planned | native | planned | planned |
+| `size` (HostAbiV1 slot) | header | header | native | planned | planned |
+| `user` (HostAbiV1 context) | header | header | native | planned | planned |
 | `register_service` (HostAbiV1 slot) | hand-written (c band) | planned | native | planned | planned |
 | `modukit_service_call_fn_t` (service-call slot) | header | generated | native | planned | planned |
 

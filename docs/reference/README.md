@@ -44,7 +44,8 @@ Series of profiles for open-source / sibling projects under `.refinfo/`
 | WASM hosts survey | [wasm-plugin-hosts.md](wasm-plugin-hosts.md) | Wasmtime DEPENDENCY-CANDIDATE; Extism BORROW | Sandbox line: wasmtime already named in our canon; Extism's flat C-over-wasm host ABI = same doctrine, different arena; component-model migration friction documented |
 | WebRTC-Rust audit | [webrtc-rust-state.md](webrtc-rust-state.md) | audit | webrtc-rs alive & accelerating; 'getstream-rtc' name/category ERROR (vendor SDK, 36 dl, REJECT); str0m coexists not replaces; Stage-4 decision axis is sans-I/O vs libwebrtc-FFI vs vendor |
 | Whitepaper citations audit | [whitepaper-cited-unvendored.md](whitepaper-cited-unvendored.md) | audit | 7 named-but-unvendored refs: 1 strong (rutis), 1 toy (vnrit), 1 misfire (rustbridge), 4 unresolvable — canon-fix recommendations queued |
-| State & gap analysis (2026-12-11) | [state-gap-analysis-2026-12-11.md](state-gap-analysis-2026-12-11.md) | analysis snapshot | as-built position, gaps, donor comparison, onboarding/refactor playbook; its K1-K6 findings became the kernel-gaps and bundle-pack rounds; dated, never promoted to a plan |
+| State & gap analysis (2026-12-17) | [state-gap-analysis-2026-12-17.md](state-gap-analysis-2026-12-17.md) | analysis snapshot | current as-built position, P0/P1/P2 gaps and the B1 live-doc defect checklist; drives the adoption-last-mile round; dated, never promoted to a plan |
+| State & gap analysis (2026-12-11) | [state-gap-analysis-2026-12-11.md](state-gap-analysis-2026-12-11.md) | analysis snapshot (older) | previous snapshot: as-built position, gaps, donor comparison, onboarding/refactor playbook; its K1-K6 findings became the kernel-gaps and bundle-pack rounds; kept as historical record |
 
 ## Series status
 

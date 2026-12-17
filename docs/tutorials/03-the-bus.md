@@ -35,9 +35,10 @@ The Stage-5 N2 leg hosts the `busv2` fixture
 (`test-bundles/rs/busv2`) on the OTHER side of the process wall:
 the bundle declares ABI v2 (D96), the kernel hands the `HostAbiV2` table
 (the v1 prefix plus four mailbox slots), and the bundle publishes through
-the mailbox. The self-echo discipline is quoted from
-`test-bundles/rs/busv2/src/lib.rs:73-88`:
+the mailbox. The self-echo discipline is quoted from the `mailbox_walk`
+function in `test-bundles/rs/busv2/src/lib.rs`:
 
+<!-- cite path="test-bundles/rs/busv2/src/lib.rs" symbol="mailbox_walk" -->
 ```rust
 fn mailbox_walk(h: &HostAbiV2) -> Result<(), i32> {
     // 1. subscribe first: the publisher must hear its own publish (ruling 6).
@@ -71,9 +72,10 @@ bash scripts/demo-wave2-clock.sh
 A v3 bundle schedules one absolute-deadline job (`timer_schedule`, D99);
 the kernel fires it on the clock's own authority law and rings the per-
 bundle topic `org.modukit.timer.<bundle-id>` (payload: `gen` u64 LE ++
-`token` u64 LE ++ `label` UTF-8, `LOSSY_RING` 64). The schedule call is quoted from
-`test-bundles/rs/timerv3/src/lib.rs:100-106`:
+`token` u64 LE ++ `label` UTF-8, `LOSSY_RING` 64). The schedule call is
+quoted from the `demo_start` body in `test-bundles/rs/timerv3/src/lib.rs`:
 
+<!-- cite path="test-bundles/rs/timerv3/src/lib.rs" symbol="timer_schedule" -->
 ```rust
     // 3. Schedule the one job the census and the bell ride on. The token is
     //    the kernel clock's monotonic counter; the door test decodes the
@@ -95,8 +97,9 @@ A bundle that declares `config_live = ["key", ...]` receives value
 changes as ordinary topics - same publish/subscribe grammar, no second
 mechanism (D29; the face landed in S3-2,
 [../modules/05-manifest-and-deployment.md](../modules/05-manifest-and-deployment.md)
-§6). The demo leg for it is a recorded future item - the canon link is
-the honest path until a leg ships.
+§6). The standing proof is `bash scripts/demo-wave2-config.sh` (install ->
+default -> set -> config event -> uninstall); the kernel path is also shown
+by `examples/rs/config_demo.rs` on the `demo-rs-examples` leg.
 
 ## Next
 

@@ -66,6 +66,12 @@ if [ "${1:-}" = "--self-test" ]; then
     exit 1
   fi
   rm -rf "$s"; mkdir -p "$s"; seed_scratch "$s"
+  printf 'Self-test dead cited filename: `definitely-not-a-repo-file.rs`.\n' >> "$s/docs/tutorials/README.md"
+  if MODUKIT_GATE_INPUT_DIR="$s" bash "$SELF" > /dev/null 2>&1; then
+    echo "self-test FAIL (check-doc-refs.sh): planted bare-filename defect NOT caught"
+    exit 1
+  fi
+  rm -rf "$s"; mkdir -p "$s"; seed_scratch "$s"
   if ! MODUKIT_GATE_INPUT_DIR="$s" bash "$SELF" > /dev/null 2>&1; then
     echo "self-test FAIL (check-doc-refs.sh): clean copies went RED"
     exit 1
@@ -77,7 +83,7 @@ if [ "${1:-}" = "--self-test" ]; then
     exit 1
   fi
   rm -rf "$s"
-  echo "self-test OK (check-doc-refs.sh): backtick red, link red, docs-scope red, tutorials red, clean green, territory skipped"
+  echo "self-test OK (check-doc-refs.sh): backtick red, link red, docs-scope red, tutorials red, bare-filename red, clean green, territory skipped"
   exit 0
 fi
 
@@ -95,6 +101,7 @@ fi
 
 missing=0
 checked=0
+tracked_names=$(git ls-files | sed 's#.*/##' | sort -u)
 
 cands=$(awk '
   BEGIN { REJ = "[\\\\=&|<>;:,\"$(){}]" }
@@ -112,7 +119,13 @@ cands=$(awk '
       last = c; sub(/.*\//, "", last)
       if (last ~ /^[0-9]+-[0-9]+$/) continue
       if (c ~ /[*?\[\]]/) { print "GLOB\t" FILENAME "\t" c; continue }
-      if (index(c, "/") == 0) continue  # bare names are ambiguous prose - skip, never guess
+      if (index(c, "/") == 0) {
+        # Cited bare file names with a known extension must name a real tracked
+        # file (allowlist below covers generated/symbolic names).
+        if (c ~ /^[A-Za-z0-9_.-]+\.(rs|c|cc|cpp|py|mjs|js|h|toml|sh|md|proto|cmake|txt|json|yml|yaml|in)$/)
+          print "NAME\t" FILENAME "\t" c
+        continue
+      }
       print "PATH\t" FILENAME "\t" c
     }
     s = $0
@@ -155,6 +168,17 @@ if [ -n "$cands" ]; then
         checked=$((checked + 1))
         if [ ! -e "$cand" ] && [ ! -e "$dir/$cand" ]; then
           printf 'dead doc-ref: %s -> `%s` (no such path from repo root or %s)\n' "$file" "$cand" "$dir"
+          missing=$((missing + 1))
+        fi
+        ;;
+      NAME)
+        case "$cand" in
+          # Generated, runtime, or symbolic names: not source-tree files.
+          CODEBUDDY.md|graph.json|meta.json|mise.toml|rust-toolchain.toml|modukit.rs|modukit.toml|package-lock.json|package.json|skills-link-map.json|bundle_identity.h|request.proto|reply.proto) continue ;;
+        esac
+        checked=$((checked + 1))
+        if ! printf '%s\n' "$tracked_names" | grep -qxF "$cand"; then
+          printf 'dead doc-filename: %s -> `%s` (no tracked file with this basename)\n' "$file" "$cand"
           missing=$((missing + 1))
         fi
         ;;

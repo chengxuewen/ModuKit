@@ -1,23 +1,27 @@
 # ModuKit Tutorials
 
-Hands-on learning paths. Every command below runs a standing gate leg - the
-repo replays them nightly, so what you copy is what CI proves. Code blocks
-are quoted verbatim from compiled fixtures, with `file:line` provenance (the
-A5 discipline of `docs/plans/_archive/onboarding/PLAN.md`).
+Hands-on learning paths. Commands marked as gate legs run under
+`bash scripts/check.sh` on a local checkout; the GitHub workflow is a standby
+mirror of that same script. Code blocks quoted from repository source carry a
+`path` + `symbol` anchor and a verifiable snippet (checked by
+`scripts/check-tutorial-citations.py`); exact line numbers are intentionally
+not used because they drift.
 
 ## Who this is for
 
 | You are | Start at | Then |
 |---|---|---|
-| A newcomer ("what is this thing?") | chapter 01 | the [feature gallery](../features.md) once it lands |
+| A newcomer ("what is this thing?") | chapter 01 | the [feature gallery](../features.md) |
 | A bundle author (C / C++ / Python / JS) | chapter 02 | chapters 03-04, then 06 if you write script bundles |
 | An embedder (your app drives the kernel) | chapter 05 | chapters 03-04 for the model behind the verbs |
 
 ## Platform note
 
-Supported: Linux native, Windows (pixi env; the bash demo legs run under
-WSL, the cmake/build face works natively). macOS is not a pixi platform
-today - `pixi.toml` declares linux-64/win-64 only.
+Validated: Linux native, or WSL on Windows (the bash demo legs are
+Linux-shaped; the CMake/package face has Windows naming rules, but the
+native kernel is not compilable on Windows until a PAL project lands - see
+[../env.md](../env.md)). macOS is not a pixi platform today - `pixi.toml`
+declares linux-64/win-64 only.
 
 ## The band-choice table
 
@@ -34,8 +38,9 @@ today - `pixi.toml` declares linux-64/win-64 only.
 2. [Your first bundle](02-first-bundle.md) - manifest, install gates, the
    sabotage levers (C and C++ bands). Sample manifest:
    [fixtures/manifest-sample.toml](fixtures/manifest-sample.toml).
-2b. [The C++ tutorial series](02b-cpp-tutorial-series.md) - four minimal
-   projects (hello / echo / bus / driver), CppMS-style progressive steps.
+2b. [The C++ tutorial series](02b-cpp-tutorial-series.md) - eight minimal
+   steps (hello / echo / bus / driver / two consumers / compose), CppMS-style
+   progressive projects.
 3. [The bus](03-the-bus.md) - topics, late-join, the clock bell.
 4. [The exe wall](04-the-exe-wall.md) - processes, crash/revive,
    ORPHAN-PROOF.

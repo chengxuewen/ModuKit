@@ -4,7 +4,8 @@ Two bundles that need each other are the normal production shape. This
 chapter proves the dependency order on the real kernel, then walks the
 clean-clone rehearsal that turns the whole closeout program into evidence.
 
-Both parts are standing legs:
+The two-bundle proof is a standing fast-gate leg; the rehearsal is the
+manual clean-clone acceptance checklist:
 
 ```bash
 bash scripts/demo-two-bundle.sh    # demo-two-bundle: PASS
@@ -27,14 +28,25 @@ the order proof (`examples/two-bundle-app/host.c`):
 
 1. install the consumer **first**;
 2. resolve with the provider absent - refused, and the consumer parks on
-   the `Resolved` tier (`host.c:93`);
+   the `Resolved` tier;
 3. a manual `start` while waiting is refused with the dependency code and
-   the state stays `Resolved` (`host.c:100`);
+   the state stays `Resolved`;
 4. install + resolve + start the provider - the consumer becomes `ACTIVE`
-   on the provider's start **return**, not on a later poll
-   (`host.c:123`, the WP1 verb-tail advancement);
+   on the provider's start **return**, not on a later poll (the WP1
+   verb-tail advancement);
 5. both services answer on the wire while both are `ACTIVE`: the consumer by
-   its own id (`host.c:140`), then the provider.
+   its own id, then the provider.
+
+The waiting-refusal step in `main` (`examples/two-bundle-app/host.c`):
+
+<!-- cite path="examples/two-bundle-app/host.c" symbol="modukit_start" -->
+```c
+  /* 3. a manual start while waiting is refused, state unchanged. */
+  const int32_t start_rc = modukit_start(cid);
+  check(start_rc < 0, "manual start while waiting -> refused");
+  check(modukit_state(cid, &state) == 0 && state == MODUKIT_STATE_RESOLVED,
+        "still RESOLVED after the refusal");
+```
 
 Transcript of the green run:
 

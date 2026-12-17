@@ -1,71 +1,84 @@
 # Feature gallery
 
 One page answers "what can ModuKit do, where do I SEE it run, and how do I
-use it from my band?" Three columns per capability: **run it** (the standing
-gate leg that proves it nightly - `pixi run demo <leg>`), **read it** (the
-canon deep-dive), **use it** (the band face). Numbers and verb lists live in
-the [capability ledger](capability-ledger.md), never here. Learning paths:
-the [tutorials](tutorials/README.md).
+use it from my band?" Three columns per capability: **run it** (a standing
+local gate leg or an explicit CLI test command - run `bash scripts/check.sh`
+for the full gate), **read it** (the canon deep-dive), **use it** (the band
+face). Numbers and verb lists live in the
+[capability ledger](capability-ledger.md), never here. Learning paths: the
+[tutorials](tutorials/README.md).
 
 ## Bundle lifecycle
 
 | Capability | Run it | Read it | Use it |
 |---|---|---|---|
-| Install protocol (D28: stage/verify/commit, tamper RED) | `demo stage1` | [modules 05](modules/05-manifest-and-deployment.md) | every band's host demo; tutorial 02 |
-| Eight-state lifecycle + FAILED edge (D3) | `demo stage1` | [module 03](modules/03-lifecycle-state-machine.md) | embed verbs `install/resolve/start/state/stop/uninstall` (26-verb face, all bands) |
-| exe placement + supervisor + crash/revive budget | `demo stage2` | [module 01](modules/01-bundle-placement-model.md) §4 | `exe` manifests + the `sup_*` verbs |
-| ORPHAN-PROOF (SIGKILL census, zero strays) | `demo stage2` / `demo stage4-m2` | [module 01](modules/01-bundle-placement-model.md) | automatic; the census is the proof |
+| Install protocol (D28: stage/verify/commit, tamper RED) | `bash scripts/demo-stage1.sh` | [modules 05](modules/05-manifest-and-deployment.md) | every band's host demo; tutorial 02 |
+| Eight-state lifecycle + FAILED edge (D3) | `bash scripts/demo-stage1.sh` | [module 03](modules/03-lifecycle-state-machine.md) | embed verbs `install/resolve/start/state/stop/uninstall` (all bands) |
+| exe placement + supervisor + crash/revive budget | `bash scripts/demo-stage2.sh` | [module 01](modules/01-bundle-placement-model.md) §4 | `exe` manifests + the `sup_*` verbs |
+| ORPHAN-PROOF (SIGKILL census, zero strays) | `pixi run cargo test -p modukit-core --test pdeathsig` | [module 01](modules/01-bundle-placement-model.md) | automatic; the census is the proof |
+| Bundle update staging (D8 version dir + `update.pending`) | `pixi run cargo test -p modukit-bundle` | [module 05](modules/05-manifest-and-deployment.md) §4 | `modukit-bundle update`; tutorial 08 |
+| Script-bundle lifecycle (pack -> verify -> install -> run -> update -> uninstall) | `bash scripts/demo-cli.sh` | [module 05](modules/05-manifest-and-deployment.md) | `modukit new py` / `modukit new js`; tutorial 06 |
 
 ## Service model (bundle-management-plan S1-S3)
 
 | Capability | Run it | Read it | Use it |
 |---|---|---|---|
-| RFC1960-subset property filter query | `demo stage4-m1` (the C host drives `find_services`) | [module 02](modules/02-service-model.md); ledger section A | embed verb `modukit_embed_find_services` (C/C++/py/js skins) |
-| Service events: Registered/Unregistered/Modified | (registry-level Rust API; `demo stage1` walks presence) | [module 02](modules/02-service-model.md) §3 | Rust `subscribe` / `subscribe_filtered` |
-| Filtered subscription | (Rust API; the tracker rides it) | [module 02](modules/02-service-model.md) §5 | Rust `subscribe_filtered(filter)` |
-| ServiceTracker (callback-driven, transition-only) | rides `demo stage4-m1` via the C band walk | [module 02](modules/02-service-model.md) §5 | Rust `tracker.rs` monitor |
-| requires version ranges | manifest grammar; resolve RED on miss | [module 05](modules/05-manifest-and-deployment.md) §3 | manifest `version = ">=1.2,<2"` |
-| DM-lite: on_down drives lifecycle (block/restart-self/fail-self) | (resolve + presence grammar; monitor in `dm.rs`) | [module 02](modules/02-service-model.md) §5 | manifest `on_down`; Rust `dm.rs` |
-| ConfigAdmin hot lane (D29; S3-2 + K4/K5 landing) | rides `demo wave2-config` (install -> default -> set -> event -> uninstall) | [module 05](modules/05-manifest-and-deployment.md) §6 | Rust `set_config/get_config`; manifest `config_live` + `[config]` defaults |
-| v4 runtime context for C/C++ bundles (D115) | ring test `host_v4::tests::v4_context_survives_start_and_releases_at_stop` | [module 01](modules/01-bundle-placement-model.md) §3 | bundle-side `acquire_context` -> log / register with properties / find / call / get_config |
+| RFC1960-subset property filter query | `bash scripts/demo-stage4-m1.sh` | [module 02](modules/02-service-model.md); ledger section A | embed verb `modukit_embed_find_services` (C/C++/py/js skins) |
+| Service events: Registered/Unregistered/Modified | `bash scripts/demo-rs-examples.sh` | [module 02](modules/02-service-model.md) §3 | Rust `subscribe` / `subscribe_filtered` |
+| Filtered subscription | `bash scripts/demo-rs-examples.sh` | [module 02](modules/02-service-model.md) §5 | Rust `subscribe_filtered(filter)` |
+| ServiceTracker (callback-driven, transition-only) | `bash scripts/demo-rs-examples.sh` | [module 02](modules/02-service-model.md) §5 | Rust `tracker.rs` monitor |
+| requires version ranges | `pixi run cargo test -p modukit-core --test manifest_v0` | [module 05](modules/05-manifest-and-deployment.md) §3 | manifest `version = ">=1.2,<2"` |
+| DM-lite: on_down drives lifecycle (block/restart-self/fail-self) | `bash scripts/demo-rs-examples.sh` | [module 02](modules/02-service-model.md) §5 | manifest `on_down`; Rust `dm.rs` |
+| ConfigAdmin hot lane (D29; S3-2 + K4/K5 landing) | `bash scripts/demo-wave2-config.sh` | [module 05](modules/05-manifest-and-deployment.md) §6 | Rust `set_config/get_config`; manifest `config_live` + `[config]` defaults |
+| v4 runtime context for C/C++ bundles (D115) | `pixi run cargo test -p modukit-core --test abi_v4_door` | [module 01](modules/01-bundle-placement-model.md) §3 | bundle-side `acquire_context` -> log / register with properties / find / call / get_config |
 
 ## Communication and time
 
 | Capability | Run it | Read it | Use it |
 |---|---|---|---|
-| Topic bus v1 (LatestValue, late-join) | `demo stage1` | [module 06](modules/06-topics-and-bus.md) | embed verbs `bus_publish/subscribe/recv/unsubscribe` |
-| Bus v2 mailbox doors (D96) | `demo stage5-n2` | [module 06](modules/06-topics-and-bus.md); ledger section C | v2 host table slots (bundle-side) |
-| Clock v3 + timer bell (D99; no cancel - the kernel releases tokens) | `demo wave2-clock` | [module 03](modules/03-lifecycle-state-machine.md) clock section | v3 host table `timer_schedule/clock_now` |
-| Parent-to-child push (D108/D110, bounded outbox) | wave-3 legs in the gate | [plans/wave-3-parent-push](plans/_archive/wave-3-parent-push/PLAN.md); ledger section D | parent fanout pump |
+| Topic bus v1 (LatestValue, late-join) | `bash scripts/demo-stage1.sh` | [module 06](modules/06-topics-and-bus.md) | embed verbs `bus_publish/subscribe/recv/unsubscribe` |
+| Bus v2 mailbox doors (D96) | `bash scripts/demo-stage5-n2.sh` | [module 06](modules/06-topics-and-bus.md); ledger section C | v2 host table slots (bundle-side) |
+| Clock v3 + timer bell (D99; no cancel - the kernel releases tokens) | `bash scripts/demo-wave2-clock.sh` | [module 03](modules/03-lifecycle-state-machine.md) clock section | v3 host table `timer_schedule/clock_now` |
+| Parent-to-child push (D108/D110, bounded outbox) | `bash scripts/demo-wave2-bundle-py.sh` | [plans/wave-3-parent-push](plans/_archive/wave-3-parent-push/PLAN.md); ledger section D | parent fanout pump |
 
 ## Process wall and transport
 
 | Capability | Run it | Read it | Use it |
 |---|---|---|---|
-| proc-wire TL frames (11 wire kinds, D87-frozen) | every exe leg | [module 07](modules/07-transport-architecture.md) | the skin per band (tutorial 06) |
-| Transport seam: socketpair/memfd + SCM_RIGHTS + iceoryx2 + vendor-shm | gate transport legs | [module 07](modules/07-transport-architecture.md) §2-4 | `modukit-transport` crate |
-| Script bundle doors (D106/D107: py/js children speak the wire) | `demo wave2-bundle-py` / `-js` | [module 04](modules/04-contract-and-codegen.md); tutorial 06 | `bindings/{py,js}/plugin_runtime.*` skins | <!-- vocab:plugin:allow external term or file name -->
+| proc-wire TL frames (11 wire kinds, D87-frozen) | `bash scripts/demo-stage2.sh` | [module 07](modules/07-transport-architecture.md) | the skin per band (tutorial 06) |
+| Transport seam: socketpair/memfd + SCM_RIGHTS + iceoryx2 + vendor-shm | `pixi run vendor-test` | [module 07](modules/07-transport-architecture.md) §2-4 | `modukit-transport` crate |
+| Script bundle doors (D106/D107: py/js children speak the wire) | `bash scripts/demo-wave2-bundle-py.sh` | [module 04](modules/04-contract-and-codegen.md); tutorial 06 | `bindings/{py,js}/bundle_runtime.*` skins |
 
 ## Observability and ops
 
 | Capability | Run it | Read it | Use it |
 |---|---|---|---|
-| Introspect trio (snapshot/events/ledger, documented codecs) | `demo stage4-m1` scenes [9]-[10] | [module 10](modules/10-observability-and-debugging.md) | embed verbs `introspect_snapshot/events`; platform services |
-| Logger (ring; logs ride the event ring, D19) | every leg | [module 10](modules/10-observability-and-debugging.md) | the `modukit.logger` platform service |
-| Debug reader (observability floor) | `demo wave2-reader` | [module 10](modules/10-observability-and-debugging.md) | the `modukit-debug-reader` bin |
-| Ops face: lb / query / dm diagnose (read-only) | `modukit-host <manifest> --ops=lb` | [module 03](modules/03-lifecycle-state-machine.md); `kernel.rs` `dm_report` | the `modukit-host` binary |
+| Introspect trio (snapshot/events/ledger, documented codecs) | `bash scripts/demo-stage4-m1.sh` | [module 10](modules/10-observability-and-debugging.md) | embed verbs `introspect_snapshot/events`; platform services |
+| Logger (event ring, D19; file sink arrives with the ops path) | `bash scripts/demo-wave2-reader.sh` | [module 10](modules/10-observability-and-debugging.md) | the `modukit.logger` platform service |
+| Debug reader (observability floor) | `bash scripts/demo-wave2-reader.sh` | [module 10](modules/10-observability-and-debugging.md) | the `modukit-debug-reader` bin |
+| Ops face: lb / query / dm / header (read-only) | `bash scripts/demo-host-deploy.sh` | [module 03](modules/03-lifecycle-state-machine.md); `kernel.rs` `dm_report` | the `modukit-host --ops=<cmd>` binary |
+| Read-only status snapshot (`modukit status`, exe manifests) | `bash scripts/demo-ops-status.sh` | [module 10](modules/10-observability-and-debugging.md) §6 | `modukit status <manifest.toml>` |
+| Dependency graph views (`modukit graph` declared/observed/diff) | `bash scripts/demo-ops-graph.sh` | [module 10](modules/10-observability-and-debugging.md) §6 | `modukit graph [--view ...] <manifest>...` |
+| Boot header / manifest snapshot (O5a) | `bash scripts/demo-ops-header.sh` | [module 09](modules/09-recording-and-replay.md) §1 | `modukit-host --ops=header` |
+| Recording (mcap, explicit topic allowlist, gap stats) | `bash scripts/demo-ops-record.sh` | [module 09](modules/09-recording-and-replay.md) §1 | `modukit-host --record=<file> --allow-topic=<topic>` |
+| Replay (virtual publisher, realtime/burst/step pacing) | `bash scripts/demo-ops-replay.sh` | [module 09](modules/09-recording-and-replay.md) §3 | `modukit-host --replay=<file> --pacing=<mode>` |
+| Foxglove WebSocket bridge (mapped channel, export/import gate) | `bash scripts/demo-ops-bridge.sh` | [module 07](modules/07-transport-architecture.md); D124 | the `foxglove-bridge` bundle |
 
 ## Build and toolchain
 
 | Capability | Run it | Read it | Use it |
 |---|---|---|---|
-| Official preset family (2 routes x 3 types, hidden bases) | `cmake --preset default` (etc.) | [env.md](env.md) preset section | presets; `MODUKIT_BUILD_CPP` / `MODUKIT_BUILD_C` options |
-| One-key demo gallery | `pixi run demo <leg>` | README Quickstart | `scripts/demo.sh` |
-| Contract and codegen (proto single door, emitted faces + goldens) | gate legs (regen-fdset/parity/golden) | [module 04](modules/04-contract-and-codegen.md) | `modukit-codegen` |
+| Official preset family (2 routes x 3 types, hidden bases) | `pixi run configure` | [env.md](env.md) preset section | presets; `MODUKIT_BUILD_CPP` / `MODUKIT_BUILD_C` options |
+| One-key demo gallery | `pixi run demo` | README Quickstart | `scripts/demo.sh` |
+| Contract and codegen (proto single door, emitted faces + goldens) | `bash scripts/gate-abi.sh` | [module 04](modules/04-contract-and-codegen.md) | `modukit-codegen` |
+| Installed package + scaffold + doctor (`modukit new`, `doctor`, `version`) | `bash scripts/demo-cli.sh` | [env.md](env.md) package section | `modukit` CLI; tutorial 01 |
 
 ## Deliberately NOT here (trigger-gated)
 
 Update-in-place hot swap (A4), ServiceFactory (D4), RSA cross-machine (A6),
-lazy activation (A3), Zenoh remote carrier / I420 media face (D89-K3), and
-the video-frame walkthrough (module 08 is design-only). Each names its
-trigger in the onboarding plan deviations or the bundle-management plan.
+lazy activation (A3), Zenoh remote carrier / I420 media face (D89-K3),
+online attach/live control, watch/TUI, retention tiers, and the video-frame
+walkthrough (module 08 is design-only). Each names its trigger in the plan
+of record or architecture §12; the P2 table in
+[plans/adoption-last-mile](plans/adoption-last-mile/PLAN.md) sections 4 and 9
+carries the current trigger list.

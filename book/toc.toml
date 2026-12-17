@@ -1,7 +1,8 @@
 # Chapter order for the English-only ModuKit book (VE D46): source pages stay
 # English; readers use browser translation (Edge/Chrome built-in, Immersive
 # Translate). title = "" takes the first `# ` heading from the source.
-# visibility = "internal" is excluded by `book-build --public`.
+# visibility = "internal" chapters are excluded by default (public build);
+# `book-build --internal` includes them for maintainer builds.
 
 [[chapter]]
 title = "Overview"
@@ -35,10 +36,65 @@ title = "Feature Gallery"
 source = "docs/features.md"
 type = "reference"
 
-[[group]]
+[[chapter]]
 title = "Tutorials"
+source = "docs/tutorials/README.md"
 type = "how-to"
-glob = "docs/tutorials/*.md"
+group = "Tutorials"
+
+[[chapter]]
+title = "01 - First run"
+source = "docs/tutorials/01-first-run.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "02 - Your first bundle"
+source = "docs/tutorials/02-first-bundle.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "02b - C++ tutorial series"
+source = "docs/tutorials/02b-cpp-tutorial-series.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "03 - The bus"
+source = "docs/tutorials/03-the-bus.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "04 - The exe wall"
+source = "docs/tutorials/04-the-exe-wall.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "05 - Embed from your language"
+source = "docs/tutorials/05-embed-from-your-language.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "06 - Script bundles"
+source = "docs/tutorials/06-script-bundles.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "07 - Wrap your library"
+source = "docs/tutorials/07-wrap-your-library.md"
+type = "how-to"
+group = "Tutorials"
+
+[[chapter]]
+title = "08 - Compose and rehearse"
+source = "docs/tutorials/08-compose-and-rehearse.md"
+type = "how-to"
+group = "Tutorials"
 
 [[chapter]]
 title = "Call & Dependency Graph"

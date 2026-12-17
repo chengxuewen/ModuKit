@@ -34,7 +34,7 @@ Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2
 | numbering discipline | `bash scripts/check-numbering.sh` — derives max D, asserts AGENTS/status claims; `--self-test` red observed | pass (2026-11-04) |
 | agent-governance port (D117) | `agent-lint.py`, `check-ruling-evidence.sh`, `check-doc-recon.sh`, `check-entry.sh`, `check-license.sh` — every `--self-test` red-replayed by `run-selftests.sh` | pass (2026-12-16) |
 | memory disposition (C5) | `bash scripts/check-memory.sh <base>..HEAD` (batch close only) | pass (2026-10-30; B7 red, B2 green observed) |
-| local check gate (D50) | `bash scripts/check.sh` — leg set lives in `--list` / CONSTRAINTS.md (count not frozen here - the leg census is the live source), pixi per D65 | pass (2026-12-14 unsandboxed, ok=22 skip=2; the memfd/dlopen legs red only under the audit sandbox) |
+| local check gate (D50) | `bash scripts/check.sh` — leg set lives in `--list` / CONSTRAINTS.md (count not frozen here - the leg census is the live source), pixi per D65 | pass (2026-12-17 unsandboxed, ok=29 skip=1 fail=0; the memfd/dlopen legs red only under the audit sandbox) |
 | status.md size discipline | `bash scripts/check-status-size.sh` — status.md < 8000 bytes; `--self-test` red observed | pass (2026-12-16; enforced) |
 | gitignore hygiene | `git ls-files -ci --exclude-standard` empty; expected `git check-ignore` hits for out/build/target/agent layers | pass (2026-10-30; VE ownership order) |
 | C2 branch discipline | command block in conventions.md C2 (negative proof observed 2026-10-15) | pass (2026-10-15) |
@@ -50,7 +50,7 @@ Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2
 ## Open Items
 
 - [ ] Architecture docs awaiting maintainer review (`docs/architecture.md` + `docs/modules/00-11`; ledger max D lives in `decisions.md` and is gate-checked by `check-numbering`, never frozen here)
-- [ ] State/gap analysis (2026-12-11) awaiting maintainer review: `docs/reference/state-gap-analysis-2026-12-11.md`
+- [ ] State/gap analysis (2026-12-17) awaiting maintainer review: `docs/reference/state-gap-analysis-2026-12-17.md` (older 2026-12-11 snapshot kept as historical record)
 - [ ] Adoption closeout program PLAN OF RECORD v12 (2026-12-14): `docs/plans/adoption-closeout/PLAN.md` - WP5, WP1, WP2, WP3, WP4 and **WP6 EXECUTED** (Slices A-D: `examples/wrap-c-library` cJSON 1.7.18 + `demo-wrap-c`; `examples/wrap-py-app` + `demo-wrap-py`; `examples/two-bundle-app` order proof + `demo-two-bundle`; tutorials 07/08 + `scripts/rehearsal-adoption.sh`). Full check.sh green unsandboxed (ok=22 skip=2); rehearsal log `REHEARSAL PASS (ok=8 skip=0)` recorded in `history-archive.md`. Program §4 DoD met except the Windows runs. Remaining program loose ends: Windows naming/scaffold run, maintainer review of architecture + state-gap docs
 - [ ] Agent-system track: see `.agents/memorys/backlog.md`; CodeBuddy restart visibility pending after skill/rule-count regeneration
 - [ ] K7 follow-through (OWNER: MAINTAINER): send the v1-STABLE note (draft: `docs/reference/k7-v1-stable-note-draft.md`); proposal stays ARMED (D89-K7)

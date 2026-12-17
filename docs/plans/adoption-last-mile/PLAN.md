@@ -1,6 +1,6 @@
 # Adoption last mile - plan of record
 
-> STATUS: PLAN OF RECORD v2, 2026-12-17. The scope and eight design points for
+> STATUS: PLAN OF RECORD v2, IN EXECUTION (B1), 2026-12-17. The scope and eight design points for
 > this round were adjudicated by the maintainer one by one on 2026-12-17 (the
 > ledger is section 1); the same-day re-review added eight amendments in
 > section 9. This round covers P0 and P1 gaps from the 2026-12-17 state

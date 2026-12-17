@@ -46,12 +46,22 @@ if [ "${1:-}" = "--self-test" ]; then
     echo "self-test FAIL (check-capability-ledger.sh): E-row gap NOT caught"
     exit 1
   fi
-  echo "self-test OK (check-capability-ledger.sh): both planted defects caught"
+  # v1 host-table plant: drop the HostAbiV1 `user` row, re-run.
+  cp docs/capability-ledger.md "$s/docs/"
+  grep -v '^| `user` (HostAbiV1' "$s/docs/capability-ledger.md" > "$s/ledger.tmp" && mv "$s/ledger.tmp" "$s/docs/capability-ledger.md"
+  if MODUKIT_GATE_INPUT_DIR="$s" bash "$SELF" > /dev/null 2>&1; then
+    echo "self-test FAIL (check-capability-ledger.sh): HostAbiV1 row gap NOT caught"
+    exit 1
+  fi
+  echo "self-test OK (check-capability-ledger.sh): all planted defects caught"
   exit 0
 fi
 
 LEDGER="${IN}docs/capability-ledger.md"
 MIRROR="${IN}crates/modukit-core/src/embed_abi.rs"
+# Section B is bounded to the v1 host/bundle tables (the newer sections own
+# their own mirrors below).
+section_b() { sed -n '/^## B\./,/^## C\./p' "$LEDGER"; }
 
 for f in "$LEDGER" "$MIRROR"; do
   if [ ! -f "$f" ]; then
@@ -84,6 +94,25 @@ done < "$tmp/verbs.txt"
 
 if [ "$missing" -eq 0 ]; then
   echo "check-capability-ledger: ok ($(wc -l < "$tmp/verbs.txt") rows cover EMBED_VERBS; $(grep -cE '^\| `' "$LEDGER") ledger rows total)"
+fi
+# Section B (v1 tables): every BUNDLE_ABI_FIELDS and HOST_ABI_FIELDS entry
+# needs a row inside section B itself (a same-named row in a newer section is
+# not coverage of the frozen v1 table).
+section_b | grep -oE '^\| `[^`]+`' | sed 's/^| `//; s/`$//' | sort -u > "$tmp/section_b_rows.txt"
+for pair in BUNDLE_ABI_FIELDS:bundle HOST_ABI_FIELDS:host1; do
+  list="${pair%%:*}"; label="${pair##*:}"
+  awk -v n="$list" '$0 ~ "^pub const " n ":" {p=1} p {print} p && /\];/ {exit}' "$MIRROR" \
+    | grep -oE '"[a-z_][a-z0-9_]+"' | tr -d '"' | sort > "$tmp/${label}.txt"
+  if [ ! -s "$tmp/${label}.txt" ]; then
+    echo "check-capability-ledger: RED (${list} extraction empty - anchor drift?)"
+    exit 1
+  fi
+  while IFS= read -r field; do
+    grep -qxF "$field" "$tmp/section_b_rows.txt" || { echo "check-capability-ledger: RED (${list} row missing from section B: $field)"; missing=1; }
+  done < "$tmp/${label}.txt"
+done
+if [ "$missing" -eq 0 ]; then
+  echo "check-capability-ledger: ok ($(wc -l < "$tmp/bundle.txt") bundle + $(wc -l < "$tmp/host1.txt") host rows cover the v1 tables)"
 fi
 # Section C (N1): every HOST2_ABI_FIELDS entry needs a ledger row too.
 sed -n '/^pub const HOST2_ABI_FIELDS:/,/^\];/p' "$MIRROR" \

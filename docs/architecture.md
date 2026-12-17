@@ -149,16 +149,17 @@ Replaces the whitepaper §6.4 prose (delta §9):
 
 Host policy may force a *more* isolated placement, never a less isolated one.
 
-**Enforcement status (D121 panel)**: the tier→placement mapping is doctrine, not yet enforced
-code. No trust field in the manifest, no exe→dl veto, no capability hard-check, no resource
-caps/wasm/seccomp — an exe child runs with the host user's full rights (the wall bounds blast
-radius, not authority). Two holes are open on ALREADY-SHIPPED surfaces and must not wait for the
-untrusted trigger: the install-time dlopen probe runs native code in the installer regardless of
-declared placement (H2, `bundle.rs:358-365`), and `org.modukit.*` reserved namespace has no
-registration guard, so shipped py/js script bundles can impersonate platform services (H3,
-`registry.rs:162-199`). The full enforcement bundle (signing + capability hard-check + trust veto +
-quotas + install-probe fix) lands as ONE piece before the first untrusted bundle; the trigger
-wording must name the install probe explicitly, not signing alone.
+**Enforcement status (D121 panel, updated 2026-12-17)**: the tier→placement mapping is doctrine,
+not yet enforced code. No trust field in the manifest, no exe→dl veto, no capability hard-check,
+no resource caps/wasm/seccomp — an exe child runs with the host user's full rights (the wall
+bounds blast radius, not authority). **H3 is fixed**: the registry refuses service ids inside
+the reserved `org.modukit.*` namespace at the shared registration door (evidence:
+`crates/modukit-core/tests/registry_cplus.rs`,
+`crates/modukit-core/tests/process_executor/reserved_namespace.rs`). **H2 remains open**: the
+install-time dlopen probe still runs native code in the installer regardless of declared
+placement (the trigger names the install probe explicitly, not signing alone). The full
+enforcement bundle (signing + capability hard-check + trust veto + quotas + install-probe fix)
+lands as ONE piece before the first untrusted bundle.
 
 ## 8. Workspace and crate plan
 
@@ -166,7 +167,20 @@ Unchanged namespace authority (whitepaper §2.3); reinterpretations per §4:
 `modukit-script-*` and `modukit-py/-cs/-js` are runner/SDK packages, `modukit-c` remains the
 C ABI export, `modukit-wasm` is the third executor.
 
-Bundle build-to-bundle (D55): `modukit build` (first-class, split from the D23 wagon) detects the author's build system, compiles into a temp area, assembles the standard bundle layout (modukit.toml + artifact + lib/ + vendor/ + resources/), locks $ORIGIN RPATH, collects dependencies, content-addresses >1MB files into `.modukit/objects/<hash>` with bundle hardlinks (Docker/Nix/ostree-style dedup; read-only bits + load-time re-verification), emits the hash manifest - output installs via D28 directly. Dependency privatization: private deps build in; OS base libs from a documented whitelist; third-party .so per-bundle in lib/ (OpenCV 3 and 4 coexist); venv/node_modules in vendor/; no version ranges (privatization removes negotiation). The framework is a PACKAGER, never a builder; duplicate-id rejection (D34), blue-green via host_ids (D37), parallel_ok valve (Stage-2) unchanged; setup.bash-style env chaining deliberately absent (host computes its own paths).
+Bundle build-to-bundle (D55): **landing state 2026-12-17 — design-only, not landed**;
+`modukit build` does not exist as a command. The shipped build path is the CMake pack adapter
+(`modukit_pack_bundle`) and `modukit-bundle pack` producing `modukit.toml` + `[[files]]` for
+D28 install. The D55 design record: `modukit build` (first-class, split from the D23 wagon)
+detects the author's build system, compiles into a temp area, assembles the standard bundle
+layout (modukit.toml + artifact + lib/ + vendor/ + resources/), locks $ORIGIN RPATH, collects
+dependencies, content-addresses >1MB files into `.modukit/objects/<hash>` with bundle hardlinks
+(Docker/Nix/ostree-style dedup; read-only bits + load-time re-verification), emits the hash
+manifest - output installs via D28 directly. Dependency privatization: private deps build in;
+OS base libs from a documented whitelist; third-party .so per-bundle in lib/ (OpenCV 3 and 4
+coexist); venv/node_modules in vendor/; no version ranges (privatization removes negotiation).
+The framework is a PACKAGER, never a builder; duplicate-id rejection (D34), blue-green via
+host_ids (D37), parallel_ok valve (Stage-2) unchanged; setup.bash-style env chaining
+deliberately absent (host computes its own paths).
 
 ROS 2 via pixi (D56-D60): net-listen grammar gains port ranges + multicast joins (DDS discovery declared, no new word - D56); pixi/conda environments ride class four into vendor/ with pixi.lock as the pin, activation = static injection default + ring-audited activate-script escape hatch, the host never runs bundle-borne shell (D57); modukit build executes author-declared recipe strings, ecosystem knowledge lives in templates (D58); ROS_DOMAIN_ID/RMW_IMPLEMENTATION/ROS_LOCALHOST_ONLY are site facts in deploy-TOML [ros2], host_id logic for the network domain (D59); rclcpp stop_timeout recommended override 3s, the host stays middleware-illiterate by construction (D60).
 
@@ -347,7 +361,7 @@ them. Re-review trigger recorded in D5.
 | D108 | parent-push hearing | five-A adjudicated; batches 0-2 landed 2026-11-02: production hook installed, bell pump and timer gate retired, writes ride the bounded outbox, and legs 12+13 prove `HOST PUSH PASS` with the host-origin-only lever. D99 R5-A delivery clause is superseded; accepted and closed by D110. |
 | D109 | VE-parity plan | non-functional surface adopts the VisiaEngine shape: adjudications through #26; B0-B7 landed; B8 COMPLETE (H0a-H4 landed, full activation; live skill count 42 on 2026-11-04), deviations and triggers in docs/plans/_archive/ve-parity/PLAN.md |
 | D110 | parent-push acceptance | D108 execution accepted 2026-11-03: 36-leg `ci`, pinned coverage (core 84.58%), frozen-surface zero-touch, ledger reds/equivalents, and HOST PUSH + host-origin-only lever accepted; wall-counter folding, timer-driven retry, and post-start overlap stay trigger-gated |
-| D111 | one-word terminology | 2026-11-25: the managed unit is ONE word - **bundle** (two panels, sunk costs excluded; `bundle` retires from user-facing vocabulary, `service` unchanged, `module` quarantined); the ABI face renames with the vocabulary; execution waves W0-W6 and mechanics A1-A6 in docs/plans/_archive/bundle-unification/PLAN.md; history append-only |
+| D111 | one-word terminology | 2026-11-25: the managed unit is ONE word - **bundle** (two panels, sunk costs excluded; the retired word `plugin` leaves user-facing vocabulary, `service` unchanged, `module` quarantined); the ABI face renames with the vocabulary; execution waves W0-W6 and mechanics A1-A6 in docs/plans/_archive/bundle-unification/PLAN.md; history append-only | <!-- vocab:plugin:allow D111 names the ruling -->
 | D112 | MCP browser resolution ladder | 2026-11-25 (nine points adjudicated one by one): `mcp setup` resolves a working `local-playwright` browser via Playwright's OWN installer including its dropped-host fallback (`PLAYWRIGHT_HOST_PLATFORM_OVERRIDE`, measured working on Ubuntu 20.04), then a live system browser; record in `out/mcp-browser.json` (atomic), handed over by official envs, never spec args; `gate-mcp` grows a read-only browser leg; `mcp latest` reports only; `mcp-probe` proves a page opens; plan `docs/plans/_archive/mcp-browser/PLAN.md` |
 | D113 | call door addresses by id | 2026-12-14 (one point adjudicated one by one): `modukit_service_call` reaches the service the caller names through the additive `Registry::acquire_by_service_id`; several native services may be live at once and each is reachable; verb signature, return codes and header text unchanged |
 | D114 | call room follows the caller | 2026-12-14 (API gap analysis): `modukit_service_call` sizes the provider's output room as `max(response_cap, input, 64) + 64`; `modukit_sup_service_call` addresses proxies by id (D113 at the second door); signatures and return codes unchanged |
@@ -406,15 +420,16 @@ per D11, only backend/vendor selection remains open).
    opens on a real cross-machine creditor + D84 80; trigger-gated items (D47/D40/D34/D20-PTP)
    open on real need. Cross-node OTLP/Prometheus stays P2 sink-gated; distributed trace-context
    absent, waits for a real consumer.
-10. **Panel correctness pass (D121, 2026-12-14)** — defects on shipped surfaces FIRST (TDD,
-    failing fixture first): H1 v4 dead door (`executor.rs` validate has no v4 arm) → H4 crash
-    proxy teardown → H5 bus rung selector → H3 namespace prefix guard; H2 install probe into the
-    first-untrusted hearing. Then ops faces + D8 update per item 9 (need a plan-of-record + DoD).
-    Hearings gated on real creditors: CALL service-id (frozen wire, multi-service exe-child by-id
-    consumer), system-layer hard-RT boundary (industrial motion-control), Windows PAL (Windows
-    creditor), UI K2 (concrete beachhead UI demand — the trigger must be fireable, the HMI
-    beachhead is its own creditor). Bridge (Foxglove-ws D61) after ops, as the interop doctrine's
-    first execution proof.
+10. **Panel correctness pass (D121, 2026-12-14; status 2026-12-17)** — H1 v4 dead door, H4 crash
+    proxy teardown, H5 bus rung selector and H3 namespace prefix guard are FIXED (H3 evidence:
+    `crates/modukit-core/tests/registry_cplus.rs` and
+    `crates/modukit-core/tests/process_executor/reserved_namespace.rs`). H2 install probe waits for
+    the first-untrusted hearing. The ops faces, D8 update path and bridge (Foxglove-ws D61) landed
+    in the panel/O-wave and adoption-last-mile rounds (authority:
+    `docs/plans/adoption-last-mile/PLAN.md`). Hearings gated on real creditors: CALL service-id
+    (frozen wire, multi-service exe-child by-id consumer), system-layer hard-RT boundary
+    (industrial motion-control), Windows PAL (Windows creditor), UI K2 (concrete beachhead UI
+    demand — the trigger must be fireable, the HMI beachhead is its own creditor).
 
 ## 13. Module documentation index
 

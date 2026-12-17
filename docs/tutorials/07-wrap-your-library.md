@@ -32,14 +32,15 @@ host.c               install -> resolve -> start -> service_call -> stop
 CMakeLists.txt       find_package(ModuKit) + pack adapter
 ```
 
-Only `src/bundle.c` is new logic. Its call slot really executes the
-library - parse the request, walk the object, answer a summary
-(`src/bundle.c:34-87`, quoted below at the two load-bearing calls):
+Only `examples/wrap-c-library/src/bundle.c` is new logic. Its call slot
+really executes the library - parse the request, walk the object, answer a
+summary (quoted below at the two load-bearing calls in `summarize_call`):
 
+<!-- cite path="examples/wrap-c-library/src/bundle.c" symbol="summarize_call" -->
 ```c
-cJSON *root = cJSON_Parse(text);            /* src/bundle.c:51 */
+  cJSON *root = cJSON_Parse(text);
 ...
-char *encoded = cJSON_PrintUnformatted(reply); /* src/bundle.c:74 */
+  char *encoded = cJSON_PrintUnformatted(reply);
 ```
 
 The adapter maps size problems to its own negative codes (below -100, D27)
@@ -56,8 +57,8 @@ instead of truncating, and registers exactly one service in `start()`.
    generated `bundle_identity.h` feeds the descriptor, and the pack adapter
    writes `modukit.toml` from the same property. Nothing is typed twice.
 3. **The host proves the library's output, not a placeholder.** The
-   assertion is the exact JSON cJSON produces
-   (`examples/wrap-c-library/host.c:128`):
+   assertion is the exact JSON cJSON produces (the `WRAP-C-HOST PASS` check
+   in `examples/wrap-c-library/host.c`):
 
 ```text
 ok:   service_call summarize answers the cJSON summary verbatim
@@ -80,9 +81,9 @@ before the install root is touched. The green run replays that red inline:
 
 `examples/wrap-py-app/` wraps a module a team could already own
 (`app.py`, stdlib `json` normalization). `bundle.py` adds only the wire
-skin and two service bodies (`bundle.py:40-51`); the runtime itself is the
-one copy in `bindings/py/bundle_runtime.py`, which `bundle.py` locates at
-run time instead of carrying a second copy:
+skin and two service bodies (`on_call` and `rt.serve`); the runtime itself
+is the one copy in `bindings/py/bundle_runtime.py`, which `bundle.py`
+locates at run time instead of carrying a second copy:
 
 ```text
 [1] wrap-py green (normalize + key-count through the wire)

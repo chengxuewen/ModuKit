@@ -77,6 +77,8 @@ gate-rules
 spec-trace
 commit-shape
 gate-docs
+feature-gallery
+tutorial-citations
 check-promises
 numbering
 doc-recon
@@ -564,6 +566,18 @@ bash scripts/check-commit-shape.sh || { note "FAIL commit-shape"; status=1; }
 if [ -f scripts/gate-docs.sh ]; then
   bash scripts/gate-docs.sh || { note "FAIL gate-docs"; status=1; }
 else note "skip gate-docs (no script)"; fi
+
+# leg: feature-gallery (2026-12-17): every docs/features.md Run it cell is an
+# executable command resolving to a real script/gate leg or pixi task.
+if [ -f scripts/check-feature-gallery.py ]; then
+  if python3 scripts/check-feature-gallery.py > /dev/null 2>&1; then note "ok feature-gallery"; else note "FAIL feature-gallery"; status=1; fi
+else note "skip feature-gallery (no script)"; fi
+
+# leg: tutorial-citations (2026-12-17): every quoted source block in
+# docs/tutorials carries a path + symbol anchor whose snippet still matches.
+if [ -f scripts/check-tutorial-citations.py ]; then
+  if python3 scripts/check-tutorial-citations.py > /dev/null 2>&1; then note "ok tutorial-citations"; else note "FAIL tutorial-citations"; status=1; fi
+else note "skip tutorial-citations (no script)"; fi
 
 # leg: check-promises (B3): narrow future-tense overclaim lint on user docs.
 if [ -f scripts/check-promises.sh ]; then

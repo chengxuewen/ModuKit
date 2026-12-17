@@ -97,11 +97,14 @@ def write_meta(src_dir: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--internal", action="store_true",
+                        help="include internal plan chapters (default: public build excludes them)")
     parser.add_argument("--public", action="store_true",
-                        help="exclude chapters marked visibility = \"internal\"")
+                        help="deprecated no-op alias; public is now the default")
     parser.add_argument("--graph-only", action="store_true",
                         help="only re-export graph.json + meta.json into build/book-src (no mdbook build)")
     args = parser.parse_args()
+    public = not args.internal
 
     if args.graph_only:
         if not os.path.isdir(SRC_DIR):
@@ -139,12 +142,12 @@ def main() -> int:
               if entry.get("visibility") == "internal"}
     chapters: list[dict] = []
     for entry in toc.get("chapter", []):
-        if args.public and entry["source"] in hidden:
+        if public and entry["source"] in hidden:
             continue
         chapters.append(entry)
 
-    # A public build must not ship the internal pages at all (direct URL would still work).
-    if args.public:
+    # The public build must not ship internal pages at all (direct URL would still work).
+    if public:
         for rel in sorted(hidden):
             baked = os.path.join(SRC_DIR, os.path.relpath(os.path.join(ROOT, rel), ROOT))
             if os.path.exists(baked):
@@ -198,12 +201,12 @@ def main() -> int:
                 emit(rel, title, group["title"])
 
     # 5) Unlisted markdown -> Appendix, with a visible WARN (plan §9-1).
-    #    Pages excluded by --public are not "unlisted": they are deliberately hidden.
+    #    Pages excluded from a public build are not "unlisted": they are deliberately hidden.
     appendix = [
         f
         for f in doc_files()
         if f not in covered
-        and not (args.public and (f in hidden or f.startswith(INTERNAL_PREFIXES)))
+        and not (public and (f in hidden or f.startswith(INTERNAL_PREFIXES) or f.startswith("docs/plans/") or f.startswith("docs/reference/")))
     ]
     if appendix:
         lines.append("# Appendix (unlisted in book/toc.toml)")

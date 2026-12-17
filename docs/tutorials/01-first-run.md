@@ -41,7 +41,7 @@ The Rust demo `examples/rs/stage1_demo.rs` (quoted from, see that file for
 the authoritative transcript) walks, in order:
 
 1. **A fixture cdylib is built** - the bundle is an ordinary shared library.
-2. **The D28 install protocol** - a bundle archive is staged, verified, and
+2. **The D28 install protocol** - a bundle directory is staged, verified, and
    installed over a fresh host tree.
 3. **A tampered bundle is refused at the install door** - RED before the
    install root is touched (negatives are part of the proof).
@@ -67,7 +67,8 @@ The two most important ideas for everything that follows:
 `pixi run demo <leg>` runs any gallery leg (`bash scripts/demo.sh` under
 the hood). A bare `pixi run demo` runs this chapter's leg; an unknown leg
 prints the full list. The same legs are standing members of the local gate
-(`bash scripts/check.sh`) - what you just ran is what CI replays.
+(`bash scripts/check.sh`) - what you just ran is what the gate replays; the
+GitHub workflow is a standby mirror of that same script.
 
 ## The other 60 seconds: scaffold your own project
 

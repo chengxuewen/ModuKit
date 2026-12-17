@@ -15,18 +15,19 @@ demo builds one via its `manifest_for` helper.
 
 `examples/c/host_demo.c` includes the contract header and calls the verbs
 directly - there is no generated layer to trust. The walk is quoted from
-`examples/c/host_demo.c:73-85`:
+`main` in `examples/c/host_demo.c`:
 
+<!-- cite path="examples/c/host_demo.c" symbol="modukit_embed_abi_version" -->
 ```c
   /* [1] embed_abi_version: the handshake probe. */
   check(modukit_embed_abi_version() == MODUKIT_EMBED_ABI_VERSION,
         "[1] embed_abi_version == 1");
 
   /* [2] install: manifest-v0 TOML in, kernel-owned canonical id out. */
+  char toml[1024];
   manifest_for(so_path, toml, sizeof(toml));
   const char *bundle_id = NULL;
-  const int32_t installed =
-      modukit_install(toml, &bundle_id);
+  const int32_t installed = modukit_install(toml, &bundle_id);
   check(installed == 0 && bundle_id != NULL &&
             strcmp(bundle_id, BUNDLE_ID) == 0,
         "[2] install -> canonical id (kernel-owned bytes)");
@@ -49,8 +50,8 @@ the same scenes the C demo mirrors. Run:
 bash scripts/demo-stage4-m1.sh    # ends: CPP-DEMO PASS
 ```
 
-The manifest build point is quoted from
-`examples/cpp/host_demo.cc:73-74`; the walk starts at :93.
+The manifest build point is `manifest_for` in `examples/cpp/host_demo.cc`
+(quoted in chapter 02); the walk starts in `main` in the same file.
 
 ## Python - the generated ctypes floor
 
@@ -62,9 +63,10 @@ at gate time; DO NOT EDIT, D63). Run:
 bash scripts/demo-wave2-py.sh     # the M1 walk (auto-skips without the cpp fixture)
 ```
 
-The bind is quoted from `examples/py/host_demo.py:146-150` - the ctypes
+The bind is quoted from `main` in `examples/py/host_demo.py` - the ctypes
 floor wraps the loaded kernel in one call:
 
+<!-- cite path="examples/py/host_demo.py" symbol="skin.bind" -->
 ```python
     try:
         lib = skin.bind(ctypes.CDLL(core_so))
@@ -73,8 +75,8 @@ floor wraps the loaded kernel in one call:
         return 77
 ```
 
-The manifest build point is quoted from `examples/py/host_demo.py:119-132`
-(`manifest_for`, including the `DEMO_PY_SABOTAGE` lever). Note the auto-
+The manifest build point is `manifest_for` in `examples/py/host_demo.py`
+(including the `DEMO_PY_SABOTAGE` lever). Note the auto-
 SKIP copy on the leg: it tells you to run chapter 02's m1 first - the py
 walk drives the real built cpp fixture `.so`.
 
@@ -87,23 +89,26 @@ D102) through the generated facade `target/js/modukit_embed.js`. Run:
 bash scripts/demo-wave2-js.sh     # the M1 walk (its SKIP copy names the prerequisite)
 ```
 
-The import chain is quoted from `examples/js/host_demo.js:6-8` and
-`:35-37` - the facade over the napi bridge, loaded like any module:
+The import chain is quoted from the file header and require block of
+`examples/js/host_demo.js` - the facade over the napi bridge, loaded like any
+module:
 
+<!-- cite path="examples/js/host_demo.js" symbol="facade (target/js/modukit_embed.js" -->
 ```js
  * facade (target/js/modukit_embed.js, re-emitted from
  * contracts/modukit_embed.h by scripts/demo-wave2-js.sh) over the generated
  * napi bridge (.node), which dlopens the ambient Rust process-global kernel
 ```
 
+<!-- cite path="examples/js/host_demo.js" symbol="node:fs" -->
 ```js
 const fs = require('node:fs');
 const path = require('node:path');
 const { Buffer } = require('node:buffer');
 ```
 
-The word-list comment quoted from `examples/js/host_demo.js:12-16`
-describes the honest chain; the leg header documents the pinned-env
+The word-list comment in `examples/js/host_demo.js` describes the honest
+chain; the leg header documents the pinned-env
 `LD_PRELOAD` the fixture chain rides (Linux-only, WSL on Windows).
 
 ## Use ModuKit as a dependency (external projects)

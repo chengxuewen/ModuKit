@@ -52,17 +52,22 @@ dual-placement suite — this is the determinism layer, not the honesty layer.
 
 ## 4. Tool faces by stage (all downstream, none privileged)
 
-- **Year 1 (D44)**: `modukit status <manifest.toml>` - one-screen snapshot over the §1
-  services (landed in `modukit-cli`, O1 2026-12-15: exe-only Supervisor, zero kernel
-  growth); `modukit ctl start|stop|restart|reap <bundle>` - manual lifecycle
-  through the control panel (03 §8; gates: D37 identity, D26 `org.modukit.control`,
-  ring-landed audit D35).
-- **TUI (D32 bell)**: `modukit watch` - live htop-style tree of states/resources/topology
-  (ratatui; htop/k9s family - general knowledge), same data law: it reads §1 services and
-  subscribes EventStream, zero privileges; obeys 03 §7 lifecycle like any tool.
-- **CLI (Stage 2)**: `ps / inspect / ledger dump|diff / tail / topic stats / record / play /
-  call / serve --ws` — every command maps 1:1 to §1 services or ordinary clients;
-  `--json` everywhere (unix composability).
+- **Landed read-only faces**: `modukit status <manifest.toml>` (O1, exe-only Supervisor,
+  text snapshot over the §1 services); `modukit graph [--view ...]` (text lines);
+  `modukit-host --ops=lb|query:<filter>|dm|header`; `modukit-debug-reader`; host
+  `--record=<file> --allow-topic=<topic>`, `--verify-record=<file>`, and
+  `--replay=<file> --pacing=...`.
+- **Year 1 design-only (not landed)**: `modukit ctl start|stop|restart|reap <bundle>` -
+  manual lifecycle through the control panel (03 §8; gates: D37 identity, D26
+  `org.modukit.control`, ring-landed audit D35). Live attach/control stays P2.
+- **TUI (D32 bell, design-only)**: `modukit watch` - live htop-style tree of
+  states/resources/topology (ratatui; htop/k9s family - general knowledge), same data law:
+  it reads §1 services and subscribes EventStream, zero privileges; obeys 03 §7 lifecycle
+  like any tool.
+- **CLI (Stage 2 design)**: `ps / inspect / ledger dump|diff / tail / topic stats / record /
+  play / call / serve --ws` — every command maps 1:1 to §1 services or ordinary clients;
+  `--json` everywhere (unix composability). Only the landed faces named above exist today;
+  JSON output and dot/mermaid export are tracked in `docs/plans/adoption-last-mile/PLAN.md`.
 - **Foxglove (Stage 2; D16 acceptance target)**: a recording must open in Foxglove Studio
   (mcap + protobuf encoding + fdset-in-schema-header); `serve --ws` is just an
   EventStream forwarder. Failure at adoption triggers the own-container fallback (09 §4).
@@ -87,9 +92,11 @@ ambient authority; the ban on stray `printf` implies a formal mouth). A log reco
 `LogEvent` variant — the **same monotonic ring as frames and lifecycle events**, so:
 recordings replay with narration (D16), `graph --diff` has an audit trail, and the
 Foxglove log panel fills from the bridge for free (mcap log encoding; general knowledge,
-verify at adoption). Sinks (stdout, rotating file, journald) are ordinary subscribers —
-D17 constitution again. Per-bundle rate limit with an explicit `dropped` counter (overflow
-is visible, never silent). Visibility is trust-tier filtered like all events (§1).
+verify at adoption). **As built (2026-12-17):** only the in-memory event ring exists;
+`Logger` writes `LogEvent`s into it and keeps per-component counts. File/stdout/journald
+sinks are design-only ordinary subscribers (D17 constitution); the host file sink arrives
+with the adoption-last-mile B5 path. Per-bundle rate limiting and trust-tier filtering are
+design-only policy points (the ring is bounded and drop-oldest counted).
 OTLP export, when a real fleet/collector need arrives (P2), becomes a sink-subscriber of
 this ring: the OpenTelemetry world consumes B; B never depends on it.
 
@@ -128,8 +135,9 @@ The analyzer is a §1-class consumer (CLI `graph` exporting dot/mermaid/json, or
 rot detector. `modukit graph [--view declared|observed|diff] <manifest>...` landed in
 `modukit-cli` (O1, 2026-12-15): `declared` reads manifest files without booting,
 `observed`/`diff` boot the exe-only Supervisor and read the registry/edge ledger (zero
-kernel growth). A minimal dot-export analyzer bin remains unlanded; `--diff` as a CI gate
-is a configuration, not a mechanism (D18 already left the stance).
+kernel growth). **As built:** line-oriented text output only; dot/mermaid/json export is
+not landed (adoption-last-mile B5 target); `--diff` as a CI gate is a configuration, not
+a mechanism (D18 already left the stance).
 
 **Live view = trigger-gated (D32)**: an animated graph (edges light up per event,
 thickness from D21 counters) is NOT built now. Trigger: bundle count > 20 or a
