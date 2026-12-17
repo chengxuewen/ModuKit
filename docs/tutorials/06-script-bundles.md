@@ -15,7 +15,9 @@ verified by the door:
 1. **The manifest `runner` must be an ABSOLUTE existing path.** Bare
    `python3` is refused (the executor resolves the runner literally -
    `crates/modukit-core/src/executor_proc.rs`; the leg wiring shows the
-   shape in `scripts/demo-wave2-bundle-py.sh`).
+   shape in `scripts/demo-wave2-bundle-py.sh`). The runner is a site fact:
+   moving interpreters requires updating `modukit.toml` and re-packing;
+   `modukit doctor` re-checks the environment.
 2. **Your bundle must NEVER print.** The control socket IS fd 0; stdout
    and stderr are nulled - any print corrupts the wire. Quoted from the
    header comment of `test-bundles/py/py_echo.py`:
@@ -113,6 +115,35 @@ Two disciplines to copy: the unknown-method answer is YOUR code's
 authority (a typed `(code, bytes)` pair, never a crash), and a callback
 that republishes must guard itself - the comment names the loop it
 prevents.
+
+## Pack, verify, install, update, uninstall
+
+The generated project is a full bundle: pack it in manifest-input mode (the
+packer keeps `id`, `version`, `entry.kind`, `entry.artifact` and
+`entry.runner` and rewrites a deterministic manifest with the complete
+`[[files]]` checklist; template comments are not preserved), verify the
+hash checklist, then use the same D28 installer as native bundles:
+
+```bash
+modukit new py my-py-bundle
+modukit-bundle pack my-py-bundle --manifest my-py-bundle/modukit.toml
+modukit-bundle verify my-py-bundle
+modukit-bundle install --root <host-root> my-py-bundle
+modukit-host <host-root>/bundles/com.example.my-py-bundle/0.1.0/modukit.toml --ops=lb
+modukit-bundle update --root <host-root> <my-py-bundle-v2>
+modukit-bundle uninstall --root <host-root> com.example.my-py-bundle
+```
+
+The same walk for both generated bands is the standing leg:
+
+```bash
+bash scripts/demo-script-lifecycle.sh   # pack/verify/install/boot/update/uninstall + tamper RED
+```
+
+`verify` and `install` refuse an entry artifact with no `[[files]]` row
+(`carries no hash-manifest entry`) and a missing artifact fails at pack
+(`no artifact`) - both before any bundle directory lands under the install
+root. A tampered member reddens `verify`.
 
 ## Run the door (both languages)
 

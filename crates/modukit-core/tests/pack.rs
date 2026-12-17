@@ -116,6 +116,88 @@ fn explicit_artifact_must_be_a_member() {
 }
 
 #[test]
+fn manifest_mode_packs_script_bundle_and_is_idempotent() {
+    let dir = scratch("manifest");
+    write(&dir, "echo.py", b"print('never actually run by pack')\n");
+    write(&dir, "bundle_runtime.py", b"# runtime skin\n");
+    let manifest_path = dir.join("modukit.toml");
+    std::fs::write(
+        &manifest_path,
+        "id = \"com.example.modukit.script\"\nversion = \"0.2.0\"\n\n\
+         [entry]\nkind = \"exe\"\nartifact = \"echo.py\"\nrunner = \"/usr/bin/python3\"\n",
+    )
+    .expect("write input manifest");
+    let first = pack::pack_manifest(&dir, &manifest_path).expect("manifest-mode pack");
+    assert_eq!(first.artifact, "echo.py");
+    assert_eq!(first.members, 2);
+    let text = std::fs::read_to_string(&manifest_path).expect("manifest");
+    let manifest = Manifest::from_toml_str(&text).expect("reparse");
+    assert_eq!(manifest.id.as_str(), "com.example.modukit.script");
+    assert_eq!(manifest.version, "0.2.0");
+    assert_eq!(manifest.entry.kind, PlacementKind::Exe);
+    assert_eq!(manifest.entry.artifact, "echo.py");
+    assert_eq!(manifest.entry.runner.as_deref(), Some("/usr/bin/python3"));
+    assert!(text.contains("path = \"bundle_runtime.py\""), "{text}");
+    assert_eq!(pack::verify(&dir).expect("fresh script bundle verifies"), 2);
+    let second = pack::pack_manifest(&dir, &manifest_path).expect("second manifest-mode pack");
+    assert_eq!(second.members, 2);
+    assert_eq!(
+        text,
+        std::fs::read_to_string(&manifest_path).expect("re-packed manifest"),
+        "manifest-mode re-pack is deterministic"
+    );
+}
+
+#[test]
+fn manifest_mode_refuses_missing_artifact() {
+    let dir = scratch("manifest-missing");
+    write(&dir, "bundle_runtime.py", b"# runtime\n");
+    let manifest_path = dir.join("modukit.toml");
+    std::fs::write(
+        &manifest_path,
+        "id = \"com.example.modukit.script\"\nversion = \"0.2.0\"\n\n\
+         [entry]\nkind = \"exe\"\nartifact = \"absent.py\"\nrunner = \"/usr/bin/python3\"\n",
+    )
+    .expect("write input manifest");
+    let err = pack::pack_manifest(&dir, &manifest_path).expect_err("missing artifact refused");
+    assert!(matches!(err, PackError::ArtifactNotFound(_)), "{err}");
+}
+
+#[test]
+fn verify_rejects_an_artifact_absent_from_the_checklist() {
+    let dir = scratch("unlisted");
+    write(&dir, "echo.py", b"echo");
+    write(&dir, "bundle_runtime.py", b"runtime");
+    let manifest_path = dir.join("modukit.toml");
+    std::fs::write(
+        &manifest_path,
+        "id = \"com.example.modukit.unlisted\"\nversion = \"0.1.0\"\n\n\
+         [entry]\nkind = \"exe\"\nartifact = \"echo.py\"\nrunner = \"/usr/bin/python3\"\n",
+    )
+    .expect("write input manifest");
+    pack::pack_manifest(&dir, &manifest_path).expect("pack");
+    // Copy the manifest and remove the artifact's [[files]] block.
+    let text = std::fs::read_to_string(&manifest_path).expect("manifest");
+    let blocks: Vec<&str> = text.split("\n[[files]]\n").collect();
+    assert!(blocks.len() >= 3, "expected two files blocks: {text}");
+    let mut rewritten = String::new();
+    for (index, block) in blocks.iter().enumerate() {
+        if index > 0 && block.starts_with("path = \"echo.py\"") {
+            continue;
+        }
+        if index == 0 {
+            rewritten.push_str(block);
+        } else {
+            rewritten.push_str("\n[[files]]\n");
+            rewritten.push_str(block);
+        }
+    }
+    std::fs::write(&manifest_path, rewritten).expect("rewrite manifest");
+    let err = pack::verify(&dir).expect_err("unlisted artifact must redden");
+    assert!(matches!(err, PackError::ArtifactNotListed(_)), "{err}");
+}
+
+#[test]
 fn verify_rehashes_the_checklist_and_reddens_on_a_stale_member() {
     let dir = scratch("verify");
     write(&dir, "body.so", b"bytes");

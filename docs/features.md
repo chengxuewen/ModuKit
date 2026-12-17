@@ -17,7 +17,7 @@ face). Numbers and verb lists live in the
 | exe placement + supervisor + crash/revive budget | `bash scripts/demo-stage2.sh` | [module 01](modules/01-bundle-placement-model.md) §4 | `exe` manifests + the `sup_*` verbs |
 | ORPHAN-PROOF (SIGKILL census, zero strays) | `pixi run cargo test -p modukit-core --test pdeathsig` | [module 01](modules/01-bundle-placement-model.md) | automatic; the census is the proof |
 | Bundle update staging (D8 version dir + `update.pending`) | `pixi run cargo test -p modukit-bundle` | [module 05](modules/05-manifest-and-deployment.md) §4 | `modukit-bundle update`; tutorial 08 |
-| Script-bundle lifecycle (pack -> verify -> install -> run -> update -> uninstall) | `bash scripts/demo-cli.sh` | [module 05](modules/05-manifest-and-deployment.md) | `modukit new py` / `modukit new js`; tutorial 06 |
+| Script-bundle lifecycle (pack -> verify -> install -> run -> update -> uninstall) | `bash scripts/demo-script-lifecycle.sh` | [module 05](modules/05-manifest-and-deployment.md) | `modukit new py` / `modukit new js`; tutorial 06 |
 
 ## Service model (bundle-management-plan S1-S3)
 

@@ -3,6 +3,7 @@
 //! Verbs, mostly thin adapters over mechanisms that already exist:
 //!
 //! ```text
+//! modukit-bundle pack <dir> --manifest <path>
 //! modukit-bundle pack <dir> --id <rdns> --version <ver> [--artifact <name>]
 //! modukit-bundle install --root <host-root> <dir> [--name <staged-name>]
 //! modukit-bundle update --root <host-root> <dir> [--name <staged-name>]
@@ -27,12 +28,12 @@ use std::path::{Path, PathBuf};
 use modukit_core::bundle::BundleInstaller;
 use modukit_core::error::KernelError;
 use modukit_core::executor::DlopenExecutor;
-use modukit_core::manifest::Manifest;
+use modukit_core::manifest::{Manifest, PlacementKind};
 use modukit_core::pack;
 
 fn usage(code: i32) -> i32 {
     eprintln!(
-        "usage:\n  modukit-bundle pack <dir> --id <rdns> --version <ver> [--artifact <name>]\n  modukit-bundle install --root <host-root> <dir> [--name <staged-name>]\n  modukit-bundle update --root <host-root> <dir> [--name <staged-name>]\n  modukit-bundle uninstall --root <host-root> <id>\n  modukit-bundle verify <dir>"
+        "usage:\n  modukit-bundle pack <dir> --manifest <path>\n  modukit-bundle pack <dir> --id <rdns> --version <ver> [--artifact <name>]\n  modukit-bundle install --root <host-root> <dir> [--name <staged-name>]\n  modukit-bundle update --root <host-root> <dir> [--name <staged-name>]\n  modukit-bundle uninstall --root <host-root> <id>\n  modukit-bundle verify <dir>"
     );
     code
 }
@@ -52,12 +53,17 @@ fn main() -> std::process::ExitCode {
 
 fn run_pack(args: &[String]) -> i32 {
     let mut dir: Option<PathBuf> = None;
+    let mut manifest: Option<PathBuf> = None;
     let mut id: Option<String> = None;
     let mut version: Option<String> = None;
     let mut artifact: Option<String> = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
+            "--manifest" if i + 1 < args.len() => {
+                manifest = Some(PathBuf::from(&args[i + 1]));
+                i += 2;
+            }
             "--id" if i + 1 < args.len() => {
                 id = Some(args[i + 1].clone());
                 i += 2;
@@ -80,10 +86,21 @@ fn run_pack(args: &[String]) -> i32 {
             }
         }
     }
-    let (Some(dir), Some(id), Some(version)) = (dir, id, version) else {
+    let Some(dir) = dir else {
         return usage(2);
     };
-    match pack::pack(&dir, &id, &version, artifact.as_deref()) {
+    let packed = if let Some(manifest_path) = manifest {
+        if id.is_some() || version.is_some() || artifact.is_some() {
+            return usage(2);
+        }
+        pack::pack_manifest(&dir, &manifest_path)
+    } else {
+        let (Some(id), Some(version)) = (id, version) else {
+            return usage(2);
+        };
+        pack::pack(&dir, &id, &version, artifact.as_deref())
+    };
+    match packed {
         Ok(packed) => {
             println!(
                 "packed {} member(s) -> {}",
@@ -238,14 +255,16 @@ fn run_verify(args: &[String]) -> i32 {
         return usage(2);
     };
     let dir = Path::new(dir);
-    // W5 pre-flight step 1: the bytes still are what the checklist says.
-    match pack::verify(dir) {
-        Ok(members) => println!("verify: checklist ok ({members} member(s))"),
+    // W5 pre-flight step 1: the artifact is claimed and the bytes still are
+    // what the checklist says.
+    let members = match pack::verify(dir) {
+        Ok(members) => members,
         Err(err) => {
             eprintln!("modukit-bundle: {err}");
             return 1;
         }
-    }
+    };
+    println!("verify: checklist ok ({members} member(s))");
     let text = match std::fs::read_to_string(dir.join(pack::MANIFEST_NAME)) {
         Ok(text) => text,
         Err(err) => {
@@ -260,6 +279,19 @@ fn run_verify(args: &[String]) -> i32 {
             return 1;
         }
     };
+    // Script-door bundles carry a runner and a non-.so artifact: the dlopen
+    // descriptor probe has nothing to read there; identity is proven at spawn
+    // by the HELLO cross-check (D106 amendment A1).
+    if manifest.entry.runner.is_some()
+        && !manifest.entry.artifact.ends_with(".so")
+        && manifest.entry.kind == PlacementKind::Exe
+    {
+        println!(
+            "verify: ok (checklist covers {}, {members} member(s); script runner door checked at spawn)",
+            manifest.entry.artifact
+        );
+        return 0;
+    }
     let artifact = {
         let declared = Path::new(&manifest.entry.artifact);
         if declared.is_relative() {

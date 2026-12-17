@@ -53,6 +53,7 @@ demo-wave2-bundle-py
 demo-wave2-bundle-js
 demo-wave2-config
 demo-cli
+demo-script-lifecycle
 demo-wrap-c
 demo-wrap-py
 demo-two-bundle
@@ -349,6 +350,15 @@ if [ -f scripts/demo-cli.sh ]; then
   elif echo "$dcli" | grep -q "demo-cli: SKIP"; then note "skip demo-cli (instrument absent)";
   else note "FAIL demo-cli (gate did not print PASS)"; status=1; fi
 else note "skip demo-cli (no script)"; fi
+# leg: demo-script-lifecycle (B3, adoption-last-mile): generated py/js script
+# bundles pack via manifest mode, verify, tamper RED, install, boot ACTIVE,
+# stage update, uninstall; missing/unlisted artifact typed failures.
+if [ -f scripts/demo-script-lifecycle.sh ]; then
+  dsl=$(bash scripts/demo-script-lifecycle.sh 2>/dev/null)
+  if echo "$dsl" | grep -q "demo-script-lifecycle: PASS"; then note "ok demo-script-lifecycle";
+  elif echo "$dsl" | grep -q "demo-script-lifecycle: SKIP"; then note "skip demo-script-lifecycle (instrument absent)";
+  else note "FAIL demo-script-lifecycle (gate did not print PASS)"; status=1; fi
+else note "skip demo-script-lifecycle (no script)"; fi
 # leg: demo-wrap-c (WP6 Slice A, §14.1): an existing C library (cJSON, MIT,
 # pinned) wrapped as a bundle - out-of-tree build, pack, verify, install, and
 # the library's real output through service_call; the byte-tamper lever is

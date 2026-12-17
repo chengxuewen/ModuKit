@@ -42,6 +42,10 @@ pub enum PackError {
     ArtifactNotFound(String),
     /// Several `*.so` files at the top level - the caller must name one.
     ArtifactAmbiguous(Vec<String>),
+    /// The manifest's entry artifact has no [[files]] checklist row.
+    ArtifactNotListed(String),
+    /// A manifest-input field is not supported by the packer.
+    UnsupportedManifest(String),
     /// A member path is not valid UTF-8 (the manifest is text).
     NonUtf8Path(String),
     /// Filesystem refusal.
@@ -75,6 +79,12 @@ impl fmt::Display for PackError {
                     f,
                     "pack: several *.so candidates ({names:?}); name one with --artifact"
                 )
+            }
+            PackError::ArtifactNotListed(path) => {
+                write!(f, "pack: artifact {path} carries no hash-manifest entry")
+            }
+            PackError::UnsupportedManifest(what) => {
+                write!(f, "pack: unsupported manifest field: {what}")
             }
             PackError::NonUtf8Path(path) => {
                 write!(f, "pack: member path {path:?} is not valid UTF-8")
@@ -122,6 +132,58 @@ pub fn pack(
     version: &str,
     artifact: Option<&str>,
 ) -> Result<PackedBundle, PackError> {
+    pack_entry(dir, id, version, PlacementKind::Dl, artifact, None)
+}
+
+/// Pack a directory in manifest-input mode (adjudication 6-B): read
+/// `id`, `version`, `entry.kind`, `entry.artifact` and `entry.runner` from an
+/// existing manifest, keep those fields, and re-emit the deterministic
+/// manifest (comments are not preserved) with the complete `[[files]]`
+/// checklist written to `dir/modukit.toml`.
+///
+/// # Errors
+///
+/// `PackError` - manifest read/parse, unsupported kind, missing artifact,
+/// filesystem refusals, or the post-write self-check.
+pub fn pack_manifest(dir: &Path, manifest_path: &Path) -> Result<PackedBundle, PackError> {
+    if !dir.is_dir() {
+        return Err(PackError::NotADirectory(dir.display().to_string()));
+    }
+    let input = std::fs::read_to_string(manifest_path).map_err(|e| io_err(manifest_path, e))?;
+    let manifest = Manifest::from_toml_str(&input)
+        .map_err(|e| PackError::SelfCheck(format!("input manifest: {e}")))?;
+    match manifest.entry.kind {
+        PlacementKind::Dl | PlacementKind::Exe => {}
+        PlacementKind::Wasm => {
+            return Err(PackError::UnsupportedManifest(
+                "entry.kind = wasm is not packed by this tool".into(),
+            ));
+        }
+    }
+    if manifest.entry.kind == PlacementKind::Exe && manifest.entry.runner.is_none() {
+        return Err(PackError::UnsupportedManifest(
+            "entry.kind = exe requires a runner path".into(),
+        ));
+    }
+    let runner = manifest.entry.runner.clone();
+    pack_entry(
+        dir,
+        manifest.id.as_str(),
+        &manifest.version,
+        manifest.entry.kind,
+        Some(&manifest.entry.artifact),
+        runner.as_deref(),
+    )
+}
+
+fn pack_entry(
+    dir: &Path,
+    id: &str,
+    version: &str,
+    kind: PlacementKind,
+    artifact: Option<&str>,
+    runner: Option<&str>,
+) -> Result<PackedBundle, PackError> {
     if !dir.is_dir() {
         return Err(PackError::NotADirectory(dir.display().to_string()));
     }
@@ -161,11 +223,11 @@ pub fn pack(
         let hex = sha256::hash_file_hex(&path).map_err(|e| io_err(&path, e))?;
         hashed.push((rel.clone(), hex, size));
     }
-    let text = render(id, version, &artifact, &hashed);
+    let text = render(id, version, kind, &artifact, runner, &hashed);
 
     // Self-check BEFORE the write: the parser pair the installer uses must
     // accept this text, and the checklist must cover exactly the walked set.
-    self_check(&text, id, version, &artifact, &hashed)?;
+    self_check(&text, id, version, kind, &artifact, runner, &hashed)?;
 
     let manifest_path = dir.join(MANIFEST_NAME);
     std::fs::write(&manifest_path, text.as_bytes()).map_err(|e| io_err(&manifest_path, e))?;
@@ -180,19 +242,32 @@ pub fn pack(
 }
 
 /// Re-verify one packed/installed directory against its own checklist (the
-/// W5 pre-flight): every listed member exists and matches its declared size
-/// and sha256. Member completeness (no unlisted stray) is the packer's job at
-/// write time; this door only proves the bytes still are what the manifest
-/// says they are.
+/// W5 pre-flight): the manifest's entry artifact must appear in the checklist,
+/// then every listed member exists and matches its declared size and sha256.
+/// Member completeness (no unlisted stray) is the packer's job at write time;
+/// this door proves the artifact is claimed and the bytes match.
 ///
 /// # Errors
 ///
 /// `PackError::SelfCheck` when the manifest does not parse/validate,
-/// `PackError::Checklist` on the first betrayed member.
+/// `PackError::ArtifactNotListed` when the entry artifact has no checklist row,
+/// `PackError::Checklist` on a missing or betrayed member.
 pub fn verify(dir: &Path) -> Result<usize, PackError> {
     let manifest_path = dir.join(MANIFEST_NAME);
     let text = std::fs::read_to_string(&manifest_path).map_err(|e| io_err(&manifest_path, e))?;
+    let manifest =
+        Manifest::from_toml_str(&text).map_err(|e| PackError::SelfCheck(e.to_string()))?;
+    bundle_files::validate_rel(&manifest.entry.artifact)
+        .map_err(|e| PackError::SelfCheck(format!("artifact path: {e}")))?;
     let entries = bundle_files::parse(&text).map_err(|e| PackError::SelfCheck(e.to_string()))?;
+    if !entries
+        .iter()
+        .any(|entry| entry.path == manifest.entry.artifact)
+    {
+        return Err(PackError::ArtifactNotListed(
+            manifest.entry.artifact.clone(),
+        ));
+    }
     for entry in &entries {
         bundle_files::verify_member(dir, entry).map_err(|e| PackError::Checklist(e.to_string()))?;
     }
@@ -201,12 +276,22 @@ pub fn verify(dir: &Path) -> Result<usize, PackError> {
 
 /// Deterministic manifest text: fixed top-level order, `[[files]]` sorted by
 /// path (the walk already sorts), newline-separated, nothing ambient.
-fn render(id: &str, version: &str, artifact: &str, members: &[(String, String, u64)]) -> String {
+fn render(
+    id: &str,
+    version: &str,
+    kind: PlacementKind,
+    artifact: &str,
+    runner: Option<&str>,
+    members: &[(String, String, u64)],
+) -> String {
     let mut text = String::new();
     text.push_str(&format!("id = {}\n", quote(id)));
     text.push_str(&format!("version = {}\n", quote(version)));
-    text.push_str("\n[entry]\nkind = \"dl\"\n");
+    text.push_str(&format!("\n[entry]\nkind = \"{}\"\n", kind.as_str()));
     text.push_str(&format!("artifact = {}\n", quote(artifact)));
+    if let Some(runner) = runner {
+        text.push_str(&format!("runner = {}\n", quote(runner)));
+    }
     for (path, sha, size) in members {
         text.push_str(&format!(
             "\n[[files]]\npath = {}\nsha256 = \"{sha}\"\nsize = {size}\n",
@@ -222,15 +307,18 @@ fn self_check(
     text: &str,
     id: &str,
     version: &str,
+    kind: PlacementKind,
     artifact: &str,
+    runner: Option<&str>,
     members: &[(String, String, u64)],
 ) -> Result<(), PackError> {
     let manifest =
         Manifest::from_toml_str(text).map_err(|e| PackError::SelfCheck(e.to_string()))?;
     if manifest.id.as_str() != id
         || manifest.version != version
-        || manifest.entry.kind != PlacementKind::Dl
+        || manifest.entry.kind != kind
         || manifest.entry.artifact != artifact
+        || manifest.entry.runner.as_deref() != runner
     {
         return Err(PackError::SelfCheck(
             "parsed identity does not equal the request".into(),

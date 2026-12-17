@@ -360,11 +360,19 @@ fn print_next(band: Band, dir: &Path, name: &str, id: &str) {
             println!("  \"{d}/build/{name}-host\" \"<host-root>/bundles/{id}/{VERSION}\"");
         }
         Band::Py | Band::Js => {
+            let packer = detect_tool("modukit-bundle")
+                .map(|p| format!("\"{}\"", show(&p)))
+                .unwrap_or_else(|| "modukit-bundle".to_string());
             let host = detect_tool("modukit-host")
-                .map(|p| show(&p))
+                .map(|p| format!("\"{}\"", show(&p)))
                 .unwrap_or_else(|| "modukit-host".to_string());
-            println!("  \"{host}\" \"{d}/modukit.toml\" --ops=lb   # bounded boot + listing");
-            println!("  \"{host}\" \"{d}/modukit.toml\"              # long-running host loop");
+            println!("  {packer} pack \"{d}\" --manifest \"{d}/modukit.toml\"");
+            println!("  {packer} verify \"{d}\"");
+            println!("  {packer} install --root <host-root> \"{d}\"");
+            println!(
+                "  {host} \"<host-root>/bundles/{id}/{VERSION}/modukit.toml\" --ops=lb   # installed boot"
+            );
+            println!("  {host} \"{d}/modukit.toml\"              # long-running host loop");
         }
     }
 }

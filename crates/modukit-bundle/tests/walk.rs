@@ -233,6 +233,48 @@ fn cli_update_stages_new_version_and_keeps_installed_tree_and_data() {
 }
 
 #[test]
+fn cli_manifest_mode_mixes_with_flags_as_usage_error_and_verify_script_bundle() {
+    let dir = scratch("script-cli");
+    write(&dir, "echo.py", b"# script body\n");
+    let manifest_path = dir.join("modukit.toml");
+    std::fs::write(
+        &manifest_path,
+        "id = \"com.example.modukit.script\"\nversion = \"0.1.0\"\n\n\
+         [entry]\nkind = \"exe\"\nartifact = \"echo.py\"\nrunner = \"/usr/bin/python3\"\n",
+    )
+    .expect("write manifest");
+    let dir_arg = dir.to_string_lossy().into_owned();
+    let manifest_arg = manifest_path.to_string_lossy().into_owned();
+
+    let (code, _out, _err) = cli(&[
+        "pack",
+        &dir_arg,
+        "--manifest",
+        &manifest_arg,
+        "--id",
+        "com.example.modukit.script",
+    ]);
+    assert_eq!(code, 2, "mixing manifest mode with identity flags is usage");
+
+    let (code, out, err) = cli(&["pack", &dir_arg, "--manifest", &manifest_arg]);
+    assert_eq!(code, 0, "manifest-mode pack failed: {err}");
+    assert!(out.contains("packed 1 member(s)"), "{out}");
+    let (code, out, err) = cli(&["verify", &dir_arg]);
+    assert_eq!(code, 0, "script verify failed: {out} {err}");
+    assert!(out.contains("script runner door checked at spawn"), "{out}");
+
+    // Tamper the member: verify must redden on the checklist.
+    write(&dir, "echo.py", b"# tampered\n");
+    let (code, _out, err) = cli(&["verify", &dir_arg]);
+    assert_eq!(code, 1, "tampered script member must redden");
+    assert!(
+        err.contains("checklist mismatch") || err.contains("hash"),
+        "{err}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn cli_pack_refuses_a_bad_id_and_verify_skips_an_unloadable_body() {
     let dir = scratch("fake");
     write(&dir, "fake.so", b"not an ELF image");

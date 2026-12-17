@@ -13,7 +13,7 @@ binary lying is policed: §6.
 | `version` | bundle semver | independent of ABI version (04 §3) |
 | `entry.kind` | `dl` / `exe` / `wasm` | the placement floor declared by the bundle |
 | `entry.artifact` | path to the `.so` (or runner payload) | `dl`/`exe` share the artifact (01 §2) |
-| `entry.runner` | optional: interpreter for script bundles | the language axis (01 §1) — e.g. `node`, `quickjs`, `lua` |
+| `entry.runner` | optional: absolute interpreter path for script bundles | the language axis (01 §1) — a site fact: moving interpreters requires updating the manifest and re-packing; `modukit doctor` checks the environment; pack manifest mode preserves it |
 
 Deployment may override `entry.kind` upward (`dl -> exe -> wasm`) — never downward without a
 trust review. Overriding is config; the bundle never rebuilds to change placement (D2).
