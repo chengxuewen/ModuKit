@@ -15,7 +15,7 @@
 
 ## Phase
 
-Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2026-12-14: D1-D125 (D53 reserved; ledger `.agents/memorys/decisions.md`). Stages 1-3 COMPLETE/ACCEPTED (Stage-3 UI tier stays demoted, D89-K2); Stage-4 INFRA volume ACCEPTED/CLOSED (D95); wave-2 volumes ACCEPTED through D107; wave-3 parent-push ACCEPTED/CLOSED (D108 batches 0-2 + D110 acceptance); VE-parity plan D109 B0-B8 complete. Detailed D113-D124 notes and the old phase narrative: `history-archive.md` (2026-12-16 offload entry). Adoption-last-mile B1-B6 executed 2026-12-17 (full check green; follow-ups in plan section 7). Kernel v0 parked.
+Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2026-12-14: D1-D125 (D53 reserved; ledger `.agents/memorys/decisions.md`). Stages 1-3 COMPLETE/ACCEPTED (Stage-3 UI tier stays demoted, D89-K2); Stage-4 INFRA volume ACCEPTED/CLOSED (D95); wave-2 volumes ACCEPTED through D107; wave-3 parent-push ACCEPTED/CLOSED (D108 batches 0-2 + D110 acceptance); VE-parity plan D109 B0-B8 complete. Detailed D113-D124 notes and the old phase narrative: `history-archive.md` (2026-12-16 offload entry). Adoption-last-mile B1-B6 executed 2026-12-17 (full check green; follow-ups in plan section 7); adoption-followups B1-B5 executed 2026-12-17 (full check green; follow-ups in `docs/plans/adoption-followups/PLAN.md` section 7). Kernel v0 parked.
 
 ## Modules
 
@@ -34,7 +34,7 @@ Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2
 | numbering discipline | `bash scripts/check-numbering.sh` — derives max D, asserts AGENTS/status claims; `--self-test` red observed | pass (2026-11-04) |
 | agent-governance port (D117) | `agent-lint.py`, `check-ruling-evidence.sh`, `check-doc-recon.sh`, `check-entry.sh`, `check-license.sh` — every `--self-test` red-replayed by `run-selftests.sh` | pass (2026-12-16) |
 | memory disposition (C5) | `bash scripts/check-memory.sh <base>..HEAD` (batch close only) | pass (2026-10-30; B7 red, B2 green observed) |
-| local check gate (D50) | `bash scripts/check.sh` — leg set lives in `--list` / CONSTRAINTS.md (count not frozen here - the leg census is the live source), pixi per D65 | pass (2026-12-17 unsandboxed, ok=37 skip=1 fail=0; the memfd/dlopen legs red only under the audit sandbox) |
+| local check gate (D50) | `bash scripts/check.sh` — leg set lives in `--list` / CONSTRAINTS.md (count not frozen here - the leg census is the live source), pixi per D65 | pass (2026-12-17 unsandboxed, ok=41 skip=1 fail=0; the memfd/dlopen legs red only under the audit sandbox) |
 | status.md size discipline | `bash scripts/check-status-size.sh` — status.md < 8000 bytes; `--self-test` red observed | pass (2026-12-16; enforced) |
 | gitignore hygiene | `git ls-files -ci --exclude-standard` empty; expected `git check-ignore` hits for out/build/target/agent layers | pass (2026-10-30; VE ownership order) |
 | C2 branch discipline | command block in conventions.md C2 (negative proof observed 2026-10-15) | pass (2026-10-15) |
@@ -52,7 +52,7 @@ Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2
 - [ ] Architecture docs awaiting maintainer review (`docs/architecture.md` + `docs/modules/00-11`; ledger max D lives in `decisions.md` and is gate-checked by `check-numbering`, never frozen here)
 - [ ] State/gap analysis (2026-12-17) awaiting maintainer review: `docs/reference/state-gap-analysis-2026-12-17.md` (older 2026-12-11 snapshot kept as historical record)
 - [x] Adoption last-mile PLAN OF RECORD v2 (2026-12-17): B1-B6 executed, full gate green; evidence in `docs/plans/adoption-last-mile/PLAN.md` section 10; follow-ups remain in section 7
-- [ ] Adoption follow-ups PLAN OF RECORD v2 (2026-12-17) adjudicated (A,A,A,A,A,B,A,A,A), awaiting execution authorization: `docs/plans/adoption-followups/PLAN.md`
+- [x] Adoption follow-ups PLAN OF RECORD v2 (2026-12-17): nine rulings (A,A,A,A,A,B,A,A,A); B1-B5 executed, full gate green; evidence in `docs/plans/adoption-followups/PLAN.md` section 10; follow-ups remain in section 7
 - [ ] Adoption closeout program PLAN OF RECORD v12 (2026-12-14): `docs/plans/adoption-closeout/PLAN.md` - WP5, WP1, WP2, WP3, WP4 and **WP6 EXECUTED** (Slices A-D: `examples/wrap-c-library` cJSON 1.7.18 + `demo-wrap-c`; `examples/wrap-py-app` + `demo-wrap-py`; `examples/two-bundle-app` order proof + `demo-two-bundle`; tutorials 07/08 + `scripts/rehearsal-adoption.sh`). Full check.sh green unsandboxed (ok=22 skip=2); rehearsal log `REHEARSAL PASS (ok=8 skip=0)` recorded in `history-archive.md`. Program §4 DoD met except the Windows runs. Remaining program loose ends: Windows naming/scaffold run, maintainer review of architecture + state-gap docs
 - [ ] Agent-system track: see `.agents/memorys/backlog.md`; CodeBuddy restart visibility pending after skill/rule-count regeneration
 - [ ] K7 follow-through (OWNER: MAINTAINER): send the v1-STABLE note (draft: `docs/reference/k7-v1-stable-note-draft.md`); proposal stays ARMED (D89-K7)

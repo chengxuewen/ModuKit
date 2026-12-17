@@ -40,109 +40,109 @@ type = "reference"
 title = "Tutorials"
 source = "docs/tutorials/README.md"
 type = "how-to"
-group = "Tutorials"
+group = "Start here"
 
 [[chapter]]
 title = "01 - First run"
 source = "docs/tutorials/01-first-run.md"
 type = "how-to"
-group = "Tutorials"
+group = "Start here"
 
 [[chapter]]
 title = "02 - Your first bundle"
 source = "docs/tutorials/02-first-bundle.md"
 type = "how-to"
-group = "Tutorials"
+group = "Start here"
 
 [[chapter]]
 title = "02b - C++ tutorial series"
 source = "docs/tutorials/02b-cpp-tutorial-series.md"
 type = "how-to"
-group = "Tutorials"
+group = "Start here"
 
 [[chapter]]
 title = "03 - The bus"
 source = "docs/tutorials/03-the-bus.md"
 type = "how-to"
-group = "Tutorials"
+group = "Start here"
 
 [[chapter]]
 title = "04 - The exe wall"
 source = "docs/tutorials/04-the-exe-wall.md"
 type = "how-to"
-group = "Tutorials"
+group = "Start here"
 
 [[chapter]]
 title = "05 - Embed from your language"
 source = "docs/tutorials/05-embed-from-your-language.md"
 type = "how-to"
-group = "Tutorials"
+group = "Authoring and embedding"
 
 [[chapter]]
 title = "06 - Script bundles"
 source = "docs/tutorials/06-script-bundles.md"
 type = "how-to"
-group = "Tutorials"
+group = "Authoring and embedding"
 
 [[chapter]]
 title = "07 - Wrap your library"
 source = "docs/tutorials/07-wrap-your-library.md"
 type = "how-to"
-group = "Tutorials"
+group = "Authoring and embedding"
 
 [[chapter]]
 title = "08 - Compose and rehearse"
 source = "docs/tutorials/08-compose-and-rehearse.md"
 type = "how-to"
-group = "Tutorials"
+group = "Authoring and embedding"
 
 [[chapter]]
 title = "09 - Concepts and glossary"
 source = "docs/tutorials/09-concepts-and-glossary.md"
 type = "how-to"
-group = "Tutorials"
+group = "Concepts and operations"
 
 [[chapter]]
 title = "10 - Configuration and deployment"
 source = "docs/tutorials/10-config-and-deploy.md"
 type = "how-to"
-group = "Tutorials"
+group = "Concepts and operations"
 
 [[chapter]]
 title = "11 - Ops, logs, status and graph"
 source = "docs/tutorials/11-ops-logs-status-graph.md"
 type = "how-to"
-group = "Tutorials"
+group = "Concepts and operations"
 
 [[chapter]]
 title = "12 - Recording and replay"
 source = "docs/tutorials/12-record-replay.md"
 type = "how-to"
-group = "Tutorials"
+group = "Concepts and operations"
 
 [[chapter]]
 title = "13 - Deploy, update and rollback"
 source = "docs/tutorials/13-deploy-update-compose.md"
 type = "how-to"
-group = "Tutorials"
+group = "Concepts and operations"
 
 [[chapter]]
 title = "14 - Troubleshooting and error codes"
 source = "docs/tutorials/14-troubleshooting.md"
 type = "how-to"
-group = "Tutorials"
+group = "Concepts and operations"
 
 [[chapter]]
 title = "15 - The composed example"
 source = "docs/tutorials/15-composed-example.md"
 type = "how-to"
-group = "Tutorials"
+group = "Examples and reference"
 
 [[chapter]]
 title = "16 - Rust author path"
 source = "docs/tutorials/16-rust-author-path.md"
 type = "how-to"
-group = "Tutorials"
+group = "Examples and reference"
 
 [[chapter]]
 title = "Call & Dependency Graph"

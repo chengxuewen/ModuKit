@@ -3,6 +3,7 @@
 <!-- BEGIN:memory-index (generated; row count must equal the section count) -->
 | ID | Section |
 |---|---|
+| 2026-12-17 | 2026-12-17 - adoption follow-ups B1-B5 executed |
 | 2026-12-17 | 2026-12-17 - adoption last mile B1-B6 executed |
 | 2026-12-16 | 2026-12-16 - status.md offload (opencode-v2 governance Batch 3) |
 | D119 | 2026-12-14 - D119: the port ledger gets a gate; deny becomes a dependency |
@@ -53,6 +54,18 @@
 | 2026-10-18 | 2026-10-18 - leftover sweep: demo leg in check.sh, PIT-10 closed |
 | D91 | 2026-10-19 - Stage-3 accepted (D91): the quiet closing of a quiet stage |
 <!-- END:memory-index -->
+
+## 2026-12-17 - adoption follow-ups B1-B5 executed
+
+- Plan of record v2 (`docs/plans/adoption-followups/PLAN.md`) executed end to
+  end: B1 C++/JS wrap examples (`1f4f8e2`), B2 generated per-language API
+  reference (`8ecd820`), B3 runner relocation policy (`3e3cf72`), B4 dl-only
+  status/graph visibility (`af148ac`), B5 tutorial/book navigation + `book-toc`
+  gate + closeout.
+- Full `bash scripts/check.sh` green on a normal machine: ok=41 skip=1 fail=0
+  (skip is book-check with no built book tree). One transient `demo-ops-bridge`
+  failure on the first run passed standalone and on the full rerun. Evidence
+  and follow-ups: plan sections 9, 10 and 7.
 
 ## 2026-12-17 - adoption last mile B1-B6 executed
 

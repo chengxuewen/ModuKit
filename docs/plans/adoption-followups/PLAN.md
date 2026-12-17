@@ -1,12 +1,12 @@
 # Adoption follow-ups - plan of record
 
-> STATUS: PLAN OF RECORD v2, ADJUDICATED (2026-12-17) - AWAITING EXECUTION
-> AUTHORIZATION. The nine design points for this round were adjudicated by the
-> maintainer one by one on 2026-12-17 (ledger in section 1; detail in
-> `HEARING.md`). Every ruling matched the recommended option. This round closes
-> the actionable section 7 follow-ups from the adoption-last-mile round; P2
-> items stay trigger-gated. Every batch lands with a standing gate leg; the
-> round closes only when the full local gate is green on a normal machine.
+> STATUS: PLAN OF RECORD v2, EXECUTED (B1-B5), 2026-12-17. The nine design
+> points for this round were adjudicated by the maintainer one by one on
+> 2026-12-17 (ledger in section 1; detail in `HEARING.md`). Every ruling
+> matched the recommended option. This round closes the actionable section 7
+> follow-ups from the adoption-last-mile round; P2 items stay trigger-gated.
+> Every batch landed with a standing gate leg; the round closed with the full
+> local gate green on a normal machine (section 10).
 
 ## 0. Why this round
 
@@ -324,3 +324,54 @@ independent of each other and of B1/B2 except for shared docs rows.
 - 2026-12-17 v2: nine adjudications walked one by one (A, A, A, A, A, B, A,
   A, A) and written back into section 1; every ruling matched the recommended
   option. Status is adjudicated, awaiting execution authorization.
+- 2026-12-17 v3 (execution closeout): B1-B5 landed as separate commits;
+  learning-path navigation groups and the `book-toc` gate closed the round;
+  full `bash scripts/check.sh` green (`ok=41 skip=1 fail=0`); status/history
+  memory updated (C5). Section 9 records the closeout, section 10 the ledger.
+
+## 9. Round closeout (2026-12-17)
+
+All five batches landed in order with standing gate legs and focused proofs:
+
+- B1 added the C++ and JS wrap examples (`examples/wrap-cpp-library/`,
+  `examples/wrap-js-app/`), demo legs `demo-wrap-cpp` and `demo-wrap-js`,
+  tutorial 07 coverage and the language matrix row.
+- B2 added `scripts/gen-api-reference.py` + `scripts/check-api-reference.sh`
+  and generated `docs/reference/api/{README,c,cpp,python,js}.md` with a
+  regen-diff gate (`api-reference`).
+- B3 added the runner policy in `crates/modukit-core/src/runner.rs`, manifest
+  validation and spawn resolution, and extended `demo-script-lifecycle`.
+- B4 made `modukit status` / `graph` boot `dl`-only sets on the in-process
+  kernel, refuse mixed placements explicitly, and extended the status/graph
+  demo legs.
+- B5 split tutorials into learning-path groups in `book/toc.toml` and
+  `docs/tutorials/README.md`, added the Rust band row and API reference
+  links, and added the `book-toc` gate with a planted-defect self-test.
+
+Round acceptance (section 5): every new gate leg is registered in
+`scripts/check.sh --list` and `CONSTRAINTS.md`, new checks were observed red
+before green (C0), and the full local gate passed on a normal machine. The
+first full run hit one transient `demo-ops-bridge` failure with no captured
+output; the leg passed standalone and the immediate full rerun was green.
+There were no changes to frozen v1 surfaces and no P2 work entered.
+
+Open items stay as listed in section 7 (composite dl+exe host, P2 trigger
+table, maintainer reviews, adoption-closeout loose ends, PyPI/npm packaging
+out of scope).
+
+## 10. Execution ledger (2026-12-17)
+
+| Batch | Commit | Landing evidence |
+|---|---|---|
+| B1 C++ and JS wrap examples | `1f4f8e2` | `examples/wrap-cpp-library/` (vendored cJSON 1.7.18 + C++ adapter/host), `examples/wrap-js-app/`, `scripts/demo-wrap-cpp.sh`, `scripts/demo-wrap-js.sh`; check.sh + CMake twin census; tutorial 07 / matrix / features sync |
+| B2 generated API reference | `8ecd820` | `scripts/gen-api-reference.py` (default/`--check`/`--self-test`), `scripts/check-api-reference.sh`, `docs/reference/api/` five pages; `api-reference` gate leg + selftests; tutorial 05/16 and env/features/reference roster sync |
+| B3 runner relocation policy | `3e3cf72` | `crates/modukit-core/src/runner.rs`, `ManifestError::BadRunner`, manifest parse validation, spawn PATH resolution in `executor_proc.rs`, bare runner scaffolds, `demo-script-lifecycle` + `demo-cli` proofs; docs comments and tutorials sync |
+| B4 dl read-only visibility | `af148ac` | `crates/modukit-cli/src/ops.rs` in-process kernel boot for dl-only, explicit mixed placement refusal; extended `demo-ops-status.sh` / `demo-ops-graph.sh`; modules 01/03/10 and tutorials 11/15/16 sync |
+| B5 navigation + closeout | this commit | `book/toc.toml` learning-path groups, `docs/tutorials/README.md` groups + Rust row, `scripts/check-book-toc.py` + self-test, `book-toc` leg and selftest list, `CONSTRAINTS.md` sync, plan/status/history closeout |
+
+**Final verification (normal machine, 2026-12-17):**
+`bash scripts/check.sh` -> `check.sh: all green (ok=41 skip=1 fail=0)`; the
+single skip is `book-check` (no built book tree). Focused runs during the
+round: `pixi run cargo clippy --workspace --all-targets -- -D warnings`
+green; `modukit-core` lib 96 tests, `modukit-cli` 11 tests green; 34
+in-family gate self-tests green; `api-reference` and `book-toc` legs green.

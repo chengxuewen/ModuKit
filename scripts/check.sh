@@ -36,6 +36,7 @@ selftests
 skill-lint
 abs-paths
 book-check
+book-toc
 regen-fdset
 demo-stage1
 demo-stage2
@@ -189,6 +190,9 @@ else note "skip skill-lint (python3 or script absent)"; fi
 if command -v python3 >/dev/null 2>&1 && [ -f scripts/book-check.py ] && [ -d build/book ]; then
   python3 scripts/book-check.py || { note "FAIL book-check"; status=1; }
 else note "skip book-check (script or build/book absent)"; fi
+if [ -f scripts/check-book-toc.py ]; then
+  if python3 scripts/check-book-toc.py > /dev/null 2>&1; then note "ok book-toc"; else note "FAIL book-toc"; status=1; fi
+else note "skip book-toc (no script)"; fi
 
 # 6. contract ledger regen-diff (D12, modules/04 §2): re-run protoc over
 #    contracts/*.proto and require every checked-in .fdset to match byte for
