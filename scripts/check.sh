@@ -90,6 +90,7 @@ memory-index
 scripts-lint
 rules-lint
 generated-tracked
+check-manifest
 provenance
 lane-table
 wire-parity
@@ -640,6 +641,12 @@ else note "skip rules-lint (no script)"; fi
 if [ -f scripts/agents/check-generated-tracked.py ]; then
   python3 scripts/agents/check-generated-tracked.py || { note "FAIL generated-tracked"; status=1; }
 else note "skip generated-tracked (no script)"; fi
+
+# leg: check-manifest (opencode-v2 governance): one workspace version source,
+# member `version.workspace = true`, CLI version match (pixi placeholder ignored).
+if [ -f scripts/agents/check-manifest.py ]; then
+  python3 scripts/agents/check-manifest.py || { note "FAIL check-manifest"; status=1; }
+else note "skip check-manifest (no script)"; fi
 
 # leg: provenance (F3): the port ledger `docs/reference/visiaengine.md` and the
 # tree must agree - every adopted destination exists, every donor side resolves
