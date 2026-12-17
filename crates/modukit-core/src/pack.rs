@@ -393,6 +393,7 @@ fn render(
 
 /// The installer-shaped self-check: `Manifest::from_toml_str` plus the
 /// checklist parser, then set equality between the checklist and the walk.
+#[allow(clippy::too_many_arguments)]
 fn self_check(
     text: &str,
     id: &str,

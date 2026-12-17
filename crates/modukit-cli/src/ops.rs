@@ -402,7 +402,10 @@ pub fn status(request: StatusRequest) -> Result<(), String> {
     Ok(())
 }
 
-fn graph_model(lines: &[String]) -> (Vec<(String, String)>, Vec<(String, String, String)>) {
+type GraphNodes = Vec<(String, String)>;
+type GraphEdges = Vec<(String, String, String)>;
+
+fn graph_model(lines: &[String]) -> (GraphNodes, GraphEdges) {
     let mut nodes: BTreeMap<String, String> = BTreeMap::new();
     let mut edges: Vec<(String, String, String)> = Vec::new();
     for line in lines {

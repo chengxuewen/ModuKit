@@ -345,12 +345,12 @@ fn detect_tool(name: &str) -> Option<std::path::PathBuf> {
             return Some(candidate);
         }
     }
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(parent) = exe.parent() {
-            let candidate = parent.join(name);
-            if candidate.is_file() {
-                return Some(candidate);
-            }
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(parent) = exe.parent()
+    {
+        let candidate = parent.join(name);
+        if candidate.is_file() {
+            return Some(candidate);
         }
     }
     find_exe(name)

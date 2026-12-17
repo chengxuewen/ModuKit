@@ -150,16 +150,13 @@ fn resolve_prefix(prefix: Option<&str>) -> Option<(PathBuf, &'static str)> {
             }
         }
     }
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(bin) = exe.parent() {
-            if bin.file_name().and_then(|n| n.to_str()) == Some("bin") {
-                if let Some(root) = bin.parent() {
-                    if has_package_config(root) {
-                        return Some((root.to_path_buf(), "current executable"));
-                    }
-                }
-            }
-        }
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(bin) = exe.parent()
+        && bin.file_name().and_then(|n| n.to_str()) == Some("bin")
+        && let Some(root) = bin.parent()
+        && has_package_config(root)
+    {
+        return Some((root.to_path_buf(), "current executable"));
     }
     None
 }
@@ -221,13 +218,13 @@ fn tool_candidates(prefix: Option<&(PathBuf, &'static str)>, name: &str) -> Opti
             }
         }
     }
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(parent) = exe.parent() {
-            for exe_name in &exe_names {
-                let candidate = parent.join(exe_name);
-                if candidate.is_file() {
-                    return Some(candidate);
-                }
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(parent) = exe.parent()
+    {
+        for exe_name in &exe_names {
+            let candidate = parent.join(exe_name);
+            if candidate.is_file() {
+                return Some(candidate);
             }
         }
     }

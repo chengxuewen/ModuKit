@@ -291,11 +291,11 @@ fn replay_into(
                 return 1;
             }
         }
-        if let Some(sink) = log_sink.as_mut() {
-            if let Err(err) = sink.pump(kernel) {
-                eprintln!("modukit-host: {err}");
-                return 1;
-            }
+        if let Some(sink) = log_sink.as_mut()
+            && let Err(err) = sink.pump(kernel)
+        {
+            eprintln!("modukit-host: {err}");
+            return 1;
         }
     }
     if let Some(rec) = recorder.as_mut() {
@@ -373,10 +373,10 @@ fn finish_log_sink(log_sink: &mut Option<log_sink::LogSink>, kernel: &Kernel) ->
 }
 
 fn pump_log_sink(log_sink: &mut Option<log_sink::LogSink>, kernel: &Kernel) {
-    if let Some(sink) = log_sink.as_mut() {
-        if let Err(err) = sink.pump(kernel) {
-            eprintln!("modukit-host: {err}");
-        }
+    if let Some(sink) = log_sink.as_mut()
+        && let Err(err) = sink.pump(kernel)
+    {
+        eprintln!("modukit-host: {err}");
     }
 }
 
@@ -973,12 +973,13 @@ fn run_entries(
             );
         }
         capture_active(sup.kernel(), &entries, &order, &mut started, &mut seen);
-        if started_ok && let Some(activation) = &entry.activation {
-            if let Err(err) = activation.promote() {
-                eprintln!("modukit-host: root promote {}: {err}", entry.id);
-                failure = Some(1);
-                break;
-            }
+        if started_ok
+            && let Some(activation) = &entry.activation
+            && let Err(err) = activation.promote()
+        {
+            eprintln!("modukit-host: root promote {}: {err}", entry.id);
+            failure = Some(1);
+            break;
         }
     }
     if let Some(code) = failure {

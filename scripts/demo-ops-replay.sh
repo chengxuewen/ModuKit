@@ -54,6 +54,7 @@ manifest="$root/replay.toml"
 cat >"$manifest" <<EOF
 id = "com.example.ops.replay"
 version = "0.1.0"
+start_timeout = "10s"
 
 [entry]
 kind = "exe"
@@ -87,6 +88,7 @@ consumer="$root/consumer.toml"
 cat >"$consumer" <<EOF
 id = "com.example.b5.replay-consumer"
 version = "0.1.0"
+start_timeout = "10s"
 
 [entry]
 kind = "exe"

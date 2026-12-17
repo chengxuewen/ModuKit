@@ -1,14 +1,12 @@
 //! B4 install-root deployment resolution (`modukit-host --root <dir>`).
 //!
 //! Reads `<root>/bundles/<id>/<version>/modukit.toml`, selects the version to
-//! boot deterministically from the per-bundle markers:
-//!   * `update.pending` (validated) wins as the next-start candidate;
-//!   * else `active` (validated) is the current version;
-//!   * else exactly one installed version is the initial selection; several
-//!     versions with no marker are a refusal (never a guess).
-//! Missing/corrupt markers or a missing/corrupt target are refusals, never a
-//! silent fallback to an older version. Promotion (write `active` atomically,
-//! then clear `update.pending`) happens only after the host starts the bundle.
+//! boot deterministically from the per-bundle markers (`update.pending`
+//! validated wins as next-start candidate; else `active` validated; else
+//! exactly one installed version as initial selection; several versions with
+//! no marker refuse). Missing/corrupt markers or targets are refusals, never a
+//! silent fallback. Promotion (write `active` atomically, then clear
+//! `update.pending`) happens only after the host starts the bundle.
 
 use std::path::{Path, PathBuf};
 
