@@ -3,6 +3,7 @@
 <!-- BEGIN:memory-index (generated; row count must equal the section count) -->
 | ID | Section |
 |---|---|
+| 2026-12-17 | 2026-12-17 - adoption last mile B1-B6 executed |
 | 2026-12-16 | 2026-12-16 - status.md offload (opencode-v2 governance Batch 3) |
 | D119 | 2026-12-14 - D119: the port ledger gets a gate; deny becomes a dependency |
 | 2026-12-14 | 2026-12-14 - repo-audit Full #1 and doc-audit Full (offloaded from status.md) |
@@ -52,6 +53,17 @@
 | 2026-10-18 | 2026-10-18 - leftover sweep: demo leg in check.sh, PIT-10 closed |
 | D91 | 2026-10-19 - Stage-3 accepted (D91): the quiet closing of a quiet stage |
 <!-- END:memory-index -->
+
+## 2026-12-17 - adoption last mile B1-B6 executed
+
+- Plan of record v2 (`docs/plans/adoption-last-mile/PLAN.md`) executed end to end:
+  B1 docs/checks (`d2b0505`), B2 installed tools (`52621a4`), B3 script lifecycle
+  (`fd4ce5b`), B4 install root + activation D125 (`50da82e`), B5 ops/logs/config/
+  replay/examples (`47f731e`), B6 Rust scaffold + external hosts (`0ed98ac`),
+  gate hygiene (`422d450`).
+- Full `bash scripts/check.sh` green on a normal machine: ok=37 skip=1 fail=0
+  (the skip is book-check with no built book tree). Evidence and follow-ups:
+  plan section 10 and section 7.
 
 ## 2026-12-16 - status.md offload (opencode-v2 governance Batch 3)
 

@@ -284,7 +284,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### history-archive
 - full text: `.agents/memorys/history-archive.md`
-- ... 48 entries omitted (read the full file)
+- ... 49 entries omitted (read the full file)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

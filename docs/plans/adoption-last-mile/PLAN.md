@@ -1,6 +1,6 @@
 # Adoption last mile - plan of record
 
-> STATUS: PLAN OF RECORD v2, IN EXECUTION (B1), 2026-12-17. The scope and eight design points for
+> STATUS: PLAN OF RECORD v2, EXECUTED (B1-B6), 2026-12-17. The scope and eight design points for
 > this round were adjudicated by the maintainer one by one on 2026-12-17 (the
 > ledger is section 1); the same-day re-review added eight amendments in
 > section 9. This round covers P0 and P1 gaps from the 2026-12-17 state
@@ -400,6 +400,9 @@ collide.
   walked one by one (B, A, A, A, A, A, B, A) and written back into section 1.
 - 2026-12-17 v2: re-review folded; eight review adjudications walked one by one
   (A, A, A, A, A, B, C, A) and written back into section 9.
+- 2026-12-17 executed: B1-B6 landed (`d2b0505`, `52621a4`, `fd4ce5b`, `50da82e`,
+  `47f731e`, `0ed98ac`, `422d450`); full `bash scripts/check.sh` green
+  (ok=37 skip=1 fail=0); execution ledger in section 10.
 
 ## 9. Revision v2 (2026-12-17) - re-review adjudications
 
@@ -554,3 +557,28 @@ The follow-ups in section 7 remain open. No new P2 item entered scope.
 The ConfigAdmin shape is now settled as offline persisted config plus boot
 load; live/hot external config changes remain an online-control question for a
 future hearing.
+
+## 10. Execution ledger (2026-12-17)
+
+All six batches landed in order, each as its own commit; section 9's v2
+amendments governed the implementation.
+
+| Batch | Commit | Landing evidence |
+|---|---|---|
+| B1 live docs + checks | `d2b0505` | `docs/reference/state-gap-analysis-2026-12-17.md`; tutorials converted to path+symbol+snippet anchors (`scripts/check-tutorial-citations.py` self-test); executable feature gallery (`scripts/check-feature-gallery.py`); v1 host/bundle ledger coverage; bare-filename refs check |
+| B2 installable tools | `52621a4` | five `modukit-*-bin` CMake lanes + `tools` install component; missing packer is configure error; `doctor` tool rows; printed commands use detected prefix; `demo-cli` runs from installed prefix and proves missing-packer refusal |
+| B3 script lifecycle | `fd4ce5b` | `pack --manifest` deterministic exe/script mode preserving config/requires/provides; `verify` rejects unlisted artifact; `demo-script-lifecycle` covers py/js pack/verify/tamper/install/boot/update/uninstall + missing/unlisted typed failures |
+| B4 install root + update | `50da82e` | `active`/`update.pending` atomic markers (D125); `modukit-host --root` selection/validation/post-start promotion/refusals; `demo-install-root` covers upgrade, crash window, rollback, corrupt/missing markers, failed start, uninstall cleanup; generated host boundary docs aligned |
+| B5 ops/logs/config/replay/examples | `47f731e` | `status/graph` multi/root/JSON/dot/mermaid + dl refusal; host `--log-file`/`--log-stderr`; `modukit config set/get/list` + boot config event/persistence; replay into booted deployment with missing-target/gap failures; C++ composed example (`examples/composed-app`, `demo-composed`); tutorials 09-15; v4 table context-user fix; config topic grammar |
+| B6 Rust author + external hosts | `0ed98ac` | `modukit new rs` template + host + sabotage leg `demo-rs-scaffold`; package installs `bindings/{py,js}` generated faces and JS bridge; out-of-tree `examples/external-{py,js}` proven by `demo-external-hosts`; language support matrix; tutorial 16 |
+| gate hygiene | `422d450` | clippy clean; replay demo start timeout hardening |
+
+**Final verification (normal machine, 2026-12-17):**
+`bash scripts/check.sh` -> `check.sh: all green (ok=37 skip=1 fail=0)`; the
+single skip is `book-check` (no built book tree). Additional focused runs:
+`pixi run cargo clippy --workspace -- -D warnings` green; `cargo test
+-p modukit-core --lib` green; `scripts/check.sh --list` carries 78 gates and
+`CONSTRAINTS.md` regenerated via `agents sync`.
+
+**Open items carried forward:** section 7 follow-ups remain explicit and
+outside this round; P2 trigger table (section 4) stays unexecuted.
