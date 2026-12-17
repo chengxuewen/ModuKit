@@ -1,11 +1,12 @@
 # Adoption last mile - plan of record
 
-> STATUS: PLAN OF RECORD v1, 2026-12-17. The scope and eight design points for
+> STATUS: PLAN OF RECORD v2, 2026-12-17. The scope and eight design points for
 > this round were adjudicated by the maintainer one by one on 2026-12-17 (the
-> ledger is section 1). This round covers P0 and P1 gaps from the 2026-12-17
-> state analysis; P2 items are recorded as trigger-gated only and are not
-> executed here. Every batch lands with a standing gate leg; the round closes
-> only when the full local gate is green on a normal machine.
+> ledger is section 1); the same-day re-review added eight amendments in
+> section 9. This round covers P0 and P1 gaps from the 2026-12-17 state
+> analysis; P2 items are recorded as trigger-gated only and are not executed
+> here. Every batch lands with a standing gate leg; the round closes only when
+> the full local gate is green on a normal machine.
 
 ## 0. Why this round
 
@@ -397,3 +398,159 @@ collide.
 
 - 2026-12-17 v1: round created from the gap analysis; eight adjudications
   walked one by one (B, A, A, A, A, A, B, A) and written back into section 1.
+- 2026-12-17 v2: re-review folded; eight review adjudications walked one by one
+  (A, A, A, A, A, B, C, A) and written back into section 9.
+
+## 9. Revision v2 (2026-12-17) - re-review adjudications
+
+> The plan v1 re-review findings were adjudicated by the maintainer one by one
+> on 2026-12-17. This section records the rulings and amends the execution
+> details of v1; sections 1-8 remain the historical v1 record. All eight review
+> adjudications were answered; none was skipped.
+
+### 9.1 Review adjudication ledger
+
+| # | Decision | Ruling | Consequence |
+|---|---|---|---|
+| 1 | Gap-analysis placement | **A** | Add `docs/reference/state-gap-analysis-2026-12-17.md` as the B1 evidence baseline; register it in the reference roster; B1 acceptance cites it line by line |
+| 2 | ConfigAdmin operator entry | **A** | Persisted config plus boot-time load through an offline CLI path; no live channel and no HostEmbedV1 ABI expansion |
+| 3 | Update activation state model | **A** | Keep `update.pending`, add atomic per-bundle `active` state; promote only after a successful start and never silently fall back on corruption |
+| 4 | Host log retrieval | **A** | Explicit host-owned log file sink (optional stderr); no rotation in this round; no attach channel |
+| 5 | Replay against real deployment | **A** | Replay starts the real deployment and injects recorded messages into the live bus after bundles are active; no isolated replay bus |
+| 6 | Script-bundle pack interface | **B** | Pack accepts an existing manifest as entry metadata and adds the hash checklist; legacy `--id --version` mode stays for native build adapters |
+| 7 | Citation drift guard | **C** | Tutorials use file + symbol/function + verifiable snippet anchors; a checker validates path, symbol and normalized snippet |
+| 8 | Composed example band | **A** | Full composed example uses the C++ native band; Python/JS get capability-matched smaller examples with explicit limits |
+
+### 9.2 Amendments by batch
+
+#### B1 - Live documentation truth and checks
+
+- **First slice (Adjudication 1):** create
+  `docs/reference/state-gap-analysis-2026-12-17.md` from the re-review
+  evidence (dated snapshot, not a plan), add it to the reference roster, and
+  make the v1 defect list the B1 checklist. Mark the 2026-12-11 snapshot as the
+  older dated snapshot in the roster without rewriting its content.
+- **Explicit living status files:** include `docs/plans/README.md` stale rows,
+  the old verification row in `.agents/memorys/status.md`, stale plan headers
+  and unchecked acceptance checklists, and the capability-ledger missing
+  `HostAbiV1` row in the sweep. Do not rewrite archives, decision history or
+  donor profiles.
+- **Feature-gallery format:** normalize every `Run it` cell to a real
+  executable command form (`demo <leg>` or an explicit CLI/bash command) or
+  mark it as explanatory text; extend the check to validate every executable
+  row, not only rows starting with `demo`.
+- **Citation rule (Adjudication 7 C):** tutorials use the source file path plus
+  a symbol/function name and a verifiable quoted snippet; exact `file:line`
+  numbers are auxiliary only when paired with a symbol/snippet or generated
+  table. Add a self-tested checker that verifies the path exists, the symbol is
+  present, and the quoted snippet appears in the source after whitespace
+  normalization; a planted bad path or bad snippet must be RED. Convert the
+  existing stale tutorial citations in this batch.
+
+#### B2 - Installable tools and usable commands
+
+- The CMake `tools` component installs the binaries from the already-built
+  workspace lanes; no hidden cargo build is run during install. Document the
+  artifact source, RPATH/system-library handling, and the installed location
+  of `modukit-run` and its use in exe manifests.
+- If a C/C++ template cannot find `modukit-bundle` (on PATH, via configured
+  prefix, or `MODUKIT_BUNDLE_CLI`), configuration/build must fail with an
+  actionable error instead of printing a warning and producing an unpacked
+  bundle.
+- The clean-prefix proof runs on Linux/WSL first; Windows install naming and
+  native kernel behavior remain unverified and stay in the P2/platform risk
+  boundary.
+
+#### B3 - Script-bundle pack / verify / install / update
+
+- **Pack interface (Adjudication 6 B):** add a manifest-input mode, e.g.
+  `modukit-bundle pack <dir> --manifest <path>`, which reads `id`, `version`,
+  `entry.kind`, `entry.runner` and `entry.artifact` from the manifest, keeps
+  those fields, and re-emits a deterministic manifest with the complete
+  `[[files]]` hash/size checklist. Mixing manifest mode with identity/entry
+  override flags is a usage error; legacy `pack <dir> --id ... --version ...
+  [--artifact ...]` remains the `dl` build-adapter mode.
+- The deterministic rewrite owns the manifest output; template comments are
+  not preserved by pack (document this in the template/workflow text).
+  Scaffold Python/JS projects print the exact manifest-mode pack command.
+- Tests cover both the legacy `dl` flag mode and the new exe/manifest mode:
+  pack, verify, tamper RED, install, boot, update and uninstall, plus missing
+  and unlisted artifact failures.
+
+#### B4 - Install-root deployment and update activation
+
+- **State model (Adjudication 3 A):** per bundle keep `update.pending` as the
+  validated next-start candidate and add a per-bundle `active` version record.
+  Both are written by temporary file plus atomic rename. First install (or a
+  single installed version with no `active` file) establishes the initial
+  active selection; subsequent updates write `update.pending`.
+- On host boot, validate the pending target (version directory, manifest,
+  artifact presence/identity) before starting it. Start the target; only after
+  a successful start promote it to `active`, then remove or idempotently clear
+  `update.pending` (a crash between promotion and clear re-runs the same safe
+  promotion). If the pending target is missing, corrupt or fails to start, do
+  not silently fall back to an older version; report the refusal and retain
+  the old `active` record for diagnosis/rollback.
+- Define and test multi-version selection (explicit active wins; no active
+  only with a single version), a rollback pointer switch, and removal of both
+  marker files by `modukit-bundle uninstall`. Keep the D28 path layout; update
+  modules 03/05 with the marker contract and, if the marker is treated as a
+  layout contract, add the decision-ledger entry in the landing batch.
+- Black-box proof expands accordingly: normal upgrade, corrupt/missing pending,
+  missing/corrupt active, failed start keeps old active, idempotent restart
+  after promotion-crash window, rollback switch, and uninstall cleanup.
+
+#### B5 - Read-only operations, logging, recording/replay, config, docs and examples
+
+- **Log sink (Adjudication 4 A):** add an explicit host log file setting
+  (`--log-file <path>` and/or deploy setting) with optional stderr output.
+  Validate path writability at boot, write structured records (level, seq,
+  time, component, message), flush reliably on shutdown, and document that
+  rotation is external (logrotate/systemd/journald). No attach channel and no
+  in-host rotation in this round. Negative test: unwritable path fails clearly.
+- **Replay (Adjudication 5 A):** `modukit-host <manifest|--root>
+  --replay=<file> [--pacing=realtime|burst|step]` boots the target deployment
+  normally, waits for its bundles to become ACTIVE (with an explicit rule for
+  subscription establishment), then injects recorded messages in recorded
+  order into the live bus. A recorded topic with no live consumer is reported
+  as a replay gap/failure, never silently dropped. Bundle-originated publishes
+  and side effects are normal bus behavior and must be documented; `step`
+  pacing advances the kernel clock by recorded deltas; replay exits cleanly.
+- **ConfigAdmin (Adjudication 2 A):** add an offline config path under
+  `modukit` (for example `modukit config set|get|list --root <host-root>
+  <bundle-id> <key> [value]`) that validates `config_live`, stores overrides in
+  the install data slot, and rejects undeclared keys. Precedence is manifest
+  `[config]` defaults < persisted overrides; `modukit-host --root` loads the
+  persisted values at boot through the existing kernel config door and emits
+  the normal config event. Test write, event, restart persistence, undeclared
+  key refusal, and uninstall cleanup; keep script-bundle config limits explicit.
+- **Composed example (Adjudication 8 A):** the full composed example uses the
+  C++ native band for service + bus + config + timer + ops + record/replay +
+  update. Python/JS get smaller examples matching their current script-door
+  capabilities; tutorials state the difference rather than implying all bands
+  support the full feature set.
+
+#### B6 - Rust author path and Python/JS external embedding
+
+- The Rust template uses the same manifest/packer flow established in B3 and
+  must document whether it uses the manifest-input mode or the legacy pack
+  flags.
+- Python/JS external embedding is proven on Linux/WSL in this round; document
+  the Node ABI/platform assumption of the JS native bridge and mark Windows/
+  macOS unverified. No PyPI or npm distribution packages are created here.
+
+### 9.3 Verification adjustments
+
+- B1's checker self-tests must include planted bad path, bad symbol/snippet,
+  missing executable gallery command, and missing capability-ledger field.
+- B4's activation tests must cover the crash-window and corrupt-marker cases,
+  not only the happy-path version switch.
+- B5's config, log, replay and composed-example legs must be black-box commands
+  quoted by the tutorials; semantic docs checks re-run after B5/B6.
+
+### 9.4 Open items after v2
+
+The follow-ups in section 7 remain open. No new P2 item entered scope.
+The ConfigAdmin shape is now settled as offline persisted config plus boot
+load; live/hot external config changes remain an online-control question for a
+future hearing.
