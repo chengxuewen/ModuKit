@@ -256,8 +256,9 @@ fn check_tool_binaries(prefix_given: bool, resolved: Option<&(PathBuf, &'static 
     ok
 }
 
-/// PATH lookup with PATHEXT on Windows; the answer is absolutized because
-/// the Python/JS manifests need an absolute runner.
+/// PATH lookup with PATHEXT on Windows; the answer is absolutized so the
+/// doctor row reports the concrete interpreter path (manifests may use a
+/// bare runner name, which the spawn gate resolves through PATH).
 fn find_exe(name: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
     let exts: Vec<String> = if cfg!(windows) {

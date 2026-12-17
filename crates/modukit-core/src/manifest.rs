@@ -425,10 +425,16 @@ impl RawManifest {
             },
             min_host: self.min_host,
             capabilities: self.capabilities,
-            entry: Entry {
-                kind,
-                artifact: self.entry.artifact,
-                runner: self.entry.runner,
+            entry: {
+                if let Some(runner) = &self.entry.runner {
+                    crate::runner::validate_runner_shape(runner)
+                        .map_err(ManifestError::BadRunner)?;
+                }
+                Entry {
+                    kind,
+                    artifact: self.entry.artifact,
+                    runner: self.entry.runner,
+                }
             },
             restart,
             requires,

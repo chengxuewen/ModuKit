@@ -39,6 +39,10 @@ fn manifest_error_display_and_code_cover_every_grammar_arm() {
             ManifestError::BadBackoff("1..".into()),
             "backoff must be `<min>..<max>` durations, got \"1..\" (05 §2)",
         ),
+        (
+            ManifestError::BadRunner("runner \"./python3\" is not absolute".into()),
+            "runner \"./python3\" is not absolute",
+        ),
     ];
     for (err, want) in rows {
         assert_eq!(err.to_string(), want, "ManifestError Display for {err:?}");

@@ -165,29 +165,29 @@ case "$cpp_host" in
 esac
 echo "[3] C++ band green"
 
-# [4] process bands: the manifest carries the absolute runner resolved at
-# scaffold time; the installed modukit-host boots the exe placement and the
-# query op shows the registered service.
+# [4] process bands: the manifest carries the bare runner name; the spawn
+# gate resolves it through PATH. The installed modukit-host boots the exe
+# placement and the query op shows the registered service.
 host="$HOST"
 "$CLI" new py "$root/py-demo" >"$root/new-py.txt" 2>&1 || red "modukit new py"
 grep -qF "$prefix/bin/modukit-host" "$root/new-py.txt" ||
   red "modukit new py did not print the actual installed host path"
-grep -q '^runner = "/' "$root/py-demo/modukit.toml" ||
-  red "the py manifest carries no absolute runner"
+grep -q '^runner = "python3"' "$root/py-demo/modukit.toml" ||
+  red "the py manifest carries no bare python3 runner"
 py_out="$("$host" "$root/py-demo/modukit.toml" --ops="query:(service.id=com.example.py-demo)" 2>&1)"
 case "$py_out" in
   *"ACTIVE bundle=com.example.py-demo"*"com.example.py-demo"*) ;;
   *) printf '%s\n' "$py_out"; red "py bundle did not boot ACTIVE with its service registered" ;;
 esac
 "$CLI" new js "$root/js-demo" >"$root/new-js.txt" 2>&1 || red "modukit new js"
-grep -q '^runner = "/' "$root/js-demo/modukit.toml" ||
-  red "the js manifest carries no absolute runner"
+grep -q '^runner = "node"' "$root/js-demo/modukit.toml" ||
+  red "the js manifest carries no bare node runner"
 js_out="$("$host" "$root/js-demo/modukit.toml" --ops="query:(service.id=com.example.js-demo)" 2>&1)"
 case "$js_out" in
   *"ACTIVE bundle=com.example.js-demo"*"com.example.js-demo"*) ;;
   *) printf '%s\n' "$js_out"; red "js bundle did not boot ACTIVE with its service registered" ;;
 esac
-echo "[4] py + js bands green (absolute runner, exe boot, service registered)"
+echo "[4] py + js bands green (bare runner, exe boot, service registered)"
 
 # [5] falsifiability, replayed inline every run: the ONE lever is the
 # generated service id line in src/bundle.c. Tampering it keeps the descriptor

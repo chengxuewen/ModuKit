@@ -44,6 +44,9 @@ pub enum ManifestError {
     BadVersionRange(String),
     /// `config_live` violates the D29 grammar (S3-2: empty or duplicate key).
     BadConfigLive(String),
+    /// `entry.runner` violates the runner shape policy (B3: empty, or a
+    /// relative path carrying a separator).
+    BadRunner(String),
 }
 
 impl ManifestError {
@@ -101,6 +104,7 @@ impl std::fmt::Display for ManifestError {
                     "config_live keys must be unique and non-empty: {s} (05 §6)"
                 )
             }
+            ManifestError::BadRunner(s) => write!(f, "{s}"),
         }
     }
 }

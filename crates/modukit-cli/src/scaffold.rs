@@ -253,16 +253,17 @@ fn sanitize_name(raw: &str) -> Option<String> {
     })
 }
 
-/// Absolute interpreter path for the py/js manifest. A missing interpreter
-/// is a clear failure: the kernel refuses a bare name at the spawn door.
+/// Bare command name for the py/js manifest. A missing interpreter is a
+/// clear failure at scaffold time for feedback; the spawn gate resolves the
+/// bare name through PATH at run time (B3 policy).
 fn require_runner(exe: &str) -> Result<String, String> {
-    let path = find_exe(exe).ok_or_else(|| {
+    find_exe(exe).ok_or_else(|| {
         format!(
-            "{exe} not found on PATH; the {exe} manifest needs an absolute runner \
+            "{exe} not found on PATH; the {exe} manifest uses runner = \"{exe}\" \
              (install {exe} or add it to PATH, then rerun)"
         )
     })?;
-    Ok(show(&path))
+    Ok(exe.to_string())
 }
 
 fn find_exe(name: &str) -> Option<std::path::PathBuf> {
@@ -469,7 +470,7 @@ mod tests {
     }
 
     #[test]
-    fn py_scaffold_writes_an_absolute_runner() {
+    fn py_scaffold_writes_a_bare_runner() {
         if find_exe("python3").is_none() {
             eprintln!("skip: python3 not on PATH");
             return;
@@ -485,11 +486,7 @@ mod tests {
             .find_map(|l| l.strip_prefix("runner = \""))
             .and_then(|rest| rest.strip_suffix('"'))
             .expect("runner line");
-        assert!(
-            Path::new(runner).is_absolute(),
-            "runner must be absolute: {runner}"
-        );
-        assert!(Path::new(runner).is_file());
+        assert_eq!(runner, "python3", "scaffold writes the bare runner name");
         assert!(dir.join("bundle_runtime.py").is_file());
         let _ = std::fs::remove_dir_all(&base);
     }

@@ -2,7 +2,7 @@
 // test-bundles/js/js_echo.mjs - the wave-2 bundle-door echo fixture (D106
 // batch 3, plan T3.2: docs/wave-2-bundle-door-plan.md section 5). The kernel
 // spawns it as `node <this-file> --fd=0` (manifest kind=exe,
-// runner=<absolute node path>); the control socket IS fd 0 and
+// runner=<absolute or bare node path>); the control socket IS fd 0 and
 // stdout/stderr are nulled - this file must never print.
 //
 // Three services' worth of behavior behind ONE service id: the embed face's

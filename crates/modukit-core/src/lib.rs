@@ -60,6 +60,7 @@ mod proc_supervisor;
 pub mod proc_wire;
 pub mod registry;
 mod registry_types;
+pub mod runner;
 pub mod sha256;
 pub mod testhost;
 pub mod topic;

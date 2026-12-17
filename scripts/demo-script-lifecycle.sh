@@ -4,12 +4,16 @@
 # as native bundles.
 #
 # Per band (py, js):
-#   scaffold -> pack --manifest -> verify -> tamper RED -> install ->
-#   boot ACTIVE with service query -> stage update (0.2.0, pending marker,
-#   data preserved) -> uninstall (install + data trees gone).
+#   scaffold (bare runner) -> pack --manifest -> verify -> tamper RED ->
+#   install -> boot ACTIVE with service query -> relocated copy boots from
+#   its new path -> stage update (0.2.0, pending marker, data preserved) ->
+#   uninstall (install + data trees gone).
 # Negative proofs: a missing artifact fails typed at pack; an artifact absent
 # from the [[files]] checklist fails verify AND install with a distinct typed
 # error before any bundle directory appears under the install root.
+# Runner policy (B3): bare name resolves through PATH, absolute path stays
+# valid, relative path with a separator is refused at manifest parse, and a
+# missing bare runner is refused at the spawn door.
 #
 # PASS token: `demo-script-lifecycle: PASS`. Auto-SKIP only when python3/node
 # or the build toolchain is absent; a present instrument that fails is RED.
@@ -105,6 +109,9 @@ for band in py js; do
   "$CLI" new "$band" "$src" >"$root/new-$band.txt" 2>&1 || red "modukit new $band"
   grep -qF -- "--manifest" "$root/new-$band.txt" ||
     red "modukit new $band did not print the manifest-mode pack command"
+  bare_runner=$([ "$band" = py ] && echo python3 || echo node)
+  grep -q "^runner = \"$bare_runner\"" "$src/modukit.toml" ||
+    red "modukit new $band did not write the bare runner $bare_runner"
 
   "$BUNDLE" pack "$src" --manifest "$src/modukit.toml" >"$root/pack-$band.txt" 2>&1 ||
     red "pack $band v1 (manifest mode)"
@@ -142,6 +149,18 @@ for band in py js; do
   [ "$rc" -eq 0 ] || { cat "$boot"; red "$band host boot exited $rc"; }
   grep -q "ACTIVE bundle=$id" "$boot" || { cat "$boot"; red "$band bundle not ACTIVE"; }
   grep -q "$id" "$boot" || { cat "$boot"; red "$band service query did not show the bundle service"; }
+
+  # Relocated copy: the bare runner resolves on PATH and the bundle-relative
+  # artifact follows the manifest to its new path.
+  relocated="$root/$band-relocated"
+  cp -r "$host_root" "$relocated"
+  reloc_boot="$root/reloc-boot-$band.txt"
+  timeout 40 "$HOST" "$relocated/bundles/$id/$version/modukit.toml" \
+    --ops="query:(service.id=$id)" >"$reloc_boot" 2>&1
+  rc=$?
+  [ "$rc" -eq 0 ] || { cat "$reloc_boot"; red "relocated $band host boot exited $rc"; }
+  grep -q "ACTIVE bundle=$id" "$reloc_boot" ||
+    { cat "$reloc_boot"; red "relocated $band bundle did not boot from its new path"; }
 
   # Stage update 0.2.0 -> pending marker + preserved data; then uninstall.
   src2="$root/$band-v2"
@@ -204,5 +223,67 @@ grep -q "carries no hash-manifest entry" "$root/unlisted-install.txt" ||
 grep -q "no artifact" "$root/missing-pack.txt" &&
   grep -q "carries no hash-manifest entry" "$root/unlisted-install.txt" ||
   red "missing and unlisted failures are not distinct"
+
+# Runner policy negative 1: a relative path with a separator is refused at
+# manifest parse (before spawn or install).
+relative="$root/relative-runner"
+cp -r "$root/py-v1" "$relative"
+python3 - "$relative/modukit.toml" <<'PY'
+import pathlib
+import sys
+path = pathlib.Path(sys.argv[1])
+lines = []
+for line in path.read_text().splitlines():
+    lines.append('runner = "./python3"' if line.startswith("runner = ") else line)
+path.write_text("\n".join(lines) + "\n")
+PY
+if "$BUNDLE" verify "$relative" >"$root/relative-verify.txt" 2>&1; then
+  red "verify accepted a relative runner with a path separator"
+fi
+grep -q "path separator" "$root/relative-verify.txt" &&
+  grep -q "not absolute" "$root/relative-verify.txt" ||
+  { cat "$root/relative-verify.txt"; red "relative runner refusal is not the typed shape error"; }
+
+# Runner policy negative 2: a missing bare runner fails at the spawn door.
+missing_runner="$root/missing-runner"
+cp -r "$root/py-v1" "$missing_runner"
+python3 - "$missing_runner/modukit.toml" <<'PY'
+import pathlib
+import sys
+path = pathlib.Path(sys.argv[1])
+lines = []
+for line in path.read_text().splitlines():
+    lines.append('runner = "modukit-missing-interpreter"' if line.startswith("runner = ") else line)
+path.write_text("\n".join(lines) + "\n")
+PY
+timeout 40 "$HOST" "$missing_runner/modukit.toml" >"$root/missing-runner-boot.txt" 2>&1
+rc=$?
+if [ "$rc" -eq 0 ]; then
+  cat "$root/missing-runner-boot.txt"
+  red "a missing bare runner was accepted at the spawn door"
+fi
+grep -q "not found on PATH" "$root/missing-runner-boot.txt" ||
+  { cat "$root/missing-runner-boot.txt"; red "missing bare runner refusal is not the PATH error"; }
+
+# Runner policy positive: an absolute interpreter path remains valid.
+absolute="$root/absolute-runner"
+cp -r "$root/py-v1" "$absolute"
+py_abs=$(command -v python3)
+python3 - "$absolute/modukit.toml" "$py_abs" <<'PY'
+import pathlib
+import sys
+path = pathlib.Path(sys.argv[1])
+lines = []
+for line in path.read_text().splitlines():
+    lines.append('runner = "' + sys.argv[2] + '"' if line.startswith("runner = ") else line)
+path.write_text("\n".join(lines) + "\n")
+PY
+timeout 40 "$HOST" "$absolute/modukit.toml" --ops="query:(service.id=com.example.py-v1)" \
+  >"$root/absolute-boot.txt" 2>&1
+rc=$?
+[ "$rc" -eq 0 ] || { cat "$root/absolute-boot.txt"; red "absolute runner boot exited $rc"; }
+grep -q "ACTIVE bundle=com.example.py-v1" "$root/absolute-boot.txt" ||
+  { cat "$root/absolute-boot.txt"; red "absolute runner bundle did not boot ACTIVE"; }
+[ -x "$py_abs" ] || red "resolved python3 path is not executable: $py_abs"
 
 echo "demo-script-lifecycle: PASS"

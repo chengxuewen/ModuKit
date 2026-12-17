@@ -2,13 +2,14 @@
 #
 # A process-band (exe) bundle: the kernel spawns
 #   <runner> echo.mjs --fd=0
-# and speaks the published wire over fd 0. The runner is an ABSOLUTE path
-# resolved at scaffold time (the spawn door refuses a bare name); rerun
-# `modukit doctor` after moving interpreters around.
+# and speaks the published wire over fd 0. The runner may be a bare command
+# name resolved through PATH at spawn (the scaffold default) or an absolute
+# existing path; a value with a path separator must be absolute. The runner
+# is a site fact: a bare name follows the host PATH, an absolute path needs
+# updating (and re-packing) when interpreters move. `modukit doctor` reports
+# the resolved interpreters.
 # Packing rewrites this manifest deterministically (comments are NOT kept):
 #   modukit-bundle pack <dir> --manifest <dir>/modukit.toml
-# The runner path remains a site fact: moving interpreters requires updating
-# this manifest (and re-packing).
 id = "@ID@"
 version = "@VERSION@"
 

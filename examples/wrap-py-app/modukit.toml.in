@@ -1,9 +1,10 @@
 # modukit.toml.in - the exe manifest for examples/wrap-py-app (WP6 Slice B).
 #
-# The runner MUST be an absolute interpreter path (the spawn door refuses a
-# bare name), and that path is a site fact - so this file carries @RUNNER@
-# and the standing leg (scripts/demo-wrap-py.sh) renders it into a staged
-# copy where the interpreter was resolved from PATH.
+# The runner is either an absolute existing path or a bare command name
+# resolved through PATH at spawn (a value with a path separator must be
+# absolute). This file carries @RUNNER@ and the standing leg
+# (scripts/demo-wrap-py.sh) renders the absolute interpreter it resolved
+# from PATH into a staged copy.
 id = "com.example.modukit.wrap-json-py"
 version = "0.1.0"
 

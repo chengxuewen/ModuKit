@@ -12,12 +12,13 @@ hand-written skin (`bindings/py/bundle_runtime.py`,
 Read these BEFORE your first script bundle - all four are enforced or
 verified by the door:
 
-1. **The manifest `runner` must be an ABSOLUTE existing path.** Bare
-   `python3` is refused (the executor resolves the runner literally -
-   `crates/modukit-core/src/executor_proc.rs`; the leg wiring shows the
-   shape in `scripts/demo-wave2-bundle-py.sh`). The runner is a site fact:
-   moving interpreters requires updating `modukit.toml` and re-packing;
-   `modukit doctor` re-checks the environment.
+1. **The manifest `runner` is either an absolute existing path or a bare
+   command name resolved through `PATH` at spawn.** A value with a path
+   separator must be absolute; relative paths with separators are refused
+   before spawn. The runner is a site fact: a bare name follows the host
+   `PATH`, while an absolute path pins the interpreter and needs updating
+   (and re-packing) when it moves; `modukit doctor` reports the resolved
+   interpreters, and `modukit new py/js` writes the bare name by default.
 2. **Your bundle must NEVER print.** The control socket IS fd 0; stdout
    and stderr are nulled - any print corrupts the wire. Quoted from the
    header comment of `test-bundles/py/py_echo.py`:
@@ -25,7 +26,7 @@ verified by the door:
    <!-- cite path="test-bundles/py/py_echo.py" symbol="control socket IS fd 0" -->
    ```python
    # The kernel spawns it as `python3 <this-file> --fd=0` (manifest kind=exe,
-   # runner=<absolute interpreter path>); the control socket IS fd 0 and
+   # runner=<absolute or bare interpreter path>); the control socket IS fd 0 and
    # stdout/stderr are nulled - this file must never print.
    ```
 3. **Out-of-tree scripts need `MODUKIT_PY_SKIN`** pointing at
@@ -143,7 +144,11 @@ bash scripts/demo-script-lifecycle.sh   # pack/verify/install/boot/update/uninst
 `verify` and `install` refuse an entry artifact with no `[[files]]` row
 (`carries no hash-manifest entry`) and a missing artifact fails at pack
 (`no artifact`) - both before any bundle directory lands under the install
-root. A tampered member reddens `verify`.
+root. A tampered member reddens `verify`. The same leg covers the runner
+policy: the scaffolded bare name boots through `PATH`, a relocated install
+tree boots from its new path, an absolute runner stays valid, a relative
+path with a separator is refused at manifest parse, and a missing bare
+runner is refused at the spawn door.
 
 Script-band limits (see the [capability ledger](../capability-ledger.md)):
 py/js bundles support the service + bus wire doors and the full

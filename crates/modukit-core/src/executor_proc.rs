@@ -255,7 +255,19 @@ impl Executor for ProcessExecutor {
         // the dual-placement runs land with the runner in S2-M2/M3; nothing
         // is checkable statically here and no machinery is built for them.
         let exe = match &manifest.entry.runner {
-            Some(runner) => runner.clone(),
+            Some(runner) => match crate::runner::resolve_runner(runner) {
+                Ok(path) => path.to_string_lossy().into_owned(),
+                Err(reason) => {
+                    if Path::new(runner).is_absolute() {
+                        return Err(KernelError::ArtifactMissing {
+                            path: runner.clone(),
+                        });
+                    }
+                    return Err(KernelError::Manifest(
+                        crate::error::ManifestError::BadRunner(reason),
+                    ));
+                }
+            },
             None => manifest.entry.artifact.clone(),
         };
         if exe.is_empty() || !Path::new(&exe).is_file() {
