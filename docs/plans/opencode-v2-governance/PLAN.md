@@ -447,6 +447,9 @@ dated note rather than deleting it); run `run-selftests.sh` and
 
 ## 13. Change log
 
+- 2026-12-17: full-gate blocker resolved under adjudication A (`demo-ops-bridge`
+  handshake read-buffer fix, `e2c38cd`); complete `scripts/check.sh` green
+  (`ok=29 skip=1 fail=0`); see section 18.
 - 2026-12-16 post-review adjudication: three code-review findings walked one
   by one with the maintainer (user-adjudicated one by one) — renderer prune
   scope upgraded to `.md`-only, Playwright permission name confirmed by canary,
@@ -560,4 +563,25 @@ decision deferred).
 |---|---|---|---|
 | 1 | Renderer prune scope: whole agents dir vs `.md` role files | **B** | `agents-render.py` now prunes/flags only stale `.md` files; non-`.md` files in target agents dirs are preserved; render test covers `keep.txt` |
 | 2 | Playwright code-execution permission name | **A** | live canary confirmed `local-playwright_browser_run_code_unsafe` is the real tool/action: calling it succeeds without the deny and is hidden/denied with the rule; render test asserts the deny |
-| 3 | Full `scripts/check.sh` rerun before push | **A** | rerun performed with a 900 s timeout: `gate-i18n` now passes and the governance legs pass, but the full gate stays red on pre-existing `demo-ops-bridge` WebSocket advertisement timeout (also reproduced warm in standalone repeats, ~1/20). Deferred as a product-demo issue outside this governance round; full check green remains open |
+| 3 | Full `scripts/check.sh` rerun before push | **A** | rerun performed with a 900 s timeout: `gate-i18n` now passes and the governance legs pass, but the full gate stays red on pre-existing `demo-ops-bridge` WebSocket advertisement timeout (also reproduced warm in standalone repeats, ~1/20). Deferred as a product-demo issue outside this governance round; full check green remains open (resolved 2026-12-17, see section 18) |
+
+## 18. 2026-12-17 adjudication: full-gate blocker resolved
+
+- **Adjudication 1** (user-adjudicated one by one, 2026-12-17, choice **A**):
+  fix the pre-existing `demo-ops-bridge` flake before push, then rerun the
+  complete check.
+- **Root cause**: the demo WebSocket client kept the bytes left after the HTTP
+  handshake response in `rest`, but `read_exact` only read from the socket.
+  When the server's advertise frame arrived in the same TCP read as the
+  handshake response, the frame header was read from `rest` and the extended
+  length/payload from the wrong offset, so the client timed out mid-frame. The
+  publisher then waited out its gate timeout and occasionally hit the host
+  handshake timeout as well.
+- **Fix**: `e2c38cd fix(demo): keep websocket frame bytes after handshake`
+  carries the handshake remainder in one `rx_buf` consumed by every
+  `read_exact` call (`scripts/demo-ops-bridge.sh`).
+- **Evidence**: 50/50 repeated `scripts/demo-ops-bridge.sh` runs passed; full
+  `bash scripts/check.sh` exited 0 with `check.sh: all green (ok=29 skip=1
+  fail=0)` on 2026-12-17 (log `/tmp/opencode/check-full-final.txt`, untracked).
+- **Open item**: push is the maintainer's explicit decision; no push was
+  performed by this round.
