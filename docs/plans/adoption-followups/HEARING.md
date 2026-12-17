@@ -1,6 +1,7 @@
 # Adoption follow-ups - hearing
 
-> Date: 2026-12-17. Status: DRAFT, awaiting maintainer adjudication. Question:
+> Date: 2026-12-17. Status: ADJUDICATED (A, A, A, A, A, B, A, A, A); rulings
+> written into `docs/plans/adoption-followups/PLAN.md` section 1. Question:
 > after adoption-last-mile B1-B6 closed (`d2b0505` ... `6ee0f74`, full local
 > gate green `ok=37 skip=1 fail=0`), which of the section 7 follow-ups should
 > the next round execute and how should each one be shaped? This hearing
@@ -460,5 +461,5 @@ Reply: Adjudication 9 -- A / B / C (or state your own take)
 
 - [x] analysis snapshot drafted (2026-12-17)
 - [x] hearing + draft plan written (2026-12-17)
-- [ ] maintainer adjudication of the nine points
-- [ ] rulings folded into `PLAN.md` section 1; status moved to execution
+- [x] maintainer adjudication of the nine points (A, A, A, A, A, B, A, A, A)
+- [x] rulings folded into `PLAN.md` section 1; awaiting execution authorization

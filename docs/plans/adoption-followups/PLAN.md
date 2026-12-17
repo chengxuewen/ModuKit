@@ -1,12 +1,12 @@
 # Adoption follow-ups - plan of record
 
-> STATUS: PLAN OF RECORD v1 (DRAFT), 2026-12-17 - AWAITING MAINTAINER
-> ADJUDICATION. The nine decision points live in `HEARING.md`; the baseline
-> below uses their recommended options. Once the maintainer rules, section 1
-> records the rulings and the status moves to EXECUTION. This round closes the
-> actionable section 7 follow-ups from the adoption-last-mile round; P2 items
-> stay trigger-gated. Every batch lands with a standing gate leg; the round
-> closes only when the full local gate is green on a normal machine.
+> STATUS: PLAN OF RECORD v2, ADJUDICATED (2026-12-17) - AWAITING EXECUTION
+> AUTHORIZATION. The nine design points for this round were adjudicated by the
+> maintainer one by one on 2026-12-17 (ledger in section 1; detail in
+> `HEARING.md`). Every ruling matched the recommended option. This round closes
+> the actionable section 7 follow-ups from the adoption-last-mile round; P2
+> items stay trigger-gated. Every batch lands with a standing gate leg; the
+> round closes only when the full local gate is green on a normal machine.
 
 ## 0. Why this round
 
@@ -23,9 +23,9 @@ This round closes those follow-ups without reopening the frozen v1 surface,
 without building a composite dl+exe executor under the recommended ruling,
 and without starting any P2 item ahead of its trigger.
 
-## 1. Adjudication ledger (draft recommendations, 2026-12-17)
+## 1. Adjudication ledger (2026-12-17, user-adjudicated one by one)
 
-| # | Decision | Recommended ruling | Consequence |
+| # | Decision | Ruling | Consequence |
 |---|---|---|---|
 | 1 | Round scope | **A** | Close the six actionable follow-ups F1-F6 in one ordered round; P2 stays trigger-gated |
 | 2 | Analysis snapshot placement | **A** | Keep `docs/reference/state-gap-analysis-2026-12-17-followups.md` as the dated baseline and register it in the reference roster |
@@ -37,9 +37,11 @@ and without starting any P2 item ahead of its trigger.
 | 8 | Tutorial and book navigation | **A** | Split the tutorials into learning-path sub-groups and add Rust to the band-choice table |
 | 9 | Plan placement | **A** | New independent round at `docs/plans/adoption-followups/`, registered in the plans README active table |
 
-All nine points are pending maintainer adjudication; none is recorded as
-ruled yet. Non-recommended rulings change the matching batch below before
-execution starts.
+The nine adjudications were walked one by one and ruled on 2026-12-17 in the
+order A, A, A, A, A, B, A, A, A. Every ruling matched the recommended option,
+so the batch baseline in section 3 stands as written. No adjudication was
+skipped or deferred. Execution starts only after explicit maintainer
+authorization.
 
 ## 2. Scope and non-goals
 
@@ -319,3 +321,6 @@ independent of each other and of B1/B2 except for shared docs rows.
   `docs/reference/state-gap-analysis-2026-12-17-followups.md`; hearing with
   nine adjudication points; draft plan baseline uses the recommended options;
   awaiting maintainer rulings before execution.
+- 2026-12-17 v2: nine adjudications walked one by one (A, A, A, A, A, B, A,
+  A, A) and written back into section 1; every ruling matched the recommended
+  option. Status is adjudicated, awaiting execution authorization.
