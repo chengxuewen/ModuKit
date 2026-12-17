@@ -76,6 +76,37 @@ def validate_project_doc(doc):
     if doc.get("lsp") is not True:
         problems.append("lsp must stay true until the v2 probe settles it")
     problems.extend(_validate_mcp(doc.get("mcp")))
+    problems.extend(_validate_commands(doc.get("commands")))
+    return problems
+
+
+def _mounted_roles():
+    roles_dir = os.path.join(REPO, ".agents", "agents")
+    return {name[:-3] for name in os.listdir(roles_dir) if name.endswith(".md")}
+
+
+def _validate_commands(commands):
+    problems = []
+    if not isinstance(commands, dict) or not commands:
+        return ["commands must be a non-empty object"]
+    if len(commands) > 8:
+        problems.append("commands must have at most 8 entries")
+    roles = _mounted_roles()
+    for name, command in sorted(commands.items()):
+        if not isinstance(command, dict):
+            problems.append("commands.%s must be an object" % name)
+            continue
+        if not isinstance(command.get("description"), str) or not command["description"].strip():
+            problems.append("commands.%s needs a description" % name)
+        if not isinstance(command.get("template"), str) or not command["template"].strip():
+            problems.append("commands.%s needs a template" % name)
+        agent = command.get("agent")
+        if not isinstance(agent, str) or not agent:
+            problems.append("commands.%s needs one agent string" % name)
+        elif agent not in roles:
+            problems.append("commands.%s agent %r is not a mounted role" % (name, agent))
+        if command.get("subagent") is not True:
+            problems.append("commands.%s must set subagent: true" % name)
     return problems
 
 
@@ -140,6 +171,15 @@ class OpenCodeV2Config(unittest.TestCase):
         self.assertTrue(any("enabled_providers" in p for p in problems))
         self.assertTrue(any("compaction" in p for p in problems))
         self.assertTrue(any("mcp" in p for p in problems))
+
+    def test_planted_broken_commands_rejected(self):
+        with open(CONFIG, encoding="utf-8") as handle:
+            doc = json.load(handle)
+        doc["commands"]["review"].pop("template")
+        doc["commands"]["audit"]["agent"] = "ghost-role"
+        problems = validate_project_doc(doc)
+        self.assertTrue(any("commands.review needs a template" in p for p in problems))
+        self.assertTrue(any("commands.audit agent" in p for p in problems))
 
 
 if __name__ == "__main__":

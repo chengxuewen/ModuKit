@@ -170,7 +170,7 @@ The named gates:
 
 | Host | Discovery | Generated layer | Status |
 |---|---|---|---|
-| CodeBuddy | Root `AGENTS.md` when `CODEBUDDY.md` is absent; `.codebuddy/rules/<name>/RULE.mdc`; `.codebuddy/skills/<name>`; `.codebuddy/agents/<role>.md`; root `.mcp.json` | `rules-links.py` (`mdc`) + `skills-links.py` (link, `--copy` on Windows) + `agents-render.py` | H3 pass 2026-10-30: `AGENTS.md` fallback, 18 rules, 41 skills then, and MCP tools confirmed; current regeneration: 20 rules + 42 links, no broken symlinks; agent roles rendered to `.codebuddy/agents/` |
+| CodeBuddy | Root `AGENTS.md` when `CODEBUDDY.md` is absent; `.codebuddy/rules/<name>/RULE.mdc`; `.codebuddy/skills/<name>`; `.codebuddy/agents/<role>.md`; root `.mcp.json` | `rules-links.py` (`mdc`) + `skills-links.py` (link, `--copy` on Windows) + `agents-render.py` | H3 pass 2026-10-30: `AGENTS.md` fallback, 18 rules, 41 skills then, and MCP tools confirmed; current regeneration is verified live by `python3 scripts/agents/verify-codebuddy-host.py` (no frozen counts here); agent roles rendered to `.codebuddy/agents/` |
 | Qoder | `.qoder/agents/<role>.md` (agent roles only; target `optional: true`, `rules: false`, `skills: false`, `mcp: false`) | `agents-render.py` (`.qoder/agents/` only) | Optional / probe pending (see Probe log); `.qoder/rules/` and `.qoder/repowiki/` legacy directories are never generated, checked, or pruned |
 | opencode | Native rules/skills; `.opencode/opencode.json` `mcp.servers{}` merge; `.opencode/agents/<role>.md` | `mcp-links.py` + `agents-render.py` | Green; roles rendered to `.opencode/agents/` |
 | project | Root `.mcp.json` (`mcpServers`, launcher) | `mcp-links.py` | Green; the only writer of `.mcp.json` |

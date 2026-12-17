@@ -79,6 +79,10 @@ def run(root):
     role_cap = next((value for key, value in caps.items() if "role" in key), None)
     team_cap = next((value for key, value in caps.items() if "team" in key), None)
     fails = []
+    if role_cap is None:
+        fails.append("quota table lacks a Roles cap row")
+    if team_cap is None:
+        fails.append("quota table lacks a Team members cap row")
 
     roles = count_roles(root)
     if role_cap is not None and roles > role_cap:
@@ -136,12 +140,25 @@ def self_test():
         if "roles 2/2" not in lines[-1] or "team members 2/2" not in lines[-1]:
             print("check-quotas self-test FAIL: summary lacks ratios: %s" % lines[-1])
             return 1
+        with open(os.path.join(common, "agents.md"), "w", encoding="utf-8") as handle:
+            handle.write(
+                "# Agents\n\n## Role Roster and Quotas\n\n"
+                "| Asset | Hard cap |\n|---|---|\n"
+                "| Team members | 2 |\n| MCP servers | no count cap |\n"
+            )
+        count, lines = run(scratch)
+        if not count or not any("lacks a Roles cap row" in line for line in lines):
+            print("check-quotas self-test FAIL: missing Roles cap row not caught: %s" % lines)
+            return 1
         os.unlink(os.path.join(common, "agents.md"))
         count, lines = run(scratch)
         if not count or "quota table missing" not in lines[0]:
             print("check-quotas self-test FAIL: missing quota table not caught")
             return 1
-        print("check-quotas self-test OK (over-cap red, clean green, missing table red)")
+        print(
+            "check-quotas self-test OK (over-cap red, clean green, "
+            "missing cap row red, missing table red)"
+        )
         return 0
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
