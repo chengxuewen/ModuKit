@@ -80,6 +80,7 @@ face). Numbers and verb lists live in the
 | Installed package + scaffold + doctor (`modukit new`, `doctor`, `version`) | `bash scripts/demo-cli.sh` | [env.md](env.md) package section | `modukit` CLI; tutorial 01 |
 | Rust author path (`modukit new rs`: cdylib handshake, C host, pack/install/boot) | `bash scripts/demo-rs-scaffold.sh` | [tutorial 16](tutorials/16-rust-author-path.md) | `modukit new rs <dir>`; legacy `modukit-bundle pack` flags |
 | Out-of-tree Python/JS host embedding (installed `bindings/` faces + external hosts) | `bash scripts/demo-external-hosts.sh` | [env.md](env.md) package bindings section; tutorial 05 | `<prefix>/bindings/{py,js}` + `modukit_embed`; `examples/external-{py,js}` |
+| Generated embedding API reference (C, C++, Python, JS from the contract header + goldens) | `bash scripts/check-api-reference.sh` | [reference/api/README.md](reference/api/README.md) | `python3 scripts/gen-api-reference.py` |
 
 ## Deliberately NOT here (trigger-gated)
 

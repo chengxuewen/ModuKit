@@ -87,6 +87,7 @@ commit-shape
 gate-docs
 feature-gallery
 tutorial-citations
+api-reference
 check-promises
 numbering
 doc-recon
@@ -654,6 +655,12 @@ else note "skip feature-gallery (no script)"; fi
 if [ -f scripts/check-tutorial-citations.py ]; then
   if python3 scripts/check-tutorial-citations.py > /dev/null 2>&1; then note "ok tutorial-citations"; else note "FAIL tutorial-citations"; status=1; fi
 else note "skip tutorial-citations (no script)"; fi
+
+# leg: api-reference (B2, adoption-followups): generated per-language API
+# reference matches contracts/modukit_embed.h + binding goldens (regen-diff).
+if [ -f scripts/check-api-reference.sh ]; then
+  if bash scripts/check-api-reference.sh > /dev/null 2>&1; then note "ok api-reference"; else note "FAIL api-reference"; status=1; fi
+else note "skip api-reference (no script)"; fi
 
 # leg: check-promises (B3): narrow future-tense overclaim lint on user docs.
 if [ -f scripts/check-promises.sh ]; then

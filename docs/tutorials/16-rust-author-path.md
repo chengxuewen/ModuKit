@@ -45,3 +45,7 @@ The leg builds the scaffold in a clean scratch directory and also runs a
 sabotage probe: a copy changes the `SERVICE_ID` constant to a wrong id, and
 the host must red at `service_call hello echoes` (no PASS). This is the same
 falsifiability contract as the other scaffold bands.
+
+For the generated per-language lookup of the embedding face, see the
+[API reference index](../reference/api/README.md) (C, C++, Python, JS
+pages; Rust keeps its rustdoc reference from `pixi run docs-gen`).

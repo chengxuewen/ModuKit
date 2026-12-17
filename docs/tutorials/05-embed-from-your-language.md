@@ -158,11 +158,11 @@ uninstall against a packed bundle.
 
 | Band | Native author path | In-repo host demo | Script bundle door | Out-of-tree installed-prefix path | Remaining follow-ups |
 |---|---|---|---|---|---|
-| Rust | full (`modukit new rs`, cdylib handshake + C host) | `demo-rs-examples` | not a script runner | n/a (native bundle path) | library-wrap example / complete API reference |
+| Rust | full (`modukit new rs`, cdylib handshake + C host) | `demo-rs-examples` | not a script runner | n/a (native bundle path) | library-wrap example |
 | C | full (`modukit new c`, CMake package) | `examples/c/host_demo.c` | n/a | `examples/external-consumer` | — |
-| C++ | full (`modukit new cpp`, package + generated wrapper) | `examples/cpp/host_demo.cc` | n/a | `examples/external-consumer` | complete API reference |
-| Python | n/a | `examples/py/host_demo.py` | full (wire-native exe bundle) | `examples/external-py/host.py` on `<prefix>/bindings/py` | complete API reference |
-| JS | n/a | `examples/js/host_demo.js` | full (wire-native exe bundle) | `examples/external-js/host.mjs` on `<prefix>/bindings/js` | complete API reference |
+| C++ | full (`modukit new cpp`, package + generated wrapper) | `examples/cpp/host_demo.cc` | n/a | `examples/external-consumer` | — |
+| Python | n/a | `examples/py/host_demo.py` | full (wire-native exe bundle) | `examples/external-py/host.py` on `<prefix>/bindings/py` | — |
+| JS | n/a | `examples/js/host_demo.js` | full (wire-native exe bundle) | `examples/external-js/host.mjs` on `<prefix>/bindings/js` | — |
 
 Installed bindings (B6): `cmake --install` places the generated Python floor
 at `<prefix>/bindings/py/modukit_embed.py`, the JS facade at
@@ -176,6 +176,12 @@ The installed faces are byte-identical copies of the codegen goldens; to
 regenerate from the C header use the documented `protoc-gen-modukit
 --embed_header` / `regen-golden` step. No PyPI/npm distribution packages are
 created in this round.
+
+Generated per-language API reference for the embedding face (built from
+`contracts/modukit_embed.h` and the binding goldens): [C](../reference/api/c.md),
+[C++](../reference/api/cpp.md), [Python](../reference/api/python.md),
+[JS](../reference/api/js.md); index at
+[reference/api/README.md](../reference/api/README.md).
 
 Standing out-of-tree proof:
 

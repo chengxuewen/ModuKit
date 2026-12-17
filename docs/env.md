@@ -77,7 +77,9 @@ bindings under `bindings/py/` (`modukit_embed.py` ctypes floor,
 `modukit_js.node` native napi bridge, `bundle_runtime.mjs`). The Python floor
 and JS facade are byte-identical to the codegen goldens; regenerate from
 `contracts/modukit_embed.h` with the documented `protoc-gen-modukit
---embed_header` / `regen-golden` step. The JS bridge is a host-platform/Node
+--embed_header` / `regen-golden` step. Per-language lookup is generated at
+[reference/api/README.md](reference/api/README.md) from the header and goldens
+(`api-reference` gate). The JS bridge is a host-platform/Node
 ABI-specific `.node`; Linux/WSL is validated this round, Windows/macOS are
 unverified. No PyPI/npm packages are produced. The tools are copied
 from the already-built cargo lanes (`modukit-*-bin` targets) - `cmake --install`
