@@ -84,6 +84,7 @@ agent-lint
 check-quotas
 status-size
 memory-index
+scripts-lint
 provenance
 lane-table
 wire-parity
@@ -616,6 +617,12 @@ else note "skip status-size (no script)"; fi
 if [ -f scripts/agents/check-memory-index.py ]; then
   python3 scripts/agents/check-memory-index.py || { note "FAIL memory-index"; status=1; }
 else note "skip memory-index (no script)"; fi
+
+# leg: scripts-lint (opencode-v2 governance): bash -n / ast.parse all scripts,
+# orphan basenames WARN-only.
+if [ -f scripts/agents/scripts-lint.py ]; then
+  python3 scripts/agents/scripts-lint.py || { note "FAIL scripts-lint"; status=1; }
+else note "skip scripts-lint (no script)"; fi
 
 # leg: provenance (F3): the port ledger `docs/reference/visiaengine.md` and the
 # tree must agree - every adopted destination exists, every donor side resolves

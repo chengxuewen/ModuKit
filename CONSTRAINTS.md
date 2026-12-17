@@ -80,8 +80,9 @@ Single source of truth for the local quality gate. Two parts:
 57. `check-quotas`
 58. `status-size`
 59. `memory-index`
-60. `provenance`
-61. `lane-table`
-62. `wire-parity`
-63. `gate-mcp`
+60. `scripts-lint`
+61. `provenance`
+62. `lane-table`
+63. `wire-parity`
+64. `gate-mcp`
 <!-- END:ci-gates -->
