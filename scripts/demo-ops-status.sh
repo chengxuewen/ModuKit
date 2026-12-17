@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# demo-ops-status (O1, PLAN §10): run `modukit status <manifest.toml>`
-# against a scaffolded py script bundle (exe placement - O1 serves exe
-# only) and require the one-screen snapshot to carry the known service id,
-# the ACTIVE bundle line, and the counters line. Auto-SKIP only when the
-# fixture instrument (python3) or the cargo toolchain is absent; a present
+# demo-ops-status (O1, PLAN §10; B4 dl visibility): run `modukit status`
+# against a scaffolded py script bundle (exe placement) and against a
+# compiled dl bundle (in-process placement), requiring the one-screen
+# snapshot to carry the known service id, ACTIVE bundle line and counters.
+# Mixed dl + exe inputs refuse explicitly (no composite executor). Auto-SKIP
+# only when the fixture instrument (python3/cc) or cargo is absent; a present
 # instrument that fails is RED (C0).
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -11,6 +12,10 @@ cd "$(dirname "$0")/.."
 export PATH="$PWD/.pixi/envs/default/bin:$HOME/.pixi/bin:$PATH"
 if ! command -v python3 >/dev/null 2>&1; then
   echo "demo-ops-status: SKIP (no python3; the exe script fixture cannot resolve)"
+  exit 0
+fi
+if ! command -v cc >/dev/null 2>&1; then
+  echo "demo-ops-status: SKIP (no cc; the dl fixture cannot compile)"
   exit 0
 fi
 if command -v pixi >/dev/null 2>&1; then
@@ -120,19 +125,69 @@ PY
 rc=$?
 [ "$rc" -eq 0 ] || red "multi-manifest status assertions failed"
 
-# B5 negative: a dl manifest is refused (no fabricated status).
-dl_manifest="$root/dl.toml"
-cat >"$dl_manifest" <<EOF
-id = "com.example.dl"
+# B4: dl-only visibility (in-process kernel) + installed root.
+dl_bundle="$root/dl-bundle"
+mkdir -p "$dl_bundle/gen"
+cat >"$dl_bundle/gen/bundle_identity.h" <<'EOF'
+#define MODUKIT_BUNDLE_ID "com.example.dl-status"
+#define MODUKIT_BUNDLE_VERSION "0.1.0"
+EOF
+cc -shared -fPIC -I "$PWD/contracts" -I "$dl_bundle/gen" \
+  -o "$dl_bundle/libdlhello.so" test-bundles/c/c-example/src/hello.c >>"$log" 2>&1 ||
+  red "compile dl fixture"
+"$BUNDLE" pack "$dl_bundle" --id com.example.dl-status --version 0.1.0 \
+  --artifact libdlhello.so >>"$log" 2>&1 || red "pack dl fixture"
+dl_manifest="$dl_bundle/modukit.toml"
+dl_json="$root/dl-status.json"
+"$CLI" status --json "$dl_manifest" >"$dl_json" 2>"$root/dl-status.err" ||
+  { cat "$root/dl-status.err"; red "modukit status --json on dl exited non-zero"; }
+python3 - "$dl_json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+assert data["bundles"][0]["id"] == "com.example.dl-status", data.get("bundles")
+assert data["bundles"][0]["placement"] == "dl", data.get("bundles")
+assert data["bundles"][0]["state"] == "ACTIVE", data.get("bundles")
+assert any(s["id"] == "com.example.dl-status" for s in data["services"]), data.get("services")
+print("STATUS-DL-JSON PASS")
+PY
+rc=$?
+[ "$rc" -eq 0 ] || red "status dl JSON assertions failed"
+"$BUNDLE" install --root "$root/dl-host" "$dl_bundle" >>"$log" 2>&1 ||
+  red "install dl fixture"
+"$CLI" status --root "$root/dl-host" --json >"$root/dl-root.json" 2>"$root/dl-root.err" ||
+  { cat "$root/dl-root.err"; red "modukit status --root --json on dl exited non-zero"; }
+python3 - "$root/dl-root.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+assert any(b["id"] == "com.example.dl-status" and b["placement"] == "dl" and b["state"] == "ACTIVE"
+           for b in data["bundles"]), data
+print("STATUS-DL-ROOT-JSON PASS")
+PY
+rc=$?
+[ "$rc" -eq 0 ] || red "status dl --root JSON assertions failed"
+
+# B4 negative: mixed dl + exe refuses explicitly; unsupported placement names itself.
+if "$CLI" status "$manifest" "$dl_manifest" >"$root/mixed-status.txt" 2>&1; then
+  red "status accepted a mixed dl + exe input"
+fi
+grep -q "refuses mixed dl + exe" "$root/mixed-status.txt" ||
+  { cat "$root/mixed-status.txt"; red "status mixed refusal lacked the documented message"; }
+wasm_manifest="$root/wasm.toml"
+cat >"$wasm_manifest" <<EOF
+id = "com.example.wasm"
 version = "0.1.0"
 [entry]
-kind = "dl"
-artifact = "$root/status-demo/echo.py"
+kind = "wasm"
+artifact = "$root/libwasm.wasm"
 EOF
-if "$CLI" status "$dl_manifest" >"$root/dl-status.txt" 2>&1; then
-  red "status accepted a dl manifest"
+if "$CLI" status "$wasm_manifest" >"$root/wasm-status.txt" 2>&1; then
+  red "status accepted a wasm manifest"
 fi
-grep -q "status serves exe manifests only" "$root/dl-status.txt" ||
-  red "status dl refusal lacked the documented message"
+grep -q "status serves dl and exe manifests only" "$root/wasm-status.txt" ||
+  { cat "$root/wasm-status.txt"; red "status wasm refusal lacked the documented message"; }
 
 echo "demo-ops-status: PASS"

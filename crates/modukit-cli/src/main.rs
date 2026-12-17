@@ -14,8 +14,9 @@
 //! descriptor cannot drift. `doctor` is a read-only environment report
 //! (PASS/FAIL lines, exit 1 on any FAIL). `version` prints the CLI version,
 //! the package version and the HostEmbedV1 ABI version. `status` and
-//! `graph` are the O1 read-only monitors: exe-only Supervisor, zero kernel
-//! growth (`ops.rs`).
+//! `graph` are the O1 read-only monitors: exe-only inputs boot the
+//! Supervisor, dl-only inputs boot the in-process kernel, mixed inputs are
+//! refused explicitly, and there is zero kernel growth (`ops.rs`).
 //!
 //! `modukit.sh` stays a pure pixi passthrough: `modukit` is the tool, the
 //! wrapper is the repo entry point.

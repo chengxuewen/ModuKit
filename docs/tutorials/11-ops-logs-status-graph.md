@@ -14,8 +14,11 @@ modukit status --json one/modukit.toml two/modukit.toml
 
 Human output prints `bundle`, `service`, `topic`, `ledger` and `counters`
 lines. `--json` returns the same fields as one JSON object
-(`bundles`, `services`, `topics`, `ledger`, `counters`). Only `exe` manifests
-are served; a `dl` manifest is refused with `status serves exe manifests only`.
+(`bundles`, `services`, `topics`, `ledger`, `counters`). `exe`-only inputs
+boot the process supervisor; `dl`-only inputs boot the in-process kernel;
+`--root` works for either single-placement install root. Mixed `dl` + `exe`
+inputs are refused explicitly (placements run in separate kernels; the
+process host stays exe-only and no composite executor exists).
 
 ## Graph
 
@@ -26,12 +29,14 @@ modukit graph --view diff --format mermaid my-app/modukit.toml
 modukit graph --view diff --json --root /tmp/host-root
 ```
 
-Views: `declared` reads manifests without booting; `observed` boots the exe
-deployment and reads the live registry/edge ledger; `diff` (default) reports
-declared-not-observed and observed-undeclared edges. Formats: `text`
-(default), `json`, `dot`, `mermaid`. `--json` is the alias for
-`--format json`. `--root` accepts the install root and selects the same
-active/pending version read-only (no marker writes).
+Views: `declared` reads manifests without booting (either placement);
+`observed` boots the single-placement deployment (dl-only on the in-process
+kernel, exe-only on the supervisor) and reads the live registry/edge ledger;
+`diff` (default) reports declared-not-observed and observed-undeclared edges.
+Formats: `text` (default), `json`, `dot`, `mermaid`. `--json` is the alias
+for `--format json`. `--root` accepts the install root and selects the same
+active/pending version read-only (no marker writes). Mixed `dl` + `exe`
+inputs refuse explicitly.
 
 ## Host ops
 

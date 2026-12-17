@@ -35,6 +35,11 @@ stop -> in-memory uninstall; it prints `CLI-HOST PASS` on success. The final
 uninstall is kernel-side only; disk removal stays with
 `modukit-bundle uninstall`.
 
+The generated Rust bundle is a `dl` bundle, so `modukit status` and
+`modukit graph --view observed` accept it (dl-only inputs; mixed dl + exe
+sets refuse explicitly). `modukit-host` remains exe-only and does not boot
+this bundle.
+
 ## Standing proof and sabotage lever
 
 ```bash

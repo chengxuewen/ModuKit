@@ -1,10 +1,13 @@
 //! O1 read-only monitors: `modukit status` and `modukit graph` (PLAN §10).
 //!
 //! Zero kernel growth: both commands are downstream consumers of the
-//! shipped introspect trio, registry, bus and counters, booting the exe-only
-//! `Supervisor` (dl bundles are not served by O1). The boot/one-shot flow is
-//! copied from `modukit-runtime/src/host.rs` (same source as host.rs; the
-//! runtime has no lib target and its `run_ops` is bin-private).
+//! shipped introspect trio, registry, bus and counters. Exe-only inputs boot
+//! the `Supervisor`; dl-only inputs boot the in-process `Kernel` (B4,
+//! adoption-followups). Mixed dl + exe inputs refuse explicitly because the
+//! two placements run in separate kernels and no composite executor exists
+//! (D121 O3). The boot/one-shot flow is copied from
+//! `modukit-runtime/src/host.rs` (same source as host.rs; the runtime has
+//! no lib target and its `run_ops` is bin-private).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -91,11 +94,73 @@ fn boot_all(manifests: &[Manifest]) -> Result<(Supervisor, Vec<BundleId>), Strin
     Ok((sup, ids))
 }
 
-fn shutdown(sup: &Supervisor, ids: &[BundleId]) {
+fn shutdown_kernel(kernel: &Kernel, ids: &[BundleId]) {
     for id in ids.iter().rev() {
-        let _ = sup.kernel().stop(id);
-        let _ = sup.kernel().uninstall(id);
+        let _ = kernel.stop(id);
+        let _ = kernel.uninstall(id);
     }
+}
+
+fn shutdown(sup: &Supervisor, ids: &[BundleId]) {
+    shutdown_kernel(sup.kernel(), ids);
+}
+
+/// Boot the manifests on the in-process dl kernel (install all, resolve all,
+/// then start what is STARTING; waiting dependents advance through the
+/// kernel's own DM drain).
+fn boot_dl(manifests: &[Manifest]) -> Result<(Kernel, Vec<BundleId>), String> {
+    let kernel = Kernel::new();
+    let mut ids = Vec::new();
+    for manifest in manifests {
+        match kernel.install(manifest.clone()) {
+            Ok(id) => ids.push(id),
+            Err(err) => {
+                shutdown_kernel(&kernel, &ids);
+                return Err(format!("install {}: {err}", manifest.id));
+            }
+        }
+    }
+    for id in &ids {
+        if let Err(err) = kernel.resolve(id)
+            && !matches!(err, KernelError::DependencyMissing { .. })
+        {
+            eprintln!("modukit: resolve {id}: {err}");
+        }
+    }
+    for id in &ids {
+        if matches!(kernel.state(id), Ok(BundleState::Starting))
+            && let Err(err) = kernel.start(id)
+        {
+            eprintln!("modukit: start {id}: {err}");
+        }
+    }
+    Ok((kernel, ids))
+}
+
+/// Classify the placement scope: Ok(true) = dl-only, Ok(false) = exe-only.
+/// Unknown placements and mixed dl + exe sets refuse with a clear message.
+fn placement_scope(manifests: &[Manifest], tool: &str) -> Result<bool, String> {
+    let mut has_dl = false;
+    let mut has_exe = false;
+    for manifest in manifests {
+        match manifest.entry.kind {
+            PlacementKind::Dl => has_dl = true,
+            PlacementKind::Exe => has_exe = true,
+            other => {
+                return Err(format!(
+                    "{tool} serves dl and exe manifests only (got {other} for {})",
+                    manifest.id
+                ));
+            }
+        }
+    }
+    if has_dl && has_exe {
+        return Err(format!(
+            "{tool} refuses mixed dl + exe inputs (placements run in separate kernels; \
+             pass dl-only or exe-only manifests or an install root of one placement)"
+        ));
+    }
+    Ok(has_dl)
 }
 
 struct CapturedHost {
@@ -346,24 +411,27 @@ fn print_status_json(view: &HostView, retained: usize, drops: u64) {
 }
 
 /// `modukit status [--json] <manifest.toml>... | --root <host-root>`: boot the
-/// exe bundles and print a snapshot over the shipped trio/ledger/counters.
+/// dl-only or exe-only bundles and print a snapshot over the shipped
+/// trio/ledger/counters.
 ///
 /// # Errors
 ///
-/// Manifest read/parse/install failures and non-exe manifests.
+/// Manifest read/parse/install failures, mixed placements, and unsupported
+/// placement kinds.
 pub fn status(request: StatusRequest) -> Result<(), String> {
     let manifests = load_manifests(request.root.as_deref(), &request.paths)?;
-    for manifest in &manifests {
-        if manifest.entry.kind != PlacementKind::Exe {
-            return Err(format!(
-                "status serves exe manifests only (got {})",
-                manifest.entry.kind
-            ));
-        }
-    }
-    let (sup, ids) = boot_all(&manifests)?;
-    let captured = capture_host_view(sup.kernel());
-    shutdown(&sup, &ids);
+    let dl_only = placement_scope(&manifests, "status")?;
+    let captured = if dl_only {
+        let (kernel, ids) = boot_dl(&manifests)?;
+        let captured = capture_host_view(&kernel);
+        shutdown_kernel(&kernel, &ids);
+        captured
+    } else {
+        let (sup, ids) = boot_all(&manifests)?;
+        let captured = capture_host_view(sup.kernel());
+        shutdown(&sup, &ids);
+        captured
+    };
     let captured = captured?;
     let mut view = captured.view;
     view.bundles.sort_by(|a, b| a.id.cmp(&b.id));
@@ -574,8 +642,8 @@ fn print_graph_view(
 ///
 /// # Errors
 ///
-/// Manifest read/parse/install failures and non-exe manifests (all views
-/// serve the supported exe deployment path only).
+/// Manifest read/parse/install failures, mixed placements, and unsupported
+/// placement kinds.
 pub fn graph(
     view: GraphView,
     format: OutputFormat,
@@ -583,23 +651,31 @@ pub fn graph(
     paths: &[String],
 ) -> Result<(), String> {
     let manifests = load_manifests(root, paths)?;
-    for manifest in &manifests {
-        if manifest.entry.kind != PlacementKind::Exe {
-            return Err(format!(
-                "graph serves exe manifests only (got {} for {})",
-                manifest.entry.kind, manifest.id
-            ));
-        }
-    }
+    let dl_only = placement_scope(&manifests, "graph")?;
     if view == GraphView::Declared {
         let lines = declared_lines(&manifests);
         return print_graph_view(view, format, &lines, &[]);
     }
-    let (sup, ids) = boot_all(&manifests)?;
-    let captured = capture_host_view(sup.kernel());
-    shutdown(&sup, &ids);
+    let captured = if dl_only {
+        let (kernel, ids) = boot_dl(&manifests)?;
+        let captured = capture_host_view(&kernel);
+        shutdown_kernel(&kernel, &ids);
+        captured
+    } else {
+        let (sup, ids) = boot_all(&manifests)?;
+        let captured = capture_host_view(sup.kernel());
+        shutdown(&sup, &ids);
+        captured
+    };
     let captured = captured?;
-    let host_view = &captured.view;
+    let mut host_view = captured.view;
+    host_view.bundles.sort_by(|a, b| a.id.cmp(&b.id));
+    host_view
+        .services
+        .sort_by(|a, b| a.service_id.as_str().cmp(b.service_id.as_str()));
+    host_view.topics.sort_by(|a, b| a.topic.cmp(&b.topic));
+    host_view.edges.sort_by_key(|e| e.seq);
+    let host_view = &host_view;
     let lines = match view {
         GraphView::Declared => unreachable!("handled above"),
         GraphView::Observed => observed_lines(&manifests, host_view),

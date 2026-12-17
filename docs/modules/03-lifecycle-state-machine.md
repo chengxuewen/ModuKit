@@ -71,6 +71,8 @@ Restart budget exhaustion parks in `FAILED` and emits an event — an operator-v
   priority, and stops started bundles in reverse start order on SIGTERM/SIGINT. A bundle
   whose provider failed parks `RESOLVED` rather than starting; `--ops` remains usable over
   the multi-bundle host. No composite executor: the deploy DAG is exe-only.
+  The read-only `modukit status` / `graph` tools accept dl-only or exe-only
+  inputs and refuse mixed sets explicitly (B4, adoption-followups).
 - **consumer policy at boot**: `wait` (the default) parks the *dependent* on the `Resolved`
   tier (resolved-but-not-started) — the boot graph reports who waits on whom, and the presence
   edge advances it; `failfast` fails the dependent.

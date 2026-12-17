@@ -13,6 +13,10 @@ D2. Placement is a deployment property; language is orthogonal.
 
 New placements are added as executors, never as new bundle concepts.
 
+Read-only tooling (`modukit status` / `modukit graph`, B4) accepts dl-only or
+exe-only deployments and refuses mixed sets explicitly; `modukit-host` stays
+exe-only (no composite executor, D121 O3).
+
 ## 2. Shadow-runner
 
 `exe` placement does not require a separate executable per bundle. The host spawns a generic

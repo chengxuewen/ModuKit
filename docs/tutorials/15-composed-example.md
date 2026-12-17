@@ -58,3 +58,8 @@ observable if the script subscribes to `config/<bundle-id>`. Use:
   verify -> tamper RED -> install -> boot -> update -> uninstall;
 - `bash scripts/demo-cli.sh` - all four scaffold bands;
 - chapters 06, 07 and 08 for script bundles, library wrapping and composition.
+
+Read-only `modukit status` and `modukit graph` accept dl-only deployments
+(the in-process kernel) as well as exe-only deployments; mixed `dl` + `exe`
+sets are refused explicitly, and `modukit-host` remains exe-only (no
+composite executor).

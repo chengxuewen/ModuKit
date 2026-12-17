@@ -52,10 +52,11 @@ dual-placement suite — this is the determinism layer, not the honesty layer.
 
 ## 4. Tool faces by stage (all downstream, none privileged)
 
-- **Landed read-only faces (B5 updated)**: `modukit status [--json] <manifest>... | --root
-  <host-root>` over the exe Supervisor (text default, JSON machine output; multiple manifests
-  and installed root accepted; `dl` manifests refused); `modukit graph [--view ...]
-  [--format text|json|dot|mermaid] <manifest>... | --root <host-root>` (same exe-only rule;
+- **Landed read-only faces (B5/B4 updated)**: `modukit status [--json] <manifest>... | --root
+  <host-root>` (text default, JSON machine output; multiple manifests and installed root
+  accepted; exe-only inputs boot the Supervisor, dl-only inputs boot the in-process kernel,
+  mixed dl + exe inputs refuse explicitly); `modukit graph [--view ...]
+  [--format text|json|dot|mermaid] <manifest>... | --root <host-root>` (same placement rule;
   declared/observed/diff views); `modukit-host --ops=lb|query:<filter>|dm|header`;
   `modukit-debug-reader`; host `--record=<file> --allow-topic=<topic>`,
   `--verify-record=<file>` (now prints `record payload <topic> <hex>`), and
@@ -140,10 +141,11 @@ The analyzer is a §1-class consumer (CLI `graph` exporting dot/mermaid/json, or
 (orphans, undeclared use, dead declarations) - **the default view**, the daily
 rot detector. `modukit graph [--view declared|observed|diff] <manifest>...` landed in
 `modukit-cli` (O1, 2026-12-15): `declared` reads manifest files without booting,
-`observed`/`diff` boot the exe-only Supervisor and read the registry/edge ledger (zero
-kernel growth). **As built (B5):** text output remains the default; `--format json|dot|
+`observed`/`diff` boot the single-placement deployment (exe Supervisor or dl in-process
+kernel, B4) and read the registry/edge ledger (zero kernel growth); mixed dl + exe inputs
+refuse explicitly. **As built (B5):** text output remains the default; `--format json|dot|
 mermaid` and `--json` provide machine exports (fields: view, nodes, edges,
-observability); `--root <host-root>` resolves installed exe manifests read-only.
+observability); `--root <host-root>` resolves installed manifests read-only.
 `--diff` as a CI gate is a configuration, not a mechanism (D18 already left the stance).
 
 **Live view = trigger-gated (D32)**: an animated graph (edges light up per event,
