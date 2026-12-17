@@ -12,6 +12,7 @@
 | Round | Status | Doc | Notes |
 |---|---|---|---|
 | adoption-closeout | active | [PLAN.md](adoption-closeout/PLAN.md) | v12 (2026-12-14): WP1-WP6 executed; open: the Windows naming/scaffold run and the maintainer review of `docs/architecture.md` + the reference state-gap analysis |
+| adoption-followups | draft (awaiting adjudication) | [PLAN.md](adoption-followups/PLAN.md) + [HEARING.md](adoption-followups/HEARING.md) | v1 draft (2026-12-17): nine adjudication points for the remaining section 7 follow-ups (C++/JS wrap examples, generated per-language API reference, runner policy, dl read-only visibility, tutorial navigation); recommended rulings in section 1; P2 trigger-gated |
 | adoption-last-mile | executed | [PLAN.md](adoption-last-mile/PLAN.md) | v2 (2026-12-17): eight maintainer-adjudicated rulings (B,A,A,A,A,A,B,A) plus eight re-review rulings (A,A,A,A,A,B,C,A) in section 9; B1-B6 executed, full check green (ok=37 skip=1 fail=0) recorded in section 10; P2 trigger-gated, section 7 follow-ups open |
 | agent-governance-borrow | active | [PLAN.md](agent-governance-borrow/PLAN.md) | v5: GB-1..GB-13 landed (GB-13 = D117, the OpenDIADS round two); open: GB-2 phase B (needs a maintainer D-word), GB-4/5/6/11/12 trigger-gated |
 | opencode-v2-governance | executed | [PLAN.md](opencode-v2-governance/PLAN.md) | v4 (2026-12-16): eight rulings (A,A,A,C,A,A,A,A), v2-v4 revisions; all four batches landed 2026-12-17 (full check ok=29 skip=1 fail=0 recorded in status.md); open: LSP probe, CodeBuddy restart visibility |
