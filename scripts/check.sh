@@ -89,6 +89,7 @@ status-size
 memory-index
 scripts-lint
 rules-lint
+generated-tracked
 provenance
 lane-table
 wire-parity
@@ -633,6 +634,12 @@ else note "skip scripts-lint (no script)"; fi
 if [ -f scripts/agents/rules-lint.py ]; then
   python3 scripts/agents/rules-lint.py || { note "FAIL rules-lint"; status=1; }
 else note "skip rules-lint (no script)"; fi
+
+# leg: generated-tracked (opencode-v2 governance): generated projections are
+# tracked and not ignored; ignored host layers stay ignored and untracked.
+if [ -f scripts/agents/check-generated-tracked.py ]; then
+  python3 scripts/agents/check-generated-tracked.py || { note "FAIL generated-tracked"; status=1; }
+else note "skip generated-tracked (no script)"; fi
 
 # leg: provenance (F3): the port ledger `docs/reference/visiaengine.md` and the
 # tree must agree - every adopted destination exists, every donor side resolves

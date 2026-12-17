@@ -85,8 +85,9 @@ Single source of truth for the local quality gate. Two parts:
 62. `memory-index`
 63. `scripts-lint`
 64. `rules-lint`
-65. `provenance`
-66. `lane-table`
-67. `wire-parity`
-68. `gate-mcp`
+65. `generated-tracked`
+66. `provenance`
+67. `lane-table`
+68. `wire-parity`
+69. `gate-mcp`
 <!-- END:ci-gates -->
