@@ -59,7 +59,19 @@ and the bundle's data slot.
 `cmake --install <build-tree> --prefix <prefix>` produces the public package
 (WP3): the namespaced CMake targets `ModuKit::core` (static C ABI library),
 `ModuKit::embed` (cdylib) and `ModuKit::cpp` (header-only wrapper), plus
-`include/modukit/…`, `lib/cmake/ModuKit/…` and `lib/pkgconfig/modukit.pc`.
+`include/modukit/…`, `lib/cmake/ModuKit/…`, `lib/pkgconfig/modukit.pc`, and
+the operator/developer tools under `<prefix>/bin` (`modukit`,
+`modukit-bundle`, `modukit-host`, `modukit-run`, `modukit-debug-reader`; the
+platform executable suffix is applied at install time). The tools are copied
+from the already-built cargo lanes (`modukit-*-bin` targets) - `cmake --install`
+never invokes cargo and never builds anything. They link only the platform
+runtime (the ModuKit kernel is statically compiled into them), so no ModuKit
+RPATH is needed; on Windows the binaries inherit the usual MSVC/runtime DLL
+requirement. `modukit-run` is the exe-placement runner: point an exe
+manifest's `entry.runner` at `<prefix>/bin/modukit-run` (or the site's
+installed runner path). Put `<prefix>/bin` on `PATH` so the scaffolded
+C/C++ templates locate the packer automatically; `modukit new` prints the
+exact follow-up commands with the detected prefix and tool paths.
 A consumer project needs nothing but the prefix:
 
 ```cmake
@@ -96,6 +108,8 @@ recorded unfixed by ruling.
 | Task | What it does |
 |---|---|
 | `ci` | Alias for `bash scripts/check.sh` (the same script CI runs). |
+| `modukit` | In-repo convenience wrapper: `cargo run -q -p modukit-cli --` (scaffold/doctor/version/status/graph). |
+| `modukit-bundle` / `modukit-host` / `modukit-run` / `modukit-debug-reader` | In-repo convenience wrappers over the same cargo lanes; the installable package ships the same five binaries under `<prefix>/bin`. |
 | `agents` / `agent-sync` | Regenerate every agent layer from `.agents/`. |
 | `gate-agents` | Verify the generated layers (markers, hub budget, MCP, constraints). |
 | `gate-rules` | C/D/PIT citation liveness (local entries + the external allowlist). |

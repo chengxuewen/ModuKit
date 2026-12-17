@@ -27,6 +27,10 @@ warm = "bash scripts/warm-lanes.sh"
 build = { cmd = "cmake --build --preset default", depends-on = ["configure", "warm"] }
 ci = "bash scripts/check.sh"                                   # the local gate; CONSTRAINTS is generated from --list
 modukit = "cargo run -q -p modukit-cli --"                     # the tool: new (scaffold) / doctor / version (WP4)
+modukit-bundle = "cargo run -q -p modukit-bundle --"
+modukit-host = "cargo run -q -p modukit-runtime --bin modukit-host --"
+modukit-run = "cargo run -q -p modukit-runtime --bin modukit-run --"
+modukit-debug-reader = "cargo run -q -p modukit-runtime --bin modukit-debug-reader --"
 docs-gen = "bash scripts/gen-llms-txt.sh"                        # regenerate llms.txt (committed)
 gate-abi = "bash scripts/gate-abi.sh"                            # exported symbol set vs contracts/modukit_embed.h
 cmake-smoke = "bash scripts/cmake-smoke.sh"                      # full cold configure/build/ctest + negative paths

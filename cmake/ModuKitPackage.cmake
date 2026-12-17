@@ -67,6 +67,33 @@ function(modukit_install_package)
       "${CMAKE_SOURCE_DIR}/contracts/modukit_bundle.h"
       DESTINATION include/modukit COMPONENT core)
 
+  # Operator/developer tools (B2, adoption-last-mile): copy the already-built
+  # lane artifacts into <prefix>/bin. No cargo invocation runs at install time.
+  # The binaries link only the platform libc/runtime (modukit-core is statically
+  # compiled into them; no ModuKit shared-library RPATH is needed), and the
+  # Rust runtime is linked statically. `modukit-run` is the runner path for
+  # exe manifests: point `entry.runner` at `<prefix>/bin/modukit-run`.
+  set(_modukit_tools
+      "modukit-cli-bin:modukit"
+      "modukit-bundle-bin:modukit-bundle"
+      "modukit-host-bin:modukit-host"
+      "modukit-run-bin:modukit-run"
+      "modukit-debug-reader-bin:modukit-debug-reader")
+  foreach(_tool IN LISTS _modukit_tools)
+    string(REPLACE ":" ";" _tool_parts "${_tool}")
+    list(GET _tool_parts 0 _tool_handle)
+    list(GET _tool_parts 1 _tool_name)
+    if(TARGET ${_tool_handle})
+      _modukit_package_artifact(${_tool_handle} _tool_art)
+      if(_tool_art)
+        install(PROGRAMS "${_tool_art}" DESTINATION bin
+            RENAME "${_tool_name}${CMAKE_EXECUTABLE_SUFFIX}" COMPONENT tools)
+      endif()
+    else()
+      message(STATUS "modukit package: tool lane ${_tool_handle} absent -- ${_tool_name} not installed")
+    endif()
+  endforeach()
+
   # The C++ wrapper header is generated at build time by the shelf. Only the
   # self-contained wrapper is installed: the message-face headers
   # (com_modukit_demo.hpp + protobuf gencode) stay build-side - protobuf is

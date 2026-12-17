@@ -35,23 +35,25 @@ target_include_directories(@TARGET@ PRIVATE
 configure_file(cmake/bundle_identity.h.in
     "${CMAKE_BINARY_DIR}/gen/bundle_identity.h" @ONLY)
 
-# Pack adapter: the same manifest shape the in-repo build writes (W4). The
-# CLI comes from PATH; pass -DMODUKIT_BUNDLE_CLI=<path> when it lives
-# elsewhere.
-find_program(MODUKIT_BUNDLE_CLI modukit-bundle)
-if(MODUKIT_BUNDLE_CLI)
-  add_custom_command(TARGET @TARGET@ POST_BUILD
-      COMMAND "${MODUKIT_BUNDLE_CLI}" pack "$<TARGET_FILE_DIR:@TARGET@>"
-              --id "${MODUKIT_BUNDLE_ID}"
-              --version "${MODUKIT_BUNDLE_VERSION}"
-              --artifact "$<TARGET_FILE_NAME:@TARGET@>"
-      COMMENT "pack @TARGET@ -> modukit.toml (modukit-bundle pack)"
-      VERBATIM)
-else()
-  message(WARNING
-      "modukit-bundle not on PATH: @TARGET@ builds but does not pack; "
-      "add the CLI to PATH or pass -DMODUKIT_BUNDLE_CLI=<path>")
+# Pack adapter: the same manifest shape the in-repo build writes (W4). Look on
+# PATH, beside the installed package's CMake config (<prefix>/bin), and in the
+# MODUKIT_PREFIX environment; a missing packer is a configure-time error so a
+# build can never silently produce an unpacked bundle.
+find_program(MODUKIT_BUNDLE_CLI modukit-bundle
+    HINTS "${ModuKit_DIR}/../../../bin" "$ENV{MODUKIT_PREFIX}/bin")
+if(NOT MODUKIT_BUNDLE_CLI)
+  message(FATAL_ERROR
+      "modukit-bundle not found. Install the ModuKit package (cmake --install "
+      "<build-tree> --prefix <prefix>), put <prefix>/bin on PATH, or pass "
+      "-DMODUKIT_BUNDLE_CLI=<path-to-modukit-bundle>.")
 endif()
+add_custom_command(TARGET @TARGET@ POST_BUILD
+    COMMAND "${MODUKIT_BUNDLE_CLI}" pack "$<TARGET_FILE_DIR:@TARGET@>"
+            --id "${MODUKIT_BUNDLE_ID}"
+            --version "${MODUKIT_BUNDLE_VERSION}"
+            --artifact "$<TARGET_FILE_NAME:@TARGET@>"
+    COMMENT "pack @TARGET@ -> modukit.toml (modukit-bundle pack)"
+    VERBATIM)
 
 # The host: links the installed kernel and walks
 # install -> resolve -> start -> service_call -> stop -> uninstall.

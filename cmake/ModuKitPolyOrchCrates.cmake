@@ -99,6 +99,31 @@ function(modukit_polyorch_crates)
       FOLDER   "${MODUKIT_IDE_ROOT}crates/modukit-codegen")
   list(APPEND _mediators modukit-codegen-bin-build)
 
+  # B2 (adoption-last-mile): the operator/developer tools are lanes too, so
+  # `cmake --install` copies artifacts the ordinary build already produced and
+  # never runs a hidden cargo build at install time.
+  foreach(_tool "modukit-cli-bin;modukit-cli;modukit;modukit-cli"
+                 "modukit-bundle-bin;modukit-bundle;modukit-bundle;modukit-bundle"
+                 "modukit-host-bin;modukit-runtime;modukit-host;modukit-runtime"
+                 "modukit-run-bin;modukit-runtime;modukit-run;modukit-runtime"
+                 "modukit-debug-reader-bin;modukit-runtime;modukit-debug-reader;modukit-runtime")
+    string(REPLACE ";" "|" _tool_txt "${_tool}")
+    string(REPLACE "|" ";" _t "${_tool_txt}")
+    list(GET _t 0 _target)
+    list(GET _t 1 _pkg)
+    list(GET _t 2 _crate)
+    list(GET _t 3 _fold)
+    polyorch_rust_build(
+        TARGET   ${_target}
+        PACKAGE  ${_pkg}
+        CRATE    ${_crate}
+        BINARY
+        MANIFEST "${CMAKE_SOURCE_DIR}/crates/${_fold}/Cargo.toml"
+        BASE_DIR "${_base}"
+        FOLDER   "${MODUKIT_IDE_ROOT}crates/${_fold}")
+    list(APPEND _mediators ${_target}-build)
+  endforeach()
+
   # Stage-4 M1 embed demo lane: the HostEmbedV1 staticlib exit
   # (libmodukit_core.a) that examples/cpp links. Same crate + lane folder as
   # the LIB handle in the table above, STATIC kind (the codegen-bin

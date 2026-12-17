@@ -280,21 +280,91 @@ fn show(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")
 }
 
+/// The installed package prefix, when this CLI can identify one: explicit
+/// MODUKIT_PREFIX, a CMAKE_PREFIX_PATH entry carrying the package config, or
+/// the parent of `<prefix>/bin/modukit`.
+fn detect_prefix() -> Option<std::path::PathBuf> {
+    let has_config = |dir: &Path| {
+        dir.join("lib")
+            .join("cmake")
+            .join("ModuKit")
+            .join("ModuKitConfig.cmake")
+            .is_file()
+    };
+    if let Some(value) = std::env::var_os("MODUKIT_PREFIX") {
+        let dir = std::path::PathBuf::from(value);
+        if has_config(&dir) {
+            return Some(dir);
+        }
+    }
+    if let Some(value) = std::env::var_os("CMAKE_PREFIX_PATH") {
+        for dir in std::env::split_paths(&value) {
+            if has_config(&dir) {
+                return Some(dir);
+            }
+        }
+    }
+    let exe = std::env::current_exe().ok()?;
+    let bin = exe.parent()?;
+    if bin.file_name().and_then(|n| n.to_str()) != Some("bin") {
+        return None;
+    }
+    let root = bin.parent()?;
+    if has_config(root) {
+        Some(root.to_path_buf())
+    } else {
+        None
+    }
+}
+
+fn detect_tool(name: &str) -> Option<std::path::PathBuf> {
+    if let Some(prefix) = detect_prefix() {
+        let candidate = prefix.join("bin").join(name);
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(parent) = exe.parent() {
+            let candidate = parent.join(name);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    find_exe(name)
+}
+
 fn print_next(band: Band, dir: &Path, name: &str, id: &str) {
     let d = show(dir);
     println!("next:");
     match band {
         Band::C | Band::Cpp => {
+            let prefix = detect_prefix()
+                .map(|p| show(&p))
+                .unwrap_or_else(|| "<installed-ModuKit-prefix>".to_string());
+            let bundle = detect_tool("modukit-bundle").map(|p| show(&p));
+            let packer_arg = bundle
+                .as_deref()
+                .map(|p| format!(" -DMODUKIT_BUNDLE_CLI=\"{p}\""))
+                .unwrap_or_default();
+            let packer_cmd = bundle
+                .as_deref()
+                .map(|p| format!("\"{p}\""))
+                .unwrap_or_else(|| "modukit-bundle".to_string());
             println!(
-                "  cmake -S \"{d}\" -B \"{d}/build\" -G Ninja -DCMAKE_PREFIX_PATH=<installed-ModuKit-prefix>"
+                "  cmake -S \"{d}\" -B \"{d}/build\" -G Ninja -DCMAKE_PREFIX_PATH=\"{prefix}\"{packer_arg}"
             );
             println!("  cmake --build \"{d}/build\"");
-            println!("  modukit-bundle install --root <host-root> \"{d}/build/bundles/{name}\"");
+            println!("  {packer_cmd} install --root <host-root> \"{d}/build/bundles/{name}\"");
             println!("  \"{d}/build/{name}-host\" \"<host-root>/bundles/{id}/{VERSION}\"");
         }
         Band::Py | Band::Js => {
-            println!("  modukit-host \"{d}/modukit.toml\" --ops=lb   # bounded boot + listing");
-            println!("  modukit-host \"{d}/modukit.toml\"              # long-running host loop");
+            let host = detect_tool("modukit-host")
+                .map(|p| show(&p))
+                .unwrap_or_else(|| "modukit-host".to_string());
+            println!("  \"{host}\" \"{d}/modukit.toml\" --ops=lb   # bounded boot + listing");
+            println!("  \"{host}\" \"{d}/modukit.toml\"              # long-running host loop");
         }
     }
 }

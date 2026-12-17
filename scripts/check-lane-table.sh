@@ -25,10 +25,10 @@ IN="${MODUKIT_GATE_INPUT_DIR:-}"; [ -n "$IN" ] && IN="${IN%/}/"
 # crates/* members that ride no lane by design (lookup matches the leading
 # "<pkg> " token; the tail is the one-line reason).
 LANE_EXCEPTIONS=(
-  "modukit-runtime # CLI bins (modukit-run + modukit-host), no lane by design"
+  "modukit-runtime # bin-only crate; modukit-host/run/debug-reader tools ride the B2 binary lanes"
   "modukit-js # bin-like node-side face, D103 coverage-boundary exemption"
-  "modukit-bundle # pack/install/verify CLI bin (W2), no lane by design"
-  "modukit-cli # scaffold/doctor/version tool bin (WP4), no lane by design"
+  "modukit-bundle # bin-only crate; the modukit-bundle tool rides the B2 binary lane"
+  "modukit-cli # bin-only crate; the modukit tool rides the B2 binary lane"
 )
 
 if [ "${1:-}" = "--self-test" ]; then

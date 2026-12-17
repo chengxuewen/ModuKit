@@ -1,4 +1,4 @@
-//! modukit - the one tool (adoption-closeout plan WP4, ruling 5.3 = A).
+//! modukit - the one tool (adoption-closeout plan WP4, ruling 5.3 = A; B2).
 //!
 //! ```text
 //! modukit new <c|cpp|py|js> <dir>

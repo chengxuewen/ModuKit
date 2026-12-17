@@ -3,10 +3,11 @@
 # path from scaffold to a running composed application.
 #
 # Stages:
-#   [0] build the tool (`modukit`) and the packer (`modukit-bundle`), then
-#       install the public package into a scratch prefix (WP3 install rules,
-#       core static + the C++ wrapper header).
-#   [1] `modukit version` + `modukit doctor --prefix <scratch-prefix>`.
+#   [0] build the public package (core static, C++ wrapper header and the five
+#       operator tools) and install it into a scratch prefix (WP3 rules + B2
+#       tools component).
+#   [1] installed `modukit version` + `modukit doctor --prefix <scratch-prefix>`
+#       (tool binary rows included).
 #   [2] `modukit new c` -> configure/build (the pack adapter writes the
 #       manifest) -> verify -> install into a scratch host root -> run the
 #       generated host (install/resolve/start/service_call/stop/uninstall).
@@ -25,6 +26,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 export PATH="$PWD/.pixi/envs/default/bin:$HOME/.pixi/bin:$PATH"
+base_path="$PATH"
 
 if ! command -v cmake >/dev/null 2>&1; then
   echo "demo-cli: SKIP (no cmake; the C/C++ bands cannot configure)"
@@ -62,30 +64,28 @@ red() {
   exit 1
 }
 
-# [0] tool + packer + package prefix (the WP3 install rules, not a shortcut).
-"${CARGO[@]}" build -p modukit-cli -p modukit-bundle >"$log" 2>&1 ||
-  red "cargo build -p modukit-cli -p modukit-bundle"
-CLI=""
-BUNDLE_CLI=""
-for dir in "$PWD/target/debug" "$PWD/build/cargo-target/debug"; do
-  if [ -z "$CLI" ] && [ -x "$dir/modukit" ]; then CLI="$dir/modukit"; fi
-  if [ -z "$BUNDLE_CLI" ] && [ -x "$dir/modukit-bundle" ]; then BUNDLE_CLI="$dir/modukit-bundle"; fi
-done
-[ -n "$CLI" ] || red "no modukit binary after a green build"
-[ -n "$BUNDLE_CLI" ] || red "no modukit-bundle binary after a green build"
-
+# [0] tool + packer + package prefix (the WP3 install rules, not a shortcut;
+# B2: all five operator tools come from the installed prefix, not target/debug).
 prefix="$root/install"
 cmake -S . -B "$root/pkg" -G Ninja -DCMAKE_BUILD_TYPE=Debug >"$log" 2>&1 ||
   red "package configure (cmake -S . -B out/cli-scratch/pkg)"
-cmake --build "$root/pkg" --target modukit-core-static-build modukit-cpp-gen >>"$log" 2>&1 ||
-  red "package build (modukit-core-static-build + modukit-cpp-gen)"
+cmake --build "$root/pkg" --target modukit-core-static-build modukit-cpp-gen \
+  modukit-cli-bin-build modukit-bundle-bin-build modukit-host-bin-build \
+  modukit-run-bin-build modukit-debug-reader-bin-build >>"$log" 2>&1 ||
+  red "package build (libraries + tool lanes)"
 cmake --install "$root/pkg" --prefix "$prefix" >>"$log" 2>&1 ||
   red "package install (cmake --install)"
 for f in lib/libmodukit_core.a lib/cmake/ModuKit/ModuKitConfig.cmake \
-         include/modukit/modukit_embed.h include/modukit/cpp/modukit_embed.hpp; do
+         include/modukit/modukit_embed.h include/modukit/cpp/modukit_embed.hpp \
+         bin/modukit bin/modukit-bundle bin/modukit-host bin/modukit-run \
+         bin/modukit-debug-reader; do
   [ -e "$prefix/$f" ] || red "install tree missing $f"
 done
-echo "[0] package prefix ready ($prefix)"
+CLI="$prefix/bin/modukit"
+BUNDLE_CLI="$prefix/bin/modukit-bundle"
+HOST="$prefix/bin/modukit-host"
+export PATH="$prefix/bin:$PATH"
+echo "[0] package prefix ready ($prefix; all five tools installed under bin)"
 
 # [1] version + doctor. The doctor row must see the prefix it was handed.
 "$CLI" version >"$root/version.txt" 2>&1 || red "modukit version"
@@ -97,18 +97,41 @@ grep -q "^modukit " "$root/version.txt" &&
   red "modukit doctor --prefix (a row FAILed)"
 grep -q "^PASS package prefix: $prefix" "$root/doctor.txt" ||
   red "doctor did not report the package prefix it was handed"
+for tool in modukit-bundle modukit-host modukit-run modukit-debug-reader; do
+  grep -q "^PASS $tool: $prefix/bin/$tool" "$root/doctor.txt" ||
+    red "doctor did not report the installed $tool binary"
+done
 echo "[1] version + doctor green"
 
 # [2] C band: scaffold -> build/pack -> verify -> install -> run.
 "$CLI" new c "$root/c-demo" >"$root/new-c.txt" 2>&1 || red "modukit new c"
+
+# [2a] B2: the printed next block uses the actual installed prefix/tool path,
+# and a missing packer fails configure clearly instead of producing an
+# unpacked bundle.
+grep -qF -- "-DCMAKE_PREFIX_PATH=\"$prefix\"" "$root/new-c.txt" ||
+  red "modukit new c did not print the actual package prefix"
+grep -qF "$prefix/bin/modukit-bundle" "$root/new-c.txt" ||
+  red "modukit new c did not print the actual installed packer path"
+nobin="$root/prefix-nobin"
+cp -r "$prefix" "$nobin"
+rm -rf "$nobin/bin"
+if env -u MODUKIT_PREFIX -u CMAKE_PREFIX_PATH PATH="$base_path" \
+    cmake -S "$root/c-demo" -B "$root/c-nopacker" -G Ninja \
+    -DCMAKE_PREFIX_PATH="$nobin" >"$root/nopacker.log" 2>&1; then
+  red "C template configured without a packer (must fail clearly)"
+fi
+grep -q "modukit-bundle not found" "$root/nopacker.log" ||
+  red "missing-packer failure lacked the actionable modukit-bundle message"
+echo "[2a] installed-tool commands + missing-packer refusal green"
 if [ "${DEMO_CLI_SABOTAGE:-}" = "1" ]; then
   echo "[sabotage] DEMO_CLI_SABOTAGE=1 -> corrupting the generated service id"
   sed -i 's/#define SERVICE_ID MODUKIT_BUNDLE_ID/#define SERVICE_ID "com.example.wrong"/' \
     "$root/c-demo/src/bundle.c"
 fi
 cmake -S "$root/c-demo" -B "$root/c-build" -G Ninja \
-  -DCMAKE_PREFIX_PATH="$prefix" -DMODUKIT_BUNDLE_CLI="$BUNDLE_CLI" >"$log" 2>&1 ||
-  red "C project configure (find_package(ModuKit) + pack adapter)"
+  -DCMAKE_PREFIX_PATH="$prefix" >"$log" 2>&1 ||
+  red "C project configure (find_package(ModuKit) + pack adapter via installed PATH)"
 cmake --build "$root/c-build" >>"$log" 2>&1 || red "C project build"
 [ -f "$root/c-build/bundles/c-demo/modukit.toml" ] ||
   red "the C pack adapter wrote no modukit.toml"
@@ -128,7 +151,7 @@ echo "[2] C band green (scaffold -> pack -> install -> run)"
 # [3] C++ band.
 "$CLI" new cpp "$root/cpp-demo" >"$root/new-cpp.txt" 2>&1 || red "modukit new cpp"
 cmake -S "$root/cpp-demo" -B "$root/cpp-build" -G Ninja \
-  -DCMAKE_PREFIX_PATH="$prefix" -DMODUKIT_BUNDLE_CLI="$BUNDLE_CLI" >"$log" 2>&1 ||
+  -DCMAKE_PREFIX_PATH="$prefix" >"$log" 2>&1 ||
   red "C++ project configure (ModuKit::cpp)"
 cmake --build "$root/cpp-build" >>"$log" 2>&1 || red "C++ project build"
 [ -f "$root/cpp-build/bundles/cpp-demo/modukit.toml" ] ||
@@ -143,11 +166,12 @@ esac
 echo "[3] C++ band green"
 
 # [4] process bands: the manifest carries the absolute runner resolved at
-# scaffold time; modukit-host boots the exe placement and the query op shows
-# the registered service.
-host="$PWD/target/debug/modukit-host"
-[ -x "$host" ] || { "${CARGO[@]}" build -q -p modukit-runtime --bin modukit-host >>"$log" 2>&1 || red "modukit-host build"; }
+# scaffold time; the installed modukit-host boots the exe placement and the
+# query op shows the registered service.
+host="$HOST"
 "$CLI" new py "$root/py-demo" >"$root/new-py.txt" 2>&1 || red "modukit new py"
+grep -qF "$prefix/bin/modukit-host" "$root/new-py.txt" ||
+  red "modukit new py did not print the actual installed host path"
 grep -q '^runner = "/' "$root/py-demo/modukit.toml" ||
   red "the py manifest carries no absolute runner"
 py_out="$("$host" "$root/py-demo/modukit.toml" --ops="query:(service.id=com.example.py-demo)" 2>&1)"
@@ -176,7 +200,7 @@ sed -i 's/#define SERVICE_ID MODUKIT_BUNDLE_ID/#define SERVICE_ID "com.example.w
 grep -q 'SERVICE_ID "com.example.wrong"' "$probe/src/bundle.c" ||
   red "the sabotage point moved (SERVICE_ID line not found in src/bundle.c)"
 cmake -S "$probe" -B "$root/c-probe-build" -G Ninja \
-  -DCMAKE_PREFIX_PATH="$prefix" -DMODUKIT_BUNDLE_CLI="$BUNDLE_CLI" >>"$log" 2>&1 ||
+  -DCMAKE_PREFIX_PATH="$prefix" >>"$log" 2>&1 ||
   red "sabotage probe configure"
 cmake --build "$root/c-probe-build" >>"$log" 2>&1 || red "sabotage probe build"
 "$BUNDLE_CLI" install --root "$root/host-root-probe" "$root/c-probe-build/bundles/c-demo" >>"$log" 2>&1 ||
