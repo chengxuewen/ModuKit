@@ -1,9 +1,9 @@
 # Architecture hardening - rounds of record
 
-> STATUS: PLAN OF RECORD v4, ADJUDICATED, awaiting execution authorization
+> STATUS: PLAN OF RECORD v5, ADJUDICATED, awaiting execution authorization
 > (2026-12-18). v1 six rulings (B,B,B,A,A,B), v2 six rulings
-> (A,A,A,C,A,A), and v3-v4 review adjudications are recorded in sections 6-8.
-> No implementation work is authorized by this record yet.
+> (A,A,A,C,A,A), and v3-v5 review/open-item adjudications are recorded in
+> sections 6-9. No implementation work is authorized by this record yet.
 
 ## 0. Why this round
 
@@ -109,6 +109,9 @@ and release.
 - 2026-12-18 v4: appended section 8 second-review adjudications (capability
   source, trust layout, signature fixtures, H8 error code, H5 mechanism);
   waiting for execution authorization.
+- 2026-12-18 v5: appended section 9 open-item adjudications (H2 test path, H3
+  inventory document, H4 gate assertions, H12 assertions/review checklist);
+  waiting for execution authorization.
 
 ## 6. Revision v2 (2026-12-18) - second-round review adjudications
 
@@ -183,3 +186,28 @@ From the v1-readiness-program second-review adjudications (maintainer ruled A):
 - R4-8 H5 mechanism: deterministic fixed-seed property/mutation tests plus
   negative corpora inside existing `cargo test`/gate; no new dependency or
   nightly tool.
+
+## 9. Revision v5 (2026-12-18) - open-item adjudications
+
+From the v1-readiness-program explicit-open-item adjudications (maintainer
+ruled A):
+
+- R5-1 H2 boundary test: add `crates/modukit-transport/tests/boundary.rs`
+  parsing the workspace dependency graph and asserting `modukit-core` has no
+  direct or transitive `modukit-transport` dependency; it runs under
+  `cargo test --workspace` and does not widen `vendor_lock.rs` scope.
+- R5-2 H3 inventory artifact: create
+  `docs/modules/12-concurrency-and-unsafe.md` as the centralized listing of all
+  `unsafe impl Send/Sync` invariants/coverage plus the re-entrancy and
+  single-writer contract, linked from relevant module docs.
+- R5-3 H4 verification: extend the H12 narrow doc-fact gate with the required
+  "one ambient kernel per rung per process" phrase and future handle-API
+  tail-add note, and forbid the stale `one ambient kernel per process` / D115
+  `one-kernel-per-process as a standing rule` wording; existing
+  capability-ledger/embed parity proves no new C ABI symbols; prove red on a
+  planted mismatch before green.
+- R5-5 H12 assertions: narrow gate compares the `docs/env.md` deny line against
+  the `pixi.toml` deny task value; `SECURITY.md` must contain the current
+  command token and forbid the listed stale sentence fragments while checking
+  the true `deny.toml` advisory fact; README manual review uses the fixed
+  three-item checklist and records the verdict in the H12 ledger.

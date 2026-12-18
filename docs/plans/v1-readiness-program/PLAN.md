@@ -1,13 +1,13 @@
 # V1 readiness program - plan of record
 
-> STATUS: PLAN OF RECORD v3, ADJUDICATED (2026-12-18), AWAITING PHASE
+> STATUS: PLAN OF RECORD v4, ADJUDICATED (2026-12-18), AWAITING PHASE
 > AUTHORIZATION. This is an umbrella execution program that sequences
 > `mixed-placement-host` and `architecture-hardening` work into ordered,
-> independently verifiable phases. The latest revision section 11 supersedes
-> earlier body clauses where noted; rulings R3-1..R3-9 and R4-1..R4-8 are
-> recorded in sections 10-11. Each phase starts only after explicit maintainer
-> authorization, lands as its own revertible commit, and closes with evidence.
-> The full local gate remains the merge/release authority.
+> independently verifiable phases. The latest revision sections 11-12 supersede
+> earlier body clauses where noted; rulings R3-1..R3-9, R4-1..R4-8 and
+> R5-1..R5-6 are recorded in sections 10-12. Each phase starts only after
+> explicit maintainer authorization, lands as its own revertible commit, and
+> closes with evidence. The full local gate remains the merge/release authority.
 
 ## 0. Why this program
 
@@ -266,6 +266,9 @@ recorded with triggers.
 - 2026-12-18 v3: second-review adjudications R4-1 to R4-8 all ruled A;
   section 11 is the reconciled canonical state and supersedes stale body
   clauses; awaiting phase execution authorization.
+- 2026-12-18 v4: explicit open-item adjudications R5-1 to R5-6 all ruled A;
+  section 12 records their closure, leaving only the maintainer-owned mirror
+  activation open; awaiting phase execution authorization.
 
 ## 9. Execution ledger
 
@@ -405,3 +408,24 @@ Open items after this revision: H2 concrete test name, H3 inventory artifact
 path, H4 verification method, P5 local CI-ready simulation commands, H12 exact
 `SECURITY.md` token assertions/logic, and maintainer-owned mirror activation.
 No adjudication was skipped or deferred.
+
+## 12. Revision v4 (2026-12-18) - explicit open-item adjudications
+
+The six explicit open items were walked one by one by the maintainer and all
+six were ruled A. This section records the canonical closure; only the
+maintainer-owned mirror activation remains open.
+
+| # | Open item | Ruling | Consequence |
+|---|---|---|---|
+| R5-1 | H2 concrete boundary/contract test | **A** | Add `crates/modukit-transport/tests/boundary.rs`, parsing the workspace dependency graph and asserting `modukit-core` has no direct or transitive `modukit-transport` dependency; runs under `cargo test --workspace`; may share manifest-reading helpers without changing `vendor_lock.rs` scope. |
+| R5-2 | H3 inventory artifact path | **A** | Create the centralized audit document `docs/modules/12-concurrency-and-unsafe.md` listing every `unsafe impl Send/Sync`, location/object/safety invariant/lock ordering/test coverage, the re-entrancy and single-writer contract, and links from the relevant module docs. |
+| R5-3 | H4 verification method | **A** | Extend the H12 narrow doc-fact gate with fixed phrasing checks: require "one ambient kernel per rung per process" and the future handle-API tail-add note, forbid the stale "one ambient kernel per process" and D115 "one-kernel-per-process as a standing rule" wording in the named docs; existing capability-ledger/embed parity proves no new C ABI symbols; plant a mismatch and observe red before green. |
+| R5-4 | P5 local CI-ready acceptance | **A** | Fixed local checks: action references are 40-char commit SHAs; workflow does not mask generated drift with a pre-gate `agents sync` (or fails on post-sync diff); simulate a detached submodule and prove `scripts/gate-docs.sh` is red, then green after the workflow fix; create tracked generated-file drift and prove the CI flow fails; prove commit-shape really checks under shallow/no-upstream with `MODUKIT_C3_BASE`/fetch depth; actionlint/act are optional if available and their absence is recorded. |
+| R5-5 | H12 exact token assertions and README review criterion | **A** | Narrow gate compares the `docs/env.md` deny line against the `pixi.toml` deny task value; `SECURITY.md` must contain the current cargo-deny command token and must not contain the listed stale sentence fragments, while checking the still-true `deny.toml` advisory fact; README manual review uses a fixed three-item checklist (Key capabilities `IPC abstraction` row, Architecture layers bullets, Roadmap Stage 2 line) against Adjudication 2-B and records the verdict in the H12 ledger. |
+| R5-6 | Maintainer-owned GitHub mirror activation and timed run record | **A** | Keep as an explicit open item in the plan and `status.md`: owner=maintainer; trigger=explicit authorization to push/create or enable the GitHub mirror; acceptance record template=commit SHA, workflow run URL/ID, `pixi run ci` ok/skip/fail plus skip list, duration; P5 local CI-ready closes without waiting for it. |
+
+Canonical closure: the H2/H3/H4/H12/P5 local open items from section 11 are
+resolved by R5-1..R5-5; the only remaining non-trigger open item is the
+maintainer-owned mirror activation and timed run record (R5-6), with the
+owner/trigger/acceptance template above. All prior phase authorization gates
+and trigger items remain unchanged.
