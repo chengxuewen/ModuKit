@@ -1,0 +1,266 @@
+# V1 readiness program - plan of record
+
+> STATUS: PLAN OF RECORD v1, DRAFTED (2026-12-18), AWAITING PHASE
+> AUTHORIZATION. This is an umbrella execution program that sequences already
+> adjudicated work from `mixed-placement-host` v1 and `architecture-hardening`
+> v2 into ordered, independently verifiable phases. It introduces no new
+> rulings. Each phase and each work package starts only after explicit
+> maintainer authorization, lands as its own revertible commit, and closes
+> with evidence. The full local gate remains the merge/release authority.
+
+## 0. Why this program
+
+At HEAD `92be003` the two follow-up plans are adjudicated and recorded but
+not authorized for execution, and the remaining open work spans validation,
+persistence, artifact integrity, code generation, `unsafe` hygiene, mixed
+placement, trust boundaries, transport documentation and CI governance.
+Executing those items ad hoc would mix risk surfaces and make rollback
+ambiguous. This program orders them into six phases, each leaving the
+workspace green and each ending at a full local gate.
+
+Inputs on record:
+
+- `docs/plans/mixed-placement-host/PLAN.md` v1: five rulings (A,B,A,A,B) for
+  the deferred composite dl+exe executor and mixed-placement host.
+- `docs/plans/architecture-hardening/PLAN.md` v2: first-round rulings
+  (B,B,B,A,A,B) and second-round rulings (A,A,A,C,A,A), mapped to H1-H12.
+- Last recorded full gate green at `a35109c` (`ok=41 skip=1 fail=0`).
+  Targeted gates passed at `92be003` (status-size, gate-i18n, doc-refs,
+  doc-recon, numbering, check-promises); the full gate has not been rerun at
+  `92be003`.
+
+No implementation work is authorized by this record.
+
+## 1. Authority and constraint ledger
+
+This program adds no rulings. Work package behavior is governed by the source
+plans above. If an execution detail needs a decision that is not already
+recorded, stop and adjudicate it one item at a time; do not silently expand
+this program.
+
+Invariants across every phase:
+
+- Frozen v1 surfaces stay frozen: no manifest grammar change, no C ABI change,
+  no `WIRE_VERSION` change and no new trust tier unless the source plan allows
+  it. `mixed-placement-host` keeps the two-rung embed face unchanged and still
+  refuses wasm.
+- Never weaken, bypass or delete a gate. Every new check is observed red
+  before it is trusted (C0).
+- Each work package lands as one revertible commit; every slice leaves the
+  workspace compilable and tests green.
+- A phase closes only after `bash scripts/check.sh` is green on the phase tip
+  with counts recorded in the execution ledger, and memory disposition C5 is
+  satisfied.
+- No push unless the maintainer explicitly instructs it.
+
+Non-goals unless separately authorized or triggered: wasm executor, two-way
+exe-to-dl service calls, OS sandbox/quotas (H1b), command-queue actor (H3b)
+outside its P5 conditional, handle-based instance API, streaming/schema v2
+wire, media data-plane implementation, full generated documentation, Windows
+PAL/naming, packaging and remote carriers.
+
+## 2. Phase overview
+
+| Phase | Work packages | Depends on | Exit gate |
+|---|---|---|---|
+| P0 Baseline and record hygiene | full gate baseline; fix hardening plan header and H1/H2 reference collision | none | full `check.sh` green recorded |
+| P1 Validation and persistence | H9, H8, H7, H12 | P0 | tamper/corruption/invalid-input tests green; full gate |
+| P2 Codegen and safety gate | H10, H11 | P1 (can swap with P3) | dual-entry consistency and SAFETY gate green; full gate |
+| P3 Mixed-placement host | B1, B2, B3 | P1 | mixed host/root/status/graph proofs; full gate |
+| P4 Trust and architecture boundaries | H1, H2, H4, H3, H5 | P3 for H3b scheduling | security negatives and boundary checks green; full gate |
+| P5 CI mirror and long tail | H6; H3b only if authorized | P4 | CI mirror run recorded; full gate |
+
+Recommended execution order is P0 -> P1 -> P2 -> P3 -> P4 -> P5. P2 and P3
+touch disjoint surfaces and may be reordered by the maintainer if product
+priority changes. P4's H3b actor remains after P3 by design.
+
+## 3. Phase details and acceptance
+
+### P0 - Baseline and record hygiene
+
+- Run `bash scripts/check.sh` on the current HEAD and record the exact
+  `ok/skip/fail` counts and any pre-existing flakes.
+- Correct two record nits found during plan review in
+  `docs/plans/architecture-hardening/PLAN.md`: the status header still describes
+  only v1's six rulings, and H1 refers to the install-time dlopen probe as
+  "(H2)" while H2 is the transport boundary record. Clarify the probe as part
+  of H1 without changing any ruling.
+- Confirm `docs/plans/README.md`, this plan and `.agents/memorys/status.md`
+  agree; keep status.md under the 8000-byte budget.
+- Exit: full gate green at the baseline commit; doc gates green; baseline
+  counts written to section 7.
+
+### P1 - Validation and persistence
+
+Order: H9 -> H8 -> H7 -> H12. H9 first because id/version validation is used
+by the install, root and config paths H8 and H7 touch.
+
+- **H9 - id and version validation**: unify reverse-DNS id validation and
+  numeric dot-segment version validation across manifest parsing, kernel
+  install, root markers, config CLI and persistence paths; reject pre-release
+  and build suffixes for now; return typed errors. Tests cover each entry
+  point and valid trusted-local fixtures.
+- **H8 - atomic config persistence and corruption handling**: write with temp
+  file + fsync + rename + directory fsync; return a typed error for corrupt or
+  unreadable persisted config; Host and CLI fail explicitly instead of
+  silently falling back to defaults. Tests cover corrupt TOML, unreadable
+  files and the write-then-rename path.
+- **H7 - load-time artifact integrity**: installed-root and production Host
+  load rehash every checklist member, including small `.so` and scripts, and
+  verify existing object-store content before reuse. The direct-manifest dev
+  tree stays lightweight and is documented as a dev path. Tests tamper a small
+  entry file and an object-store entry and prove rejection.
+- **H12 - documentation truth and narrow gate**: correct `SECURITY.md`,
+  `docs/env.md` and `README.md` drift, align README with Adjudication 2-B
+  (control plane vs future media data plane), and add a narrow gate for
+  machine-checkable command/task facts. Observe the gate red on a planted
+  mismatch before trusting it.
+
+Exit: all new regression tests pass; invalid input and tampered artifacts are
+rejected at the production paths; full gate green.
+
+### P2 - Codegen and safety gate
+
+Order: H10 -> H11. H11 updates generator templates and goldens after the H10
+dual entry shares the same emitters.
+
+- **H10 - protoc plugin dual mode**: keep the `@fdset` batch mode and existing
+  goldens; add a standard stdin `CodeGeneratorRequest` to stdout
+  `CodeGeneratorResponse` mode sharing the emitters; add a dual-entry output
+  consistency test and document the invocation modes.
+- **H11 - `unsafe` SAFETY discipline**: every production `unsafe` block gets
+  an adjacent `// SAFETY:` rationale; generator templates emit the rationale
+  and goldens are regenerated; test code is exempt by rule; enforce with a
+  clippy/lint gate and a planted-defect negative proof.
+
+Exit: dual entries produce identical output; regen-diff is clean; SAFETY gate
+is red on a planted uncommented block and green on the tree; full gate green.
+
+### P3 - Mixed-placement host
+
+Order: B1 -> B2 -> B3, per `docs/plans/mixed-placement-host/PLAN.md`.
+
+- **B1 - core composite executor and unified call dispatch**: add
+  `CompositeExecutor` wrapping dl and exe executors, paired `Supervisor`
+  wiring, and the common core call-by-id entry across `NativeService` and
+  `ProxyService`; route dl-to-exe service calls through it; keep `step`
+  exe-only. Tests cover dispatch, mixed boot/shutdown, dl calling exe by id,
+  wasm refusal and dl non-revival.
+- **B2 - runtime and CLI surfaces**: `modukit-host` single manifest, deploy
+  directory and `--root` accept mixed dl+exe; `modukit status` and `graph`
+  accept mixed input on the composite runtime; demos replace old mixed-refusal
+  assertions with mixed proofs and keep wasm refusal.
+- **B3 - docs and closeout**: update modules, features and tutorials; record
+  the execution ledger and close only on a full gate green.
+
+Exit: mixed deploy, mixed install-root, mixed status/graph, dl-to-exe call and
+dl non-revival proofs pass; wasm still refuses; full gate green.
+
+### P4 - Trust and architecture boundaries
+
+Order: H1 -> H2 -> H4 -> H3 -> H5, per
+`docs/plans/architecture-hardening/PLAN.md` v2. H5 is independent and may
+move earlier inside P4 without changing its acceptance.
+
+- **H1 - trust safety floor step 1**: make declared capabilities effective,
+  remove executable install-time dlopen probing, add source/signature
+  verification and an explicit untrusted policy that preserves the
+  trusted-local default. Do not add OS sandboxing or quotas (H1b).
+- **H2 - transport boundary record**: record the control-plane vs
+  media/large-payload data-plane boundary and add a minimal contract check or
+  boundary test; add no core dependency.
+- **H4 - C ABI wording correction**: correct host-cardinality wording to "one
+  ambient kernel per rung per process" and name the handle-based instance API
+  as a future tail-add; add no symbols.
+- **H3 - concurrency guardrails**: document the re-entrancy and single-writer
+  contract, add regression tests for forbidden callback paths and timeouts,
+  and inventory unsafe `Send`/`Sync` invariants. H3b actor stays deferred.
+- **H5 - wire parser discipline**: add fuzz/property tests for `proc_wire`,
+  manifest parsing, embed codecs and bundle file lists; write the protocol
+  schema and version compatibility matrix. No framing changes.
+
+Exit: security negative tests pass with trusted-local defaults preserved; no
+wire or ABI break; full gate green.
+
+### P5 - CI mirror and long tail
+
+- **H6 - CI pin and mirror activation**: pin GitHub Actions to commit SHAs and
+  enable the existing CI mirror running the same `pixi run ci` as local.
+  Measure runtime first; only then optimize with grouping/parallelism while
+  keeping the full gate mandatory for merge and release. Never delete or
+  weaken checks.
+- **H3b - command-queue/event-wake actor (conditional)**: only after P3 closes
+  and only if separately authorized; otherwise it remains recorded future
+  work.
+- Long-tail items in section 5 stay outside this program until their triggers
+  or maintainer decisions fire.
+
+Exit: CI mirror run recorded with timing; full gate green; remaining items
+recorded with triggers.
+
+## 4. Execution and authorization protocol
+
+1. A phase starts only after the maintainer explicitly authorizes that phase
+   (or a named subset). Silence or "continue" is not authorization.
+2. Each work package is executed as its own revertible commit with its own
+   regression test or gate proof; no phase is squashed into one commit.
+3. If a source plan conflicts with live code or another plan, stop and report
+   with file:line evidence; do not invent a ruling. Plan record nits go
+   through P0 or a documentation-only commit.
+4. Close each phase with: targeted tests, `bash scripts/check.sh` green,
+   execution ledger entry with commit SHAs and counts, plan/README/status
+   updates, and a memory disposition.
+5. Push remains the maintainer's explicit decision; nothing is pushed by
+   default.
+
+## 5. Open items and triggers
+
+- OS sandbox and quota enforcement (H1b): trigger is the first truly untrusted
+  third-party bundle.
+- Command-queue actor and event-based wake (H3b): P3 must close first; no
+  separate creditor yet.
+- Handle-based instance API: trigger is a real same-process multi-instance or
+  mixed-embed creditor; tail-add only.
+- Schema/streaming v2 wire channel: trigger is a concrete streaming or
+  structured-message consumer.
+- Media/large-payload data plane integration through `modukit-transport`:
+  trigger is the first real media consumer; control plane stays unchanged.
+- Two-way exe-to-dl/host service calls, wasm executor, remote carriers and
+  Windows PAL remain governed by their existing plans and triggers.
+- Maintainer review items outside code: architecture docs, state-gap analysis,
+  K7 v1-STABLE note, benchmark fresh-box/mirror debts, CodeBuddy restart
+  visibility.
+
+## 6. Risks and rollback
+
+| Risk | Mitigation | Rollback |
+|---|---|---|
+| H1 trust policy breaks trusted-local default | gate existing trusted-local demos and explicit policy tests; keep untrusted path opt-in | revert H1 commit; H1b stays unstarted |
+| H7 full rehash slows large-bundle startup | measure startup on fixtures and report; never exempt small executables from verification | revert H7 commit; keep dev-tree boundary documented |
+| H8 fail-fast config blocks startup on corrupt config | typed error names the file and operator action; tests prove diagnosis | revert H8 commit; do not reintroduce silent defaults |
+| H10 hand-written protobuf codec drift | dual-entry consistency test plus checked-in goldens | revert H10 commit; batch mode remains |
+| H11 mechanical SAFETY comments become hollow | review remaining production gaps; template rationale is concrete; lint gate catches omissions | revert generator/template and golden regen together |
+| H3/H3b concurrency work expands | land guardrails/tests/docs first; schedule actor only after P3 and with separate authorization | revert slice; C ABI signatures stay stable |
+| H6 CI runtime grows or flakes | measure before optimizing; keep full gate mandatory; no check deletion | revert CI workflow pin/config change |
+| Plan record drift (hardening header/H1 reference) causes confusion | P0 fixes it before any implementation | documentation-only revert |
+
+## 7. Baseline and evidence
+
+- Baseline HEAD: `92be003` (working tree clean, not pushed).
+- Last full gate green: `a35109c` (`ok=41 skip=1 fail=0`).
+- Targeted gates green at `92be003`: status-size (`7996 < 8000`), gate-i18n,
+  check-doc-refs (688 paths, 0 dead), check-doc-recon, check-numbering,
+  check-promises.
+- P0 updates this section with the current HEAD full-gate counts.
+
+## 8. Change log
+
+- 2026-12-18 v1: program drafted from the maintainer's multi-phase proposal;
+  sequences existing adjudicated `mixed-placement-host` v1 and
+  `architecture-hardening` v2 work into P0-P5; no new rulings; awaiting phase
+  execution authorization.
+
+## 9. Execution ledger
+
+Pending. Record each package's commit, red/green evidence, full-gate counts at
+phase close, and memory disposition here as phases are authorized and land.
