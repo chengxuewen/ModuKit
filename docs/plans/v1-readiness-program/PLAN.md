@@ -1,7 +1,7 @@
 # V1 readiness program - plan of record
 
-> STATUS: PLAN OF RECORD v4, ADJUDICATED (2026-12-18), AWAITING PHASE
-> AUTHORIZATION. This is an umbrella execution program that sequences
+> STATUS: PLAN OF RECORD v4, ADJUDICATED, EXECUTING (2026-12-19): P0-P1
+> CLOSED, P2+ AWAITING PHASE AUTHORIZATION. This is an umbrella execution program that sequences
 > `mixed-placement-host` and `architecture-hardening` work into ordered,
 > independently verifiable phases. The latest revision sections 11-12 supersede
 > earlier body clauses where noted; rulings R3-1..R3-9, R4-1..R4-8 and
@@ -274,6 +274,8 @@ recorded with triggers.
   activation open; awaiting phase execution authorization.
 - 2026-12-18 P0: baseline recorded at `8e140f9` (`ok=41 skip=1 fail=0`, skip
   `book-check`); hardening plan v6 record correction appended.
+- 2026-12-19 P1 CLOSED: H9/H8/H7/H12 landed and full gate green at `1b3c24d`
+  (`ok=41 skip=1 fail=0`); awaiting P2 authorization.
 
 ## 9. Execution ledger
 
@@ -290,6 +292,35 @@ phase close, and memory disposition here as phases are authorized and land.
   pointer; body history stays append-only.
 - Baseline refresh committed as the P0 commit; memory disposition recorded in
   `.agents/memorys/status.md`.
+
+
+### P1 Validation and persistence (2026-12-19)
+
+- Commits (order): H9 `9ba1d18 feat(core): unify id and version validation`;
+  H8 `49f47a1 feat(core): harden config persistence and errors`;
+  H7 `143c926 feat(core): verify installed bundles at load`;
+  H12 `c274658 docs(gate): align facts and add doc-facts leg`;
+  follow-up `1b3c24d fix(core): align P1 checks with validation changes`.
+- H12 red/green proof (C0): temporarily changing docs/env.md deny row to
+  `cargo deny check licenses bans` made `python3 scripts/check-doc-facts.py`
+  red (exit 1); changing SECURITY.md `deny.toml` advisory fact made it red
+  (exit 1); restoring both made it green (exit 0) with the exact assertion
+  message recorded in the session.
+- H12 README manual review (three fixed items, Adjudication 2-B): Key
+  capabilities `IPC abstraction` row now states frozen `proc_wire v1` +
+  current copy bus with `modukit-transport` as future media/large-payload
+  data plane (PASS); Architecture layers bullets separate core control plane,
+  host supervision and extensions data plane (PASS); Roadmap Stage 2 line
+  records SCM_RIGHTS + optional vendor-shm seam with control plane staying
+  `proc_wire v1` copy bus (PASS).
+- Full gate at P1 tip `1b3c24d` (working tree clean, not pushed):
+  `bash scripts/check.sh` -> `ok=41 skip=1 fail=0`; skip set equals baseline
+  (`book-check (script or build/book absent)`). Two intermediate full runs
+  failed only on pre-existing timing demos (`demo-ops-bridge`, `demo-ops-replay`)
+  which passed immediately when rerun standalone.
+- Memory disposition: `.agents/memorys/decisions.md` D51 D83 tail-add note in
+  `49f47a1`; `.agents/memorys/status.md` and `docs/plans/README.md` updated at
+  phase close.
 
 ## 10. Revision v2 (2026-12-18) - expert-panel review adjudications
 
