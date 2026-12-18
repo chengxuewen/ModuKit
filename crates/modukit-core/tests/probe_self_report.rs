@@ -73,7 +73,7 @@ fn minimal_dl_toml(artifact: &Path) -> String {
 // empty requires/provides/capabilities, no runner/min_host/start_timeout).
 #[test]
 fn dl_internal_matches_a_minimal_toml_parse_field_for_field() {
-    let minimal = "id = \"com.internal.probe\"\nversion = \"\"\n[entry]\nkind = \"dl\"\nartifact = \"/tmp/probe.so\"\n";
+    let minimal = "id = \"com.internal.probe\"\nversion = \"0.0.0\"\n[entry]\nkind = \"dl\"\nartifact = \"/tmp/probe.so\"\n";
     let parsed = Manifest::from_toml_str(minimal).expect("minimal dl TOML must parse");
     let built = Manifest::dl_internal(
         BundleId::new("com.internal.probe".to_string()),

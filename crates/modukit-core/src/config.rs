@@ -333,9 +333,8 @@ impl Default for ConfigAdmin {
 }
 
 /// Read the persisted override file for one bundle from the install tree data
-/// slot (`<data_root>/<bundle-id>/config.toml`). Missing/corrupt files answer
-/// an empty map (the host boot path reports only declared keys it can apply).
-#[must_use]
+/// slot (`<data_root>/<bundle-id>/config.toml`). A missing file is empty;
+/// corrupt/unreadable content is a typed `ConfigError::Load` (H8).
 pub fn read_persisted_values(
     data_root: &Path,
     bundle: &BundleId,

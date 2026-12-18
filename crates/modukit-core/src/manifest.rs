@@ -153,15 +153,16 @@ impl Manifest {
 
     /// Grammar-legal internal/probe manifest (D83 additive door): a `dl`
     /// placement whose non-entry fields are exactly the defaults a minimal
-    /// `dl` TOML parse yields (team `"default"`, `start_level` 0,
-    /// `stop_timeout` 2s, `RestartPolicy::None`, empty collections). For
-    /// kernel-authored probes and the shadow-runner — never for deploy files
-    /// authored from text (the TOML path stays the grammar authority).
+    /// `dl` TOML parse yields (version `"0.0.0"`, team `"default"`,
+    /// `start_level` 0, `stop_timeout` 2s, `RestartPolicy::None`, empty
+    /// collections). For kernel-authored probes and the shadow-runner —
+    /// never for deploy files authored from text (the TOML path stays the
+    /// grammar authority).
     #[must_use]
     pub fn dl_internal(id: BundleId, artifact: impl Into<String>) -> Self {
         Self {
             id,
-            version: String::new(),
+            version: "0.0.0".to_string(),
             team: "default".to_string(),
             start_level: 0,
             start_timeout: None,
