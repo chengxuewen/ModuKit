@@ -1,9 +1,10 @@
 # Architecture hardening - rounds of record
 
-> STATUS: PLAN OF RECORD v5, ADJUDICATED, awaiting execution authorization
+> STATUS: PLAN OF RECORD v6, ADJUDICATED, awaiting execution authorization
 > (2026-12-18). v1 six rulings (B,B,B,A,A,B), v2 six rulings
-> (A,A,A,C,A,A), and v3-v5 review/open-item adjudications are recorded in
-> sections 6-9. No implementation work is authorized by this record yet.
+> (A,A,A,C,A,A), and v3-v6 review/open-item/P0 record adjudications are
+> recorded in sections 6-10. No implementation work is authorized by this
+> record yet.
 
 ## 0. Why this round
 
@@ -211,3 +212,17 @@ ruled A):
   command token and forbid the listed stale sentence fragments while checking
   the true `deny.toml` advisory fact; README manual review uses the fixed
   three-item checklist and records the verdict in the H12 ledger.
+
+## 10. Revision v6 (2026-12-18) - P0 record correction
+
+Execution P0 record hygiene (append-only; no ruling changed):
+
+- Header pointer updated to advertise all revision sections (v1-v6, sections
+  6-10).
+- The v1 ledger/work-package reference to the install-time dlopen probe as
+  "(H2)" in section 1 row 1 and section 3 H1 is clarified: the probe is part
+  of H1 trust safety floor (repaired per R3-5); H2 is the transport boundary
+  record in section 3 and R5-1. No work-package scope changed.
+- v1-readiness-program PLAN v4 section 7 baseline refreshed to HEAD `8e140f9`
+  with full-gate `ok=41 skip=1 fail=0`, skip name `book-check (script or
+  build/book absent)`; recorded in its execution ledger.

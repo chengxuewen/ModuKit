@@ -253,6 +253,9 @@ recorded with triggers.
   check-doc-refs (688 paths, 0 dead), check-doc-recon, check-numbering,
   check-promises.
 - P0 updates this section with the current HEAD full-gate counts.
+- 2026-12-18 P0 baseline at `8e140f9` (working tree clean, not pushed):
+  `bash scripts/check.sh` -> `ok=41 skip=1 fail=0`; skip set:
+  `book-check (script or build/book absent)`.
 
 ## 8. Change log
 
@@ -269,11 +272,24 @@ recorded with triggers.
 - 2026-12-18 v4: explicit open-item adjudications R5-1 to R5-6 all ruled A;
   section 12 records their closure, leaving only the maintainer-owned mirror
   activation open; awaiting phase execution authorization.
+- 2026-12-18 P0: baseline recorded at `8e140f9` (`ok=41 skip=1 fail=0`, skip
+  `book-check`); hardening plan v6 record correction appended.
 
 ## 9. Execution ledger
 
 Pending. Record each package's commit, red/green evidence, full-gate counts at
 phase close, and memory disposition here as phases are authorized and land.
+
+### P0 Baseline and record hygiene (2026-12-18)
+
+- Baseline HEAD: `8e140f9` (working tree clean, not pushed).
+- Full gate at baseline: `bash scripts/check.sh` -> `ok=41 skip=1 fail=0`.
+  Exact skip set: `book-check (script or build/book absent)`.
+- Record corrections: `architecture-hardening/PLAN.md` v6 section 10 clarifies
+  the install-time dlopen probe belongs to H1 (not H2) and updates the header
+  pointer; body history stays append-only.
+- Baseline refresh committed as the P0 commit; memory disposition recorded in
+  `.agents/memorys/status.md`.
 
 ## 10. Revision v2 (2026-12-18) - expert-panel review adjudications
 
