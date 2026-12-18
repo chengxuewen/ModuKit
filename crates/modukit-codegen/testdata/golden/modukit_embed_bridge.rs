@@ -238,162 +238,218 @@ fn load_kernel() -> Result<Kernel> {
         "MODUKIT_CORE_SO is not set: the bridge dlopens the kernel C door from that path",
     ))?;
     let lib: &'static Library = Box::leak(
-        Box::new(unsafe { Library::new(&path) }
-            .map_err(|e| Error::new(Status::GenericFailure, format!("dlopen {path}: {e}")))?),
+        Box::new(
+            // SAFETY: the path comes from the host-owned MODUKIT_CORE_SO
+            // setting; the library is loaded once and leaked for process life.
+            unsafe { Library::new(&path) }
+                .map_err(|e| Error::new(Status::GenericFailure, format!("dlopen {path}: {e}")))?,
+        ),
     );
     // No macro machinery in the generated bridge (plan R5): one explicit
     // get block per verb, mechanically emitted from the header.
     let sym = EmbedSymbols {
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         embed_abi_version: unsafe {
             let s: Symbol<'_, extern "C" fn() -> i32> = lib
                 .get(b"modukit_embed_abi_version\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_embed_abi_version: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         install: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char, *mut *const c_char) -> i32> = lib
                 .get(b"modukit_install\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_install: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         uninstall: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char) -> i32> = lib
                 .get(b"modukit_uninstall\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_uninstall: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         resolve: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char) -> i32> = lib
                 .get(b"modukit_resolve\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_resolve: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         start: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char) -> i32> = lib
                 .get(b"modukit_start\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_start: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         stop: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char) -> i32> = lib
                 .get(b"modukit_stop\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_stop: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         state: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char, *mut i32) -> i32> = lib
                 .get(b"modukit_state\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_state: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         service_call: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char, *const c_char, *const u8, usize, *mut u8, usize) -> i32> = lib
                 .get(b"modukit_service_call\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_service_call: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         bus_publish: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char, i32, *const u8, usize) -> i32> = lib
                 .get(b"modukit_bus_publish\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_bus_publish: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         bus_subscribe: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char, *mut i32) -> i32> = lib
                 .get(b"modukit_bus_subscribe\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_bus_subscribe: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         bus_recv: unsafe {
             let s: Symbol<'_, extern "C" fn(i32, *mut u8, usize, *mut usize) -> i32> = lib
                 .get(b"modukit_bus_recv\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_bus_recv: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         bus_unsubscribe: unsafe {
             let s: Symbol<'_, extern "C" fn(i32) -> i32> = lib
                 .get(b"modukit_bus_unsubscribe\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_bus_unsubscribe: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         clock_now: unsafe {
             let s: Symbol<'_, extern "C" fn(*mut i64) -> i32> = lib
                 .get(b"modukit_clock_now\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_clock_now: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         clock_advance: unsafe {
             let s: Symbol<'_, extern "C" fn(i64) -> i32> = lib
                 .get(b"modukit_clock_advance\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_clock_advance: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         introspect_snapshot: unsafe {
             let s: Symbol<'_, extern "C" fn(*mut u8, usize, *mut usize) -> i32> = lib
                 .get(b"modukit_introspect_snapshot\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_introspect_snapshot: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         introspect_events: unsafe {
             let s: Symbol<'_, extern "C" fn(u64, *mut u8, usize, *mut usize, *mut u64) -> i32> = lib
                 .get(b"modukit_introspect_events\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_introspect_events: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         sup_install: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char, *mut *const c_char) -> i32> = lib
                 .get(b"modukit_sup_install\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_sup_install: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         sup_stop: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char) -> i32> = lib
                 .get(b"modukit_sup_stop\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_sup_stop: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         sup_state: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char, *mut i32) -> i32> = lib
                 .get(b"modukit_sup_state\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_sup_state: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         sup_step: unsafe {
             let s: Symbol<'_, extern "C" fn(*mut i32) -> i32> = lib
                 .get(b"modukit_sup_step\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_sup_step: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         sup_dial: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char, i64, *mut i32, *mut u64) -> i32> = lib
                 .get(b"modukit_sup_dial\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_sup_dial: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         sup_restart: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char, *mut i32) -> i32> = lib
                 .get(b"modukit_sup_restart\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_sup_restart: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         sup_uninstall: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char) -> i32> = lib
                 .get(b"modukit_sup_uninstall\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_sup_uninstall: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         sup_service_call: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char, *const c_char, *const u8, usize, *mut u8, usize) -> i32> = lib
                 .get(b"modukit_sup_service_call\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_sup_service_call: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         embed_find_services: unsafe {
             let s: Symbol<'_, extern "C" fn(*const c_char, *mut u8, usize, *mut usize) -> i32> = lib
                 .get(b"modukit_embed_find_services\0")
                 .map_err(|e| Error::new(Status::GenericFailure, format!("symbol modukit_embed_find_services: {e}")))?;
             *s
         },
+        // SAFETY: `lib` is the process-lifetime leaked kernel library and
+        // the symbol signature is the header-pinned extern C shape.
         event_fd: unsafe {
             let s: Symbol<'_, extern "C" fn() -> i32> = lib
                 .get(b"modukit_event_fd\0")
@@ -440,12 +496,12 @@ pub fn modukit_install(env: Env, manifest_toml: String) -> Result<JsObject> {
     let raw = (k.sym.install)(c_manifest_toml.as_ptr(), &mut out_plugin_id);
     let mut o = env.create_object()?;
     o.set("raw", raw)?;
-    // SAFETY: the kernel returns kernel-owned NUL-terminated static
-    // bytes (the install note in contracts/modukit_embed.h); copied out
-    // through napi, never freed here.
     let out_plugin_id: String = if out_plugin_id.is_null() {
         String::new()
     } else {
+        // SAFETY: the kernel returns kernel-owned NUL-terminated static
+        // bytes (the install note in contracts/modukit_embed.h); copied out
+        // through napi, never freed here.
         unsafe { CStr::from_ptr(out_plugin_id) }.to_string_lossy().into_owned()
     };
     o.set("out_plugin_id", out_plugin_id)?;
@@ -697,12 +753,12 @@ pub fn modukit_sup_install(env: Env, manifest_toml: String) -> Result<JsObject> 
     let raw = (k.sym.sup_install)(c_manifest_toml.as_ptr(), &mut out_plugin_id);
     let mut o = env.create_object()?;
     o.set("raw", raw)?;
-    // SAFETY: the kernel returns kernel-owned NUL-terminated static
-    // bytes (the install note in contracts/modukit_embed.h); copied out
-    // through napi, never freed here.
     let out_plugin_id: String = if out_plugin_id.is_null() {
         String::new()
     } else {
+        // SAFETY: the kernel returns kernel-owned NUL-terminated static
+        // bytes (the install note in contracts/modukit_embed.h); copied out
+        // through napi, never freed here.
         unsafe { CStr::from_ptr(out_plugin_id) }.to_string_lossy().into_owned()
     };
     o.set("out_plugin_id", out_plugin_id)?;

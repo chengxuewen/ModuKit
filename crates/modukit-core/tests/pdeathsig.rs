@@ -1,3 +1,4 @@
+#![allow(clippy::undocumented_unsafe_blocks)] // H11: test code exempt by rule.
 //! D5 / M11: a hung exe runner must not outlive a SIGKILLed host. The
 //! standin speaks HELLO + START ack, then blocks in a long sleep without
 //! reading the control socket, so socket EOF can never clean it up. A

@@ -194,6 +194,7 @@ fn main() {
     // [8] Crash-inject: SIGKILL the supervised child; the watcher observes,
     // FAILED edge rides the existing machine, one bounded revive (step()).
     let child_pid = live_pid(id.as_str()).unwrap_or_else(|| fail("no live child pid in the supervision table"));
+    // SAFETY: child_pid came from the live supervision table.
     unsafe { libc_kill(child_pid, 9); }
     let crashed = wait_crash(&sup, &[&id.to_string()]);
     if crashed != vec![GOOD_ID.to_string()] { fail(&format!("crash observed for {crashed:?}")); }
@@ -223,6 +224,7 @@ fn main() {
     // Second death must stay INSIDE the budget: one more revive is granted,
     // then the budget exhausts and parks (assert the bound is real).
     let child_pid = live_pid(id.as_str()).unwrap_or_else(|| fail("no live child pid after revive"));
+    // SAFETY: child_pid came from the live supervision table.
     unsafe { libc_kill(child_pid, 9); }
     let _ = wait_crash(&sup, &[&id.to_string()]);
     let mut parked = false;
@@ -335,6 +337,7 @@ fn main() {
     println!("[12] orphan-proof armed: host pid {host_pid} ACTIVE, {before} modukit-run grandchild alive");
 
     // Act: SIGKILL the host (the supervisor dies mid-supervision, no STOP).
+    // SAFETY: host_pid is the test-owned host child process.
     unsafe { libc_kill(host_pid, 9); }
     let _ = host_child.wait();
     if count_runner_procs() != 0 {
@@ -501,5 +504,6 @@ unsafe fn libc_kill(pid: u32, sig: i32) {
     unsafe extern "C" {
         fn kill(pid: i32, sig: i32) -> i32;
     }
+    // SAFETY: pid is a live process owned by this demo; sig is 9 or 15.
     unsafe { kill(pid as i32, sig) };
 }

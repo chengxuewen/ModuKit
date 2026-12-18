@@ -110,6 +110,7 @@ fn main() {
         fail(&format!("mailbox walk disagreed across the wall: {err}"))
     });
     if !sabotage {
+        // SAFETY: single-threaded demo restores its own env lever before exit.
         unsafe { std::env::remove_var("MODUKIT_BUS") };
     }
     println!("[4] the full mailbox walk held ACROSS the wall (fixture codes 0)");

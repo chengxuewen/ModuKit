@@ -425,8 +425,12 @@ fn load_kernel() -> Result<Kernel> {
         "MODUKIT_CORE_SO is not set: the bridge dlopens the kernel C door from that path",
     ))?;
     let lib: &'static Library = Box::leak(
-        Box::new(unsafe { Library::new(&path) }
-            .map_err(|e| Error::new(Status::GenericFailure, format!("dlopen {path}: {e}")))?),
+        Box::new(
+            // SAFETY: the path comes from the host-owned MODUKIT_CORE_SO
+            // setting; the library is loaded once and leaked for process life.
+            unsafe { Library::new(&path) }
+                .map_err(|e| Error::new(Status::GenericFailure, format!("dlopen {path}: {e}")))?,
+        ),
     );
     // No macro machinery in the generated bridge (plan R5): one explicit
     // get block per verb, mechanically emitted from the header.
@@ -438,7 +442,9 @@ fn load_kernel() -> Result<Kernel> {
         let roles = plan_roles(&v.params)?;
         let _ = write!(
             out,
-            "        {bare}: unsafe {{\n\
+            "        // SAFETY: `lib` is the process-lifetime leaked kernel library and\n\
+            \x20       // the symbol signature is the header-pinned extern C shape.\n\
+            \x20       {bare}: unsafe {{\n\
             \x20           let s: Symbol<'_, extern \"C\" fn({args}) -> i32> = lib\n\
             \x20               .get(b\"{vn}\\0\")\n\
             \x20               .map_err(|e| Error::new(Status::GenericFailure, format!(\"symbol {vn}: {{e}}\")))?;\n\
@@ -559,12 +565,12 @@ fn kernel() -> Result<&'static Kernel> {
                 Role::CStrOut { name } => {
                     let _ = write!(
                         out,
-                        "    // SAFETY: the kernel returns kernel-owned NUL-terminated static\n\
-                         \x20   // bytes (the install note in contracts/modukit_embed.h); copied out\n\
-                         \x20   // through napi, never freed here.\n\
-                         \x20   let {name}: String = if {name}.is_null() {{\n\
+                        "    let {name}: String = if {name}.is_null() {{\n\
                          \x20       String::new()\n\
                          \x20   }} else {{\n\
+                         \x20       // SAFETY: the kernel returns kernel-owned NUL-terminated static\n\
+                         \x20       // bytes (the install note in contracts/modukit_embed.h); copied out\n\
+                         \x20       // through napi, never freed here.\n\
                          \x20       unsafe {{ CStr::from_ptr({name}) }}.to_string_lossy().into_owned()\n\
                          \x20   }};\n\
                          \x20   o.set(\"{name}\", {name})?;\n"

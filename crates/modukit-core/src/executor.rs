@@ -138,6 +138,9 @@ impl DlopenExecutor {
             // libloading re-exports RTLD_NOW(2)|RTLD_LOCAL(4) only; glibc and
             // musl both define RTLD_NODELETE as 0x1000 (dlfcn.h).
             const RTLD_NODELETE: i32 = 0x1000;
+            // SAFETY: `path` is the validated artifact path; the flags are
+            // libloading's NOW/LOCAL plus the platform RTLD_NODELETE constant,
+            // and the returned handle stays owned by `DlopenPlugin`.
             let unix = unsafe {
                 libloading::os::unix::Library::open(
                     Some(path),
@@ -387,9 +390,13 @@ impl LoadedPlugin for DlopenPlugin {
         // SAFETY: `_lib` keeps the image mapped; `desc` points into it
         // and the descriptor was validated at load.
         let d = unsafe { &*self.desc };
-        (unsafe { Self::cstr_opt(d.id) }, unsafe {
-            Self::cstr_opt(d.version)
-        })
+        // SAFETY: `d.id` is a descriptor field pointing into the mapped image
+        // (null or NUL-terminated); `cstr_opt` checks null and copies before
+        // the image is released.
+        let id = unsafe { Self::cstr_opt(d.id) };
+        // SAFETY: same contract as `d.id` for `d.version`.
+        let version = unsafe { Self::cstr_opt(d.version) };
+        (id, version)
     }
     fn start(&mut self, host: *const HostAbiV1) -> Result<(), KernelError> {
         // SAFETY: `_lib` keeps the image mapped; validate() at load time

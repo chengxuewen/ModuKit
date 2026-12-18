@@ -1,3 +1,4 @@
+#![allow(clippy::undocumented_unsafe_blocks)] // H11: test code exempt by rule.
 //! Wave-2 T2 clock-crossing suite (D99 R5-A, contract drawn at
 //! docs/wave-2-clock-hearing.md §8, plan docs/wave-2-t2-clock-crossing-plan.md):
 //! the bundle bell rides the EXISTING frames across the wall. Harness is the

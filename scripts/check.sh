@@ -28,6 +28,7 @@ if [ "${1:-}" = "--list" ]; then
 lock-freshness
 fmt
 clippy
+unsafe-safety
 test
 msrv
 gate-i18n
@@ -139,6 +140,13 @@ else note "skip fmt (no crates/ workspace)"; fi
 if [ "$HAS_WS" -eq 1 ]; then
   "${CARGO[@]}" clippy --workspace -- -D warnings || { note "FAIL clippy"; status=1; }
 else note "skip clippy (no crates/ workspace)"; fi
+
+# 2b. H11 unsafe SAFETY gate: every production unsafe block must carry an
+# adjacent `// SAFETY:` rationale (test code is exempt by rule via allow).
+if [ "$HAS_WS" -eq 1 ]; then
+  "${CARGO[@]}" clippy --workspace --all-targets -- -D clippy::undocumented_unsafe_blocks ||
+    { note "FAIL unsafe-safety"; status=1; }
+else note "skip unsafe-safety (no crates/ workspace)"; fi
 
 # 3. cargo test
 if [ "$HAS_WS" -eq 1 ]; then

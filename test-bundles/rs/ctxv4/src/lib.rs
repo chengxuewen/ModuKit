@@ -114,13 +114,16 @@ fn context_walk(host: *const HostAbiV1) -> Result<*const RuntimeContextV1, i32> 
         return Err(-4);
     }
     // 1. log at INFO succeeds; a bad level is a schema refusal.
+    // SAFETY: ctx is the live v4 runtime context for this start call.
     if unsafe { (ctx.log)(ctx.user, 2, c"ctxv4".as_ptr(), c"start".as_ptr()) } != 0 {
         return Err(-10);
     }
+    // SAFETY: same live context; a bad level is a safe refusal probe.
     if unsafe { (ctx.log)(ctx.user, 9, c"ctxv4".as_ptr(), c"bad".as_ptr()) } != NEG_SCHEMA_INVALID {
         return Err(-11);
     }
     // 2. Register with properties (string + integer).
+    // SAFETY: ctx is live for this call and strings are NUL-terminated.
     let rid = unsafe {
         (ctx.register_service)(
             ctx.user,
@@ -134,6 +137,7 @@ fn context_walk(host: *const HostAbiV1) -> Result<*const RuntimeContextV1, i32> 
     }
     // 3. The property filter finds the registration: size query then read.
     let mut len = 0usize;
+    // SAFETY: ctx is live; NULL out-buffer is the documented size query.
     let need = unsafe {
         (ctx.find_services)(
             ctx.user,
@@ -148,6 +152,7 @@ fn context_walk(host: *const HostAbiV1) -> Result<*const RuntimeContextV1, i32> 
     }
     let mut buf = vec![0u8; len];
     let mut copied = len;
+    // SAFETY: ctx is live; buf has the reported capacity.
     let got = unsafe {
         (ctx.find_services)(
             ctx.user,
@@ -165,6 +170,7 @@ fn context_walk(host: *const HostAbiV1) -> Result<*const RuntimeContextV1, i32> 
         return Err(-15);
     }
     // 4. A duplicate property key is refused.
+    // SAFETY: ctx is live; deliberate duplicate-key refusal probe.
     let dup = unsafe {
         (ctx.register_service)(
             ctx.user,
@@ -178,6 +184,7 @@ fn context_walk(host: *const HostAbiV1) -> Result<*const RuntimeContextV1, i32> 
     }
     // 5. Id-addressed call to the just-registered service round-trips.
     let mut rbuf = [0u8; 32];
+    // SAFETY: ctx is live; input/output buffers are valid for this call.
     let n = unsafe {
         (ctx.call)(
             ctx.user,
@@ -194,6 +201,7 @@ fn context_walk(host: *const HostAbiV1) -> Result<*const RuntimeContextV1, i32> 
     }
     // 6. An undeclared config key answers NOT_FOUND (the refusal channel).
     let mut clen = 0usize;
+    // SAFETY: ctx is live; NULL output is the size/refusal probe.
     let cfg = unsafe {
         (ctx.get_config)(
             ctx.user,
@@ -208,6 +216,7 @@ fn context_walk(host: *const HostAbiV1) -> Result<*const RuntimeContextV1, i32> 
     }
     // 7. Impersonation fixture (D4/H3): the reserved platform namespace is
     // refused at the shared registry door, including through the v4 context.
+    // SAFETY: ctx is live; deliberate reserved-namespace refusal probe.
     let reserved = unsafe {
         (ctx.register_service)(
             ctx.user,

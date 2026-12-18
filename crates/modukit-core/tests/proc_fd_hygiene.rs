@@ -1,3 +1,4 @@
+#![allow(clippy::undocumented_unsafe_blocks)] // H11: test code exempt by rule.
 //! S2-M1 fd hygiene: the supervisor's spawn/handshake/teardown cycles must
 //! return every descriptor they opened. Its own test file = own process, so
 //! the count is not perturbed by unrelated parallel tests.

@@ -1,3 +1,4 @@
+#![allow(clippy::undocumented_unsafe_blocks)] // H11: test code exempt by rule.
 //! Cross-process descriptor passing over SCM_RIGHTS (S2-M3a; modules/07 §3
 //! "the pool fd is handed over exactly once via UDS (SCM_RIGHTS) — slot 1)
 //! remains the only fd courier (D7)"). The memfd lane's blob fd genuinely

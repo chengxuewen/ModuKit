@@ -150,6 +150,7 @@ fn main() {
         fail(&format!("v3 walk disagreed across the wall: {err}"))
     });
     if !sabotage {
+        // SAFETY: single-threaded demo restores its own env lever before exit.
         unsafe { std::env::remove_var("DEMO_WAVE2_CLOCK_SABOTAGE") };
     }
     println!(

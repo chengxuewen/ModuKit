@@ -170,6 +170,8 @@ extern "C" fn demo_start(host: *const HostAbiV1) -> i32 {
     }
     // SAFETY: as above - the widened table is the kernel's own for this call.
     let h2 = unsafe { &*(host as *const HostAbiV2) };
+    // SAFETY: the widened table is the kernel-owned host table for this call;
+    // the register slot uses the v1 signature pinned in modukit_bundle.h.
     let rid = unsafe { (h2.register_service)(h2.user, BUNDLE_ID.as_ptr(), echo_call) };
     if rid < 0 {
         return -3;

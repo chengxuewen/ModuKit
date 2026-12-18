@@ -18,3 +18,4 @@ repository = "https://gitee.com/chengxuewen/ModuKit"
 [workspace.lints.clippy]
 unwrap_used = "deny"
 expect_used = "deny"
+undocumented_unsafe_blocks = "deny"

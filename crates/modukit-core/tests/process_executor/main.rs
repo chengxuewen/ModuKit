@@ -1,3 +1,4 @@
+#![allow(clippy::undocumented_unsafe_blocks)] // H11: test code exempt by rule.
 //! S2-M1 process-placement tests: the `exe` executor branch over a unix
 //! socketpair control channel (modules/01 §1-2), the supervisor's crash-watch
 //! with the D3 restart policy, and the graceful-STOP-then-kill teardown

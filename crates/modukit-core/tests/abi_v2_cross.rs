@@ -1,3 +1,4 @@
+#![allow(clippy::undocumented_unsafe_blocks)] // H11: test code exempt by rule.
 //! Stage-5 N2 wall-transparency suite (D96 ruling 6): the SAME mailbox walk
 //! the in-process N1 fixture runs (`tests/abi_v2_door.rs` + the busv2
 //! fixture) driven through the REAL install door, Supervisor, shadow-runner

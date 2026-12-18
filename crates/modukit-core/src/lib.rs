@@ -25,6 +25,8 @@
 //! the std-only `sha256`; the reverse-DNS grammar validator lives in
 //! `identity`.
 
+// H11: test code is exempt from the SAFETY-comment gate by rule.
+#![cfg_attr(test, allow(clippy::undocumented_unsafe_blocks))]
 pub mod abi;
 pub mod bundle;
 mod bundle_error;

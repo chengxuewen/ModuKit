@@ -118,17 +118,21 @@ fn timer_walk(h2: &HostAbiV2, h3: &HostAbiV3) -> Result<(), i32> {
     //    NULL out-param and a NULL label answer negated SCHEMA_INVALID and
     //    schedule nothing - no cancel verb exists (D99 §3), so the door
     //    must never half-schedule on bad input.
+    // SAFETY: h3 is the kernel-owned host table for this call; the NULL
+    // out-param is a deliberate contract refusal probe.
     let null_now = unsafe { (h3.clock_now)(h3.user, std::ptr::null_mut()) };
     if null_now != NEG_SCHEMA_INVALID {
         return Err(-109);
     }
     let mut throwaway = 0u64;
+    // SAFETY: h3 is live for this call; NULL label probes the contract refusal.
     let null_label = unsafe {
         (h3.timer_schedule)(h3.user, ONE_SECOND_NS, std::ptr::null(), &raw mut throwaway)
     };
     if null_label != NEG_SCHEMA_INVALID {
         return Err(-110);
     }
+    // SAFETY: h3 is live for this call; NULL out-param probes the refusal.
     let null_out = unsafe {
         (h3.timer_schedule)(
             h3.user,
@@ -160,7 +164,10 @@ extern "C" fn demo_start(host: *const HostAbiV1) -> i32 {
     // SAFETY: as above - the widened table is the kernel's own for this
     // call; the v2 and v3 views share its prefix and never alias-write.
     let h2 = unsafe { &*(host as *const HostAbiV2) };
+    // SAFETY: the widened v3 table shares the kernel-owned prefix; the
+    // register slot signature is the v1 contract.
     let h3 = unsafe { &*(host as *const HostAbiV3) };
+    // SAFETY: h3 is the kernel-owned table valid for this start call.
     let rid = unsafe { (h3.register_service)(h3.user, SERVICE_ID.as_ptr(), echo_call) };
     if rid < 0 {
         return -3;

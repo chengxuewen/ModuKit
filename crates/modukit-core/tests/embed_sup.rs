@@ -1,3 +1,4 @@
+#![allow(clippy::undocumented_unsafe_blocks)] // H11: test code exempt by rule.
 //! Integration proof for the exe rung of the embed face (M2a): the real
 //! shadow-runner + the real rs example .so, walked end-to-end over
 //! the C ABI verbs. Helper discipline (shared test target dirs, skip

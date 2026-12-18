@@ -1,3 +1,4 @@
+#![allow(clippy::undocumented_unsafe_blocks)] // H11: test code exempt by rule.
 //! The introspect trio + the three acceptance tests (D17, modules/10 §1-3)
 //! — M6 floor 1. Trio = read-only services in the reserved `org.modukit.*`
 //! namespace: `LedgerDump.dump()`, `Snapshot.all()/one()`,
