@@ -49,15 +49,16 @@ Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2
 
 ## Open Items
 
-- [ ] Architecture docs awaiting maintainer review (`docs/architecture.md` + `docs/modules/00-11`; ledger max D lives in `decisions.md` and is gate-checked by `check-numbering`, never frozen here)
+- [ ] Architecture docs awaiting maintainer review (`docs/architecture.md` + `docs/modules/00-11`)
 - [ ] State/gap analysis (2026-12-17) awaiting maintainer review: `docs/reference/state-gap-analysis-2026-12-17.md` (older 2026-12-11 snapshot kept as historical record)
 - [x] Adoption last-mile PLAN OF RECORD v2 (2026-12-17): B1-B6 executed, full gate green; evidence in `docs/plans/adoption-last-mile/PLAN.md` section 10; follow-ups remain in section 7
 - [x] Adoption follow-ups PLAN OF RECORD v2 (2026-12-17): nine rulings (A,A,A,A,A,B,A,A,A); B1-B5 executed, full gate green; evidence in `docs/plans/adoption-followups/PLAN.md` section 10; follow-ups remain in section 7
 - [ ] Mixed-placement host PLAN v1 (2026-12-18) adjudicated (A,B,A,A,B), awaiting execution authorization: `docs/plans/mixed-placement-host/PLAN.md`
+- [ ] Architecture hardening PLAN v1 (2026-12-18) adjudicated (B,B,B,A,A,B), awaiting execution authorization: `docs/plans/architecture-hardening/PLAN.md`
 - [ ] Adoption closeout program PLAN OF RECORD v12 (2026-12-14): `docs/plans/adoption-closeout/PLAN.md` - WP5, WP1, WP2, WP3, WP4 and **WP6 EXECUTED** (Slices A-D: `examples/wrap-c-library` cJSON 1.7.18 + `demo-wrap-c`; `examples/wrap-py-app` + `demo-wrap-py`; `examples/two-bundle-app` order proof + `demo-two-bundle`; tutorials 07/08 + `scripts/rehearsal-adoption.sh`). Full check.sh green unsandboxed (ok=22 skip=2); rehearsal log `REHEARSAL PASS (ok=8 skip=0)` recorded in `history-archive.md`. Program §4 DoD met except the Windows runs. Remaining program loose ends: Windows naming/scaffold run, maintainer review of architecture + state-gap docs
-- [ ] Agent-system track: see `.agents/memorys/backlog.md`; GB-4 `mcp doctor` landed 2026-12-18 (`5e4fc38`), LSP probe recorded (`3ed0a24`); CodeBuddy restart visibility pending after skill/rule-count regeneration
+- [ ] Agent-system track: see `.agents/memorys/backlog.md`; GB-4 `mcp doctor` landed 2026-12-18 (`5e4fc38`), LSP probe recorded (`3ed0a24`); CodeBuddy restart visibility pending
 - [ ] K7 follow-through (OWNER: MAINTAINER): send the v1-STABLE note (draft: `docs/reference/k7-v1-stable-note-draft.md`); proposal stays ARMED (D89-K7)
-- [ ] Media-server base doctrine landed (D68-D73); MediaServo integration = declared intent only; wiring-hearing proposal ARMED, not opened
+- [ ] Media-server base doctrine landed (D68-D73); MediaServo integration declared intent only; wiring-hearing proposal ARMED, not opened
 - [ ] Benchmark volume: plan §7 debts = egress switches (advisory leg armed 2026-12-18), Windows first-run, mirror slot (register 9/10)
 - [ ] Maintainer calls pending (`docs/reference/00-overview.md` §4); A6 wording ratified as D63; §5 fork wording adopted by D25
 
