@@ -13,8 +13,9 @@ use std::path::{Path, PathBuf};
 use modukit_core::bundle::{
     ACTIVE_VERSION_MARKER, PENDING_UPDATE_MARKER, read_version_marker, write_version_marker,
 };
-use modukit_core::identity::BundleId;
+use modukit_core::identity::{BundleId, validate_reverse_dns};
 use modukit_core::manifest::{Manifest, PlacementKind};
+use modukit_core::version::validate_version;
 
 /// What the host must do after a root-selected bundle starts successfully.
 #[derive(Debug, Clone)]
@@ -97,6 +98,7 @@ pub fn load_root(root: &Path) -> Result<Vec<RootEntry>, String> {
 }
 
 fn load_one(id_name: &str, id_dir: &Path) -> Result<RootEntry, String> {
+    validate_reverse_dns(id_name).map_err(|e| format!("bundle directory {id_name:?}: {e}"))?;
     let active_path = id_dir.join(ACTIVE_VERSION_MARKER);
     let pending_path = id_dir.join(PENDING_UPDATE_MARKER);
     let active = read_version_marker(&active_path)
@@ -119,6 +121,10 @@ fn load_one(id_name: &str, id_dir: &Path) -> Result<RootEntry, String> {
                     entry.file_name().into_string().ok()
                 })
                 .collect();
+            for version in &versions {
+                validate_version(version)
+                    .map_err(|e| format!("bundle {id_name}: version directory {version:?}: {e}"))?;
+            }
             versions.sort();
             match versions.len() {
                 0 => {
@@ -201,4 +207,43 @@ fn load_one(id_name: &str, id_dir: &Path) -> Result<RootEntry, String> {
             had_pending,
         },
     })
+}
+
+#[cfg(test)]
+mod h9_tests {
+    use super::*;
+
+    fn scratch(tag: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("modukit-root-h9-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn load_root_rejects_bad_bundle_directory_id() {
+        let root = scratch("id");
+        std::fs::create_dir_all(root.join("bundles").join("Bad")).unwrap();
+        let err = match load_root(&root) {
+            Ok(_) => panic!("bad id must fail"),
+            Err(e) => e,
+        };
+        assert!(err.contains("bundle directory"), "{err}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn load_root_rejects_non_numeric_version_directory() {
+        let root = scratch("ver");
+        let ver = root.join("bundles").join("com.acme.b").join("1.0.0-rc1");
+        std::fs::create_dir_all(&ver).unwrap();
+        std::fs::write(ver.join("modukit.toml"), "").unwrap();
+        let err = match load_root(&root) {
+            Ok(_) => panic!("bad version dir must fail"),
+            Err(e) => e,
+        };
+        assert!(err.contains("version directory"), "{err}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

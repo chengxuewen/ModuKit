@@ -408,6 +408,10 @@ impl RawManifest {
             },
         };
 
+        crate::identity::validate_reverse_dns(&self.id)
+            .map_err(|e| ManifestError::BadId(e.to_string()))?;
+        crate::version::validate_version(&self.version)
+            .map_err(|e| ManifestError::BadVersion(e.0))?;
         Ok(Manifest {
             id: BundleId::new(self.id),
             version: self.version,

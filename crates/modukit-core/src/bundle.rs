@@ -498,18 +498,13 @@ fn cross_check(manifest: &Manifest, staged: &Path) -> Result<(), BundleError> {
     Ok(())
 }
 
-/// The version string names a path component under the install root: keep
-/// it to a plain segment (year-1 semver-shaped data, no traversal).
+/// The version string names a path component under the install root: the
+/// shared H9 numeric dot-segment rule rejects traversal and suffixes alike.
 fn validate_version(version: &str) -> Result<(), BundleError> {
-    let ok = !version.is_empty()
-        && version != "."
-        && version != ".."
-        && !version.contains('/')
-        && !version.contains('\\');
-    if !ok {
-        return Err(BundleError::ManifestField(format!(
-            "version {version:?} cannot name an install directory"
-        )));
-    }
-    Ok(())
+    crate::version::validate_version(version).map_err(|e| {
+        BundleError::ManifestField(format!(
+            "version {version:?} must be numeric dot-separated segments: {}",
+            e.0
+        ))
+    })
 }

@@ -10,7 +10,7 @@ binary lying is policed: §6.
 | Field | Meaning | Notes |
 |---|---|---|
 | `id` | stable bundle identity | reverse-DNS style per CLAP precedent (`clap-plugin-abi.md:58`); survives renames | <!-- vocab:plugin:allow external term or file name -->
-| `version` | bundle semver | independent of ABI version (04 §3) |
+| `version` | bundle version | numeric dot-separated segments only (H9, D83 note: validation tightened; pre-release/build suffixes rejected until a future trigger); independent of ABI version (04 §3) |
 | `entry.kind` | `dl` / `exe` / `wasm` | the placement floor declared by the bundle |
 | `entry.artifact` | path to the `.so` (or runner payload) | `dl`/`exe` share the artifact (01 §2) |
 | `entry.runner` | optional: interpreter path for script bundles — absolute existing path or bare command name resolved through `PATH` at spawn; a value with a separator must be absolute (B3) | the language axis (01 §1) — a site fact: a bare name follows the host `PATH`, an absolute path needs updating and re-packing when interpreters move; `modukit doctor` reports resolved interpreters; pack manifest mode preserves it |

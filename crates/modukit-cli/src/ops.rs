@@ -17,10 +17,12 @@ use modukit_core::clock::{Clock, ClockDomain};
 use modukit_core::error::KernelError;
 use modukit_core::executor::Supervisor;
 use modukit_core::identity::BundleId;
+use modukit_core::identity::validate_reverse_dns;
 use modukit_core::introspect::{EdgeView, HostView, Snapshot};
 use modukit_core::kernel::Kernel;
 use modukit_core::lifecycle::BundleState;
 use modukit_core::manifest::{Manifest, PlacementKind};
+use modukit_core::version::validate_version;
 
 /// The three D32 graph views; `Diff` is the default.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -251,6 +253,7 @@ fn load_root_manifests(root: &str) -> Result<Vec<Manifest>, String> {
             .and_then(|n| n.to_str())
             .ok_or_else(|| format!("unusable bundle directory {}", id_dir.display()))?
             .to_string();
+        validate_reverse_dns(&id_name).map_err(|e| format!("bundle directory {id_name:?}: {e}"))?;
         let active = read_version_marker(&id_dir.join(ACTIVE_VERSION_MARKER))
             .map_err(|e| format!("{id_name}: active marker: {e}"))?;
         let pending = read_version_marker(&id_dir.join(PENDING_UPDATE_MARKER))
@@ -271,6 +274,10 @@ fn load_root_manifests(root: &str) -> Result<Vec<Manifest>, String> {
                         }
                     })
                     .collect();
+                for v in &versions {
+                    validate_version(v)
+                        .map_err(|e| format!("{id_name}: version directory {v:?}: {e}"))?;
+                }
                 versions.sort();
                 match versions.len() {
                     1 => versions.remove(0),
@@ -957,5 +964,20 @@ mod tests {
             !text.contains("method="),
             "no fabricated method attribution"
         );
+    }
+}
+
+#[cfg(test)]
+mod h9_ops_tests {
+    use super::*;
+
+    #[test]
+    fn load_root_manifests_rejects_bad_bundle_directory_id() {
+        let root = std::env::temp_dir().join(format!("modukit-ops-h9-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("bundles").join("Bad")).unwrap();
+        let err = load_root_manifests(root.to_str().unwrap()).expect_err("bad id must fail");
+        assert!(err.contains("bundle directory"), "{err}");
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

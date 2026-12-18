@@ -20,8 +20,9 @@ use std::path::{Path, PathBuf};
 
 use modukit_core::bundle::{ACTIVE_VERSION_MARKER, PENDING_UPDATE_MARKER, read_version_marker};
 use modukit_core::config::ConfigAdmin;
-use modukit_core::identity::BundleId;
+use modukit_core::identity::{BundleId, validate_reverse_dns};
 use modukit_core::manifest::Manifest;
+use modukit_core::version::validate_version;
 
 pub enum ConfigCommand {
     Set {
@@ -104,6 +105,7 @@ pub fn parse(args: &[String]) -> Option<ConfigCommand> {
 /// Resolve an installed bundle's selected manifest (pending > active > single
 /// version) without writing any marker. Read-only CLI path.
 fn resolve_manifest(root: &Path, id: &str) -> Result<Manifest, String> {
+    validate_reverse_dns(id).map_err(|e| format!("bundle id {id:?}: {e}"))?;
     let id_dir = root.join("bundles").join(id);
     if !id_dir.is_dir() {
         return Err(format!(
@@ -131,6 +133,10 @@ fn resolve_manifest(root: &Path, id: &str) -> Result<Manifest, String> {
                     }
                 })
                 .collect();
+            for version in &versions {
+                validate_version(version)
+                    .map_err(|e| format!("{id}: version directory {version:?}: {e}"))?;
+            }
             versions.sort();
             match versions.len() {
                 1 => versions.remove(0),
@@ -240,5 +246,18 @@ pub fn run(command: ConfigCommand) -> Result<(), String> {
             }
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod h9_tests {
+    use super::*;
+
+    #[test]
+    fn resolve_manifest_rejects_invalid_bundle_id() {
+        let root = std::env::temp_dir().join(format!("modukit-cfg-h9-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let err = resolve_manifest(&root, "Bad/../id").unwrap_err();
+        assert!(err.contains("bundle id"), "{err}");
     }
 }

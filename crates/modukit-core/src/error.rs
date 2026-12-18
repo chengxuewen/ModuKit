@@ -47,6 +47,10 @@ pub enum ManifestError {
     /// `entry.runner` violates the runner shape policy (B3: empty, or a
     /// relative path carrying a separator).
     BadRunner(String),
+    /// Manifest `id` violates the shared reverse-DNS grammar (H9).
+    BadId(String),
+    /// Manifest `version` is not numeric dot-separated segments (H9).
+    BadVersion(String),
 }
 
 impl ManifestError {
@@ -105,6 +109,8 @@ impl std::fmt::Display for ManifestError {
                 )
             }
             ManifestError::BadRunner(s) => write!(f, "{s}"),
+            ManifestError::BadId(s) => write!(f, "manifest id invalid: {s}"),
+            ManifestError::BadVersion(s) => write!(f, "manifest version invalid: {s}"),
         }
     }
 }

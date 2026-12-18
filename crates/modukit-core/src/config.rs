@@ -34,6 +34,8 @@ pub enum ConfigError {
     NotLive { bundle: String, key: String },
     /// The persistence write failed (the in-memory store is still updated).
     Persist(String),
+    /// The bundle id is not a valid reverse-DNS path component (H9).
+    InvalidBundle { bundle: String, reason: String },
 }
 
 impl std::fmt::Display for ConfigError {
@@ -45,6 +47,9 @@ impl std::fmt::Display for ConfigError {
                  hot-apply refused (declare it first, 05 §6)"
             ),
             ConfigError::Persist(what) => write!(f, "config persistence failed: {what}"),
+            ConfigError::InvalidBundle { bundle, reason } => {
+                write!(f, "config bundle id {bundle:?} is invalid: {reason}")
+            }
         }
     }
 }
@@ -117,6 +122,9 @@ impl ConfigAdmin {
             let Some(stem) = slot.file_name().and_then(|s| s.to_str()) else {
                 continue;
             };
+            if crate::identity::validate_reverse_dns(stem).is_err() {
+                continue;
+            }
             let bundle = BundleId::new(stem.to_string());
             let Ok(text) = std::fs::read_to_string(slot.join("config.toml")) else {
                 continue;
@@ -227,6 +235,12 @@ impl ConfigAdmin {
         let Some(root) = &self.dir else {
             return Ok(()); // no persistence attached: the store is the door
         };
+        crate::identity::validate_reverse_dns(bundle.as_str()).map_err(|reason| {
+            ConfigError::InvalidBundle {
+                bundle: bundle.as_str().to_string(),
+                reason: reason.to_string(),
+            }
+        })?;
         let store = self.store.lock().unwrap_or_else(PoisonError::into_inner);
         let values: BTreeMap<&String, &String> = store
             .iter()
@@ -252,6 +266,9 @@ impl Default for ConfigAdmin {
 /// an empty map (the host boot path reports only declared keys it can apply).
 #[must_use]
 pub fn read_persisted_values(data_root: &Path, bundle: &BundleId) -> BTreeMap<String, String> {
+    if crate::identity::validate_reverse_dns(bundle.as_str()).is_err() {
+        return BTreeMap::new();
+    }
     let path = data_root.join(bundle.as_str()).join("config.toml");
     let Ok(text) = std::fs::read_to_string(&path) else {
         return BTreeMap::new();

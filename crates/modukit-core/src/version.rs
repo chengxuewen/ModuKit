@@ -47,10 +47,23 @@ fn parse_version(text: &str) -> Result<Vec<u64>, VersionError> {
     }
     text.split('.')
         .map(|seg| {
+            if seg.is_empty() {
+                return Err(VersionError("empty version segment".into()));
+            }
             seg.parse::<u64>()
                 .map_err(|_| VersionError(format!("non-numeric segment '{seg}'")))
         })
         .collect()
+}
+
+/// Validate a concrete bundle version: numeric dot-separated segments only
+/// (H9). Pre-release and build suffixes are rejected until a later trigger.
+///
+/// # Errors
+///
+/// `VersionError` on empty input, empty segments, or a non-numeric segment.
+pub fn validate_version(text: &str) -> Result<(), VersionError> {
+    parse_version(text).map(|_| ())
 }
 
 fn cmp_versions(a: &[u64], b: &[u64]) -> std::cmp::Ordering {
@@ -187,5 +200,24 @@ mod tests {
         let r = VersionRange::parse(">=1.0").unwrap();
         assert!(!r.matches("not-a-version"));
         assert!(!r.matches(""));
+    }
+
+    #[test]
+    fn validate_version_accepts_numeric_dot_segments_only() {
+        for ok in ["0", "0.1.0", "1.2.3", "10.20"] {
+            assert!(validate_version(ok).is_ok(), "should accept {ok:?}");
+        }
+        for bad in [
+            "",
+            "1..0",
+            ".1.0",
+            "1.0.",
+            "1.0.0-rc1",
+            "1.0.0+build",
+            "v1.0.0",
+            "abc",
+        ] {
+            assert!(validate_version(bad).is_err(), "should reject {bad:?}");
+        }
     }
 }
