@@ -660,6 +660,9 @@ fn load_deploy_dir(path: &str) -> Result<Vec<HostEntry>, String> {
             std::fs::read_to_string(&file).map_err(|e| format!("read {}: {e}", file.display()))?;
         let mut manifest =
             Manifest::from_toml_str(&text).map_err(|e| format!("parse {}: {e}", file.display()))?;
+        let base = file.parent().unwrap_or_else(|| Path::new(""));
+        modukit_core::bundle::verify_installed_bundle(base, &text)
+            .map_err(|e| format!("verify {}: {e}", file.display()))?;
         if Path::new(&manifest.entry.artifact).is_relative() {
             let base = file.parent().unwrap_or_else(|| Path::new(""));
             manifest.entry.artifact = base

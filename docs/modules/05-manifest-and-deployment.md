@@ -155,6 +155,15 @@ Host shutdown leaves the disk tree intact; `modukit-bundle uninstall` removes
 the id directory (both markers) and the data slot. `scripts/demo-install-root.sh`
 is the standing black-box proof.
 
+**Load-time integrity (H7):** installed-root loads (`modukit-host --root`,
+CLI `--root` status/graph), deploy-directory loads and
+`InstalledBundle::verify_for_load` rehash every `[[files]]` / `[[resources]]`
+checklist member (small `.so` files and scripts included); object-store reuse
+rehashes an existing object before linking it. The single-manifest
+`modukit-host <manifest.toml>` / `modukit status <manifest>` path is the
+direct-manifest dev tree: it stays lightweight and is not a production install
+boundary.
+
 Verification ladder, each rung owned by a trigger, not by taste:
 
 | Rung | Defends against | Arrives |

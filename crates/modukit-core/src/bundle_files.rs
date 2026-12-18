@@ -128,8 +128,16 @@ pub(crate) fn commit_object(
     let object = dir.join(&entry.sha256);
     let member = staged_dir.join(&entry.path);
     if object.exists() {
-        // shortcut: the hash-named object's existence is its content proof;
-        // a store-wide scrub is the object store's own later concern.
+        // H7: an existing hash-named object is re-verified before reuse; a
+        // tampered store entry refuses the install instead of being linked.
+        let found = rehash(&object)?;
+        if found != entry.sha256 {
+            return Err(BundleError::HashMismatch {
+                path: object.display().to_string(),
+                expected: entry.sha256.clone(),
+                found,
+            });
+        }
         std::fs::remove_file(&member).map_err(|e| io_err(&member, e))?;
     } else {
         std::fs::rename(&member, &object).map_err(|e| io_err(&member, e))?;

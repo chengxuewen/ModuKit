@@ -11,7 +11,8 @@
 use std::path::{Path, PathBuf};
 
 use modukit_core::bundle::{
-    ACTIVE_VERSION_MARKER, PENDING_UPDATE_MARKER, read_version_marker, write_version_marker,
+    ACTIVE_VERSION_MARKER, PENDING_UPDATE_MARKER, read_version_marker, verify_installed_bundle,
+    write_version_marker,
 };
 use modukit_core::identity::{BundleId, validate_reverse_dns};
 use modukit_core::manifest::{Manifest, PlacementKind};
@@ -173,6 +174,8 @@ fn load_one(id_name: &str, id_dir: &Path) -> Result<RootEntry, String> {
             manifest.version
         ));
     }
+    verify_installed_bundle(&version_dir, &text)
+        .map_err(|e| format!("bundle {id_name} {version}: verify installed tree: {e}"))?;
     if manifest.entry.kind != PlacementKind::Exe {
         return Err(format!(
             "bundle {id_name} {version}: host --root serves exe manifests only (got {})",
@@ -244,6 +247,33 @@ mod h9_tests {
             Err(e) => e,
         };
         assert!(err.contains("version directory"), "{err}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+#[cfg(test)]
+mod h7_tests {
+    use super::*;
+
+    #[test]
+    fn load_root_rejects_tampered_checklist_member() {
+        let root = std::env::temp_dir().join(format!("modukit-root-h7-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let ver = root.join("bundles").join("com.acme.b").join("1.0.0");
+        std::fs::create_dir_all(&ver).unwrap();
+        let script = ver.join("run.sh");
+        std::fs::write(&script, b"tampered").unwrap();
+        let manifest = format!(
+            "id = \"com.acme.b\"\nversion = \"1.0.0\"\n[entry]\nkind = \"exe\"\nartifact = \"run.sh\"\n[[files]]\npath = \"run.sh\"\nsha256 = \"{}\"\nsize = {}\n",
+            "0".repeat(64),
+            b"tampered".len()
+        );
+        std::fs::write(ver.join("modukit.toml"), manifest).unwrap();
+        let err = match load_root(&root) {
+            Ok(_) => panic!("tampered member must fail"),
+            Err(e) => e,
+        };
+        assert!(err.contains("verify installed tree"), "{err}");
         let _ = std::fs::remove_dir_all(&root);
     }
 }

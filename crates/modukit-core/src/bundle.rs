@@ -165,20 +165,21 @@ pub struct InstalledBundle {
     /// The manifest with `entry.artifact` rewritten to the INSTALLED
     /// absolute path — ready for `Kernel::install`.
     pub manifest: Manifest,
-    /// (bundle-relative path, hex) for every > 1 MiB object-backed member.
-    big_files: Vec<(String, String)>,
+    /// (bundle-relative path, hex) for every checklist member (H7: all of
+    /// them, not only object-backed entries).
+    members: Vec<(String, String)>,
 }
 
 impl InstalledBundle {
-    /// D31's "relocation cheap, load re-verifies" half: before handing the
-    /// bundle to a dlopen, re-hash every > 1 MiB object-backed file against
-    /// the checklist. Cheap boot, honest gate.
+    /// D31/H7 load gate: before handing the bundle to a dlopen, re-hash
+    /// every checklist member (small `.so`, scripts and object-backed files
+    /// alike) against the manifest checklist. Honest load gate.
     ///
     /// # Errors
     ///
     /// `HashMismatch` / `Io` naming the first betrayed file.
     pub fn verify_for_load(&self) -> Result<(), BundleError> {
-        for (rel, expected) in &self.big_files {
+        for (rel, expected) in &self.members {
             let path = self.dir.join(rel);
             let found = bundle_files::rehash(&path)?;
             if found != *expected {
@@ -191,6 +192,21 @@ impl InstalledBundle {
         }
         Ok(())
     }
+}
+
+/// H7 shared installed-root verification entry: re-hash every checklist
+/// member under `version_dir` (both `[[files]]` and `[[resources]]`) using
+/// the manifest text. Wired to `root.rs`, CLI `ops.rs` and deploy-dir loads.
+///
+/// # Errors
+///
+/// The `BundleError` verification family (parse, missing, size, hash, io).
+pub fn verify_installed_bundle(version_dir: &Path, manifest_toml: &str) -> Result<(), BundleError> {
+    let entries = bundle_files::parse(manifest_toml)?;
+    for entry in &entries {
+        bundle_files::verify_member(version_dir, entry)?;
+    }
+    Ok(())
 }
 
 /// The D28 install-protocol actor over one host tree. Holds resolved paths
@@ -319,9 +335,9 @@ impl BundleInstaller {
             version: manifest.version.clone(),
             dir: target,
             manifest,
-            big_files: big
+            members: entries
                 .iter()
-                .map(|&index| (entries[index].path.clone(), entries[index].sha256.clone()))
+                .map(|entry| (entry.path.clone(), entry.sha256.clone()))
                 .collect(),
         })
     }

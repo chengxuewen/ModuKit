@@ -418,3 +418,73 @@ fn uninstall_removes_install_dir_and_the_plugins_data_root() {
     assert_eq!(err.code(), "NOT_FOUND");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn load_reverification_flags_tampered_small_member() {
+    let Some(so) = build_fixture("example", "example") else {
+        return;
+    };
+    let root = scratch("reverify-small");
+    std::fs::create_dir_all(root.join("staging")).expect("staging");
+    stage_bundle(
+        &root.join("staging"),
+        "demo",
+        EXAMPLE_ID,
+        "0.1.0",
+        &so,
+        &[("scripts/run.sh", b"#!/bin/sh\necho ok\n")],
+    );
+    let inst = installer(&root);
+    let installed: InstalledBundle = inst.install("demo").expect("install");
+    installed.verify_for_load().expect("clean tree re-verifies");
+    let victim = installed.dir.join("scripts/run.sh");
+    std::fs::write(&victim, b"#!/bin/sh\necho tampered\n").expect("tamper small member");
+    let err = installed
+        .verify_for_load()
+        .expect_err("tampered small member must fail load re-verify");
+    assert!(matches!(err, BundleError::HashMismatch { .. }), "{err}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn object_store_reuse_rehashes_existing_object() {
+    let root = scratch("object-tamper");
+    let big = pattern(2 * 1024 * 1024, 0x5a);
+    let stage = root.join("staging").join("demo");
+    let stage_again = || {
+        let _ = std::fs::remove_dir_all(&stage);
+        std::fs::create_dir_all(stage.join("resources")).expect("mkdir");
+        write_at(&stage, "run.sh", b"#!/bin/sh\necho ok\n");
+        write_at(&stage, "resources/model.bin", &big);
+        let mut toml = "id = \"com.acme.obj\"\nversion = \"1.0.0\"\n[entry]\nkind = \"dl\"\nartifact = \"run.sh\"\nrunner = \"/bin/sh\"\n".to_string();
+        for rel in ["run.sh", "resources/model.bin"] {
+            let hash = to_hex(&hash_file(&stage.join(rel)).expect("hash member"));
+            let size = std::fs::metadata(stage.join(rel)).expect("size").len();
+            toml.push_str(&format!(
+                "\n[[files]]\npath = \"{rel}\"\nsha256 = \"{hash}\"\nsize = {size}\n"
+            ));
+        }
+        std::fs::write(stage.join("modukit.toml"), toml).expect("write manifest");
+    };
+    stage_again();
+    let inst = installer(&root);
+    let installed: InstalledBundle = inst.install("demo").expect("install");
+    let object = std::fs::read_dir(root.join("objects").join("sha256"))
+        .expect("objects")
+        .next()
+        .expect("one object")
+        .expect("entry")
+        .path();
+    inst.uninstall(&installed.id).expect("uninstall");
+    std::fs::set_permissions(&object, std::fs::Permissions::from_mode(0o644))
+        .expect("chmod object");
+    let mut bytes = std::fs::read(&object).expect("read object");
+    bytes[0] ^= 0xFF;
+    std::fs::write(&object, &bytes).expect("tamper object");
+    stage_again();
+    let err = inst
+        .install("demo")
+        .expect_err("tampered object must refuse reuse");
+    assert!(matches!(err, BundleError::HashMismatch { .. }), "{err}");
+    let _ = std::fs::remove_dir_all(&root);
+}
