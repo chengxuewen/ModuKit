@@ -21,9 +21,13 @@ empty:
 
 1. **Community / mainstream practice**: a comparison table of what real projects do,
    WITH an evidence-caliber column separating in-repo first-hand (verified docs, repo
-   anchors `file:line`, live web checks) from model knowledge. When online verification
-   was not run, say so once per session and keep the column honest. Never present
-   model-memory citations as first-hand.
+   anchors `file:line`, live web checks) from model knowledge. **Live web search is
+   mandatory before drafting this lens when the host has any web access.** Use the
+   live `websearch` tool for each external claim, prefer official docs, and fetch or
+   index the best pages where possible. Cite the URL/date in the caliber column. Do
+   not mark a row "model knowledge" until at least one live search was attempted and
+   its query plus failure reason are recorded. Never present model-memory citations
+   as first-hand, and never skip the search because the answer "seems known".
 2. **Long-term account**: each option's evolution across this repo's horizons (v1/v2/v3+
    per the contract and roadmap) -- what it locks in now, what it costs to reverse later,
    where it breaks under growth. An option that only looks good at today's scale gets
@@ -63,12 +67,29 @@ adjudication and not scope creep.
 - `source-driven-development`: lens 1's first-hand evidence comes from that skill's
   verification discipline; cite what was actually opened, not what is remembered.
 
+## Lens 1 live-search protocol (required)
+
+1. Run live `websearch` queries for the external-practice claims before writing the
+   table (typically 2-4 queries, adapted as results arrive). When a result matters,
+   fetch or index the official page and cite its URL.
+2. Each external row's caliber is one of: `official doc fetched (URL, date)`,
+   `live websearch (URL/title, date)`, `in-repo first-hand (file:line)`, or
+   `model knowledge (search attempted: "<query>"; failure: <reason>)`.
+3. If web access genuinely fails or returns nothing usable, say so in one line,
+   show the exact query attempted, and mark the affected rows `model knowledge` with
+   that failure reason. "Online verification was not run" without an attempt is
+   forbidden.
+4. Re-presenting lens 1 after a user challenge uses the SAME option set and the same
+   seven-part adjudication message; never add new options.
+
 ## Anti-Patterns (forbidden)
 
 | Anti-pattern | Correct behavior |
 |---|---|
 | Community table without an evidence-caliber column | Every row declares first-hand vs model knowledge |
-| Model-memory claims presented as verified | Caliber column honest; online-not-run disclosed once per session |
+| Skipping live web search because the answer feels known | Run live `websearch` before drafting lens 1 and cite URLs/date |
+| Marking rows "model knowledge" without trying to search | Attempt live search; record the exact query and failure reason |
+| Model-memory claims presented as verified | Caliber column honest; live search attempted first |
 | Long-term analysis with no horizon anchor | Name the versions/years the claim rests on |
 | "Recommendation withheld to stay neutral" | Lens 3 always takes a stand or declares no-contest |
 | Lens content re-typed by the user every time | The lenses are default-on; the phrases are a fallback, not the interface |
