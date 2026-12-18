@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""MCP lifecycle CLI: install / index / sync / status.
+"""MCP lifecycle CLI: install / index / sync / status / doctor.
 
 Single entry point for the local MCP layer. Run it through pixi so `node`
 resolves (the MCP npm packages are launched with the pixi-provided node):
 
     pixi run mcp -h
     pixi run mcp status
+    pixi run mcp doctor
 
 Design notes (see docs/plans/_archive/ve-parity/PLAN.md, B1):
 - Subcommands: `setup` (install at pin), `index` (init on first run, full rebuild
-  after), `sync` (incremental), `status` (read-only).
+  after), `sync` (incremental), `status` (read-only), `doctor` (read-only
+  environment diagnosis, always exits 0).
 - `status` is read-only and always exits 0; missing `node` exits 127 with a hint.
 - `setup` is the ONLY explicit installer (`--save-exact`); the launcher still
   installs when a binary is missing (panel first run / clean clone), but the
@@ -622,6 +624,161 @@ def cmd_status(args):
     return ac.EXIT_OK
 
 
+def _doctor_host_path(path_value):
+    """PATH as a GUI MCP host inherits it: ~/.pixi/bin removed."""
+    pixi_dir = os.path.realpath(os.path.join(os.path.expanduser("~"), ".pixi", "bin"))
+    dirs = [
+        item
+        for item in path_value.split(os.pathsep)
+        if item and os.path.realpath(item) != pixi_dir
+    ]
+    return os.pathsep.join(dirs)
+
+
+def _doctor_find_pixi(env):
+    found = shutil.which("pixi", path=env.get("PATH", ""))
+    if found:
+        return found
+    fallback = os.path.join(
+        os.path.expanduser("~"), ".pixi", "bin", "pixi.exe" if os.name == "nt" else "pixi"
+    )
+    return fallback if os.path.isfile(fallback) else None
+
+
+def _doctor_config_problems(root, specs):
+    path = os.path.join(root, ".agents", "mcp.json")
+    try:
+        with open(path, "r") as handle:
+            doc = json.load(handle)
+    except Exception as exc:  # noqa: BLE001 - doctor reports any read failure
+        return ["config .agents/mcp.json unreadable: %s" % exc]
+    servers = doc.get("mcpServers") if isinstance(doc, dict) else None
+    if not isinstance(servers, dict):
+        return ["config .agents/mcp.json lacks an mcpServers object"]
+    problems = []
+    if set(servers) != set(specs):
+        problems.append(
+            "config server names %s != registry %s"
+            % (sorted(servers), sorted(specs))
+        )
+    for name, entry in sorted(servers.items()):
+        if not isinstance(entry, dict):
+            problems.append("config server %s is not an object" % name)
+            continue
+        command = entry.get("command")
+        if not isinstance(command, str) or not command:
+            problems.append("config server %s: command must be a non-empty string" % name)
+        args = entry.get("args")
+        if args is not None and (
+            not isinstance(args, list) or not all(isinstance(arg, str) for arg in args)
+        ):
+            problems.append("config server %s: args must be a list of strings" % name)
+    return problems
+
+
+def _doctor_launcher_problems(root, specs):
+    problems = []
+    launch_script = os.path.join(root, "scripts", "agents", "mcp-launch.sh")
+    if not os.path.exists(launch_script):
+        problems.append("launcher missing: scripts/agents/mcp-launch.sh")
+    for name, spec in sorted(specs.items()):
+        if _is_pixi(spec):
+            binary_name = spec["probe"][0] + (".exe" if os.name == "nt" else "")
+            binary = os.path.join(root, ".pixi", "envs", spec["pixi_env"], "bin", binary_name)
+            hint = "pixi install -e %s" % spec["pixi_env"]
+        else:
+            binary_name = spec["bin"] + (".cmd" if os.name == "nt" else "")
+            binary = os.path.join(root, "node_modules", ".bin", binary_name)
+            hint = "pixi run mcp setup"
+        if not os.path.exists(binary):
+            problems.append(
+                "launcher missing for %s: %s (run: %s)"
+                % (name, os.path.relpath(binary, root), hint)
+            )
+    return problems
+
+
+def _doctor_proxy_problems(env):
+    proxy = env.get("http_proxy") or env.get("HTTP_PROXY")
+    if not proxy:
+        proxy = env.get("https_proxy") or env.get("HTTPS_PROXY")
+    if not proxy:
+        return []
+    bypass = env.get("no_proxy") or env.get("NO_PROXY") or ""
+    entries = [item.strip().lower() for item in bypass.replace(" ", ",").split(",") if item.strip()]
+    if "*" in entries or "127.0.0.1" in entries:
+        return []
+    return [
+        "proxy %s is set but no_proxy lacks 127.0.0.1 (localhost requests would route "
+        "through the proxy; add 127.0.0.1 to no_proxy)" % proxy
+    ]
+
+
+def _doctor_tmpdir_problems(env):
+    path = env.get("TMPDIR") or tempfile.gettempdir()
+    if not os.path.isdir(path):
+        return ["TMPDIR %s is not a directory" % path]
+    try:
+        handle, tmp = tempfile.mkstemp(prefix="mcp-doctor-", dir=path)
+        os.close(handle)
+        os.unlink(tmp)
+    except OSError as exc:
+        return ["TMPDIR %s is not writable (%s)" % (path, exc)]
+    return []
+
+
+def collect_doctor_findings(root, env, specs):
+    """Read-only environment findings: list of (state, message) pairs."""
+    findings = []
+    pixi_path = _doctor_find_pixi(env)
+    if pixi_path:
+        findings.append(("ok", "pixi available: %s" % pixi_path))
+    else:
+        findings.append(("fail", "pixi not found on PATH or ~/.pixi/bin (run: bootstrap.sh)"))
+    host_pixi = shutil.which("pixi", path=_doctor_host_path(env.get("PATH", "")))
+    if host_pixi:
+        findings.append(("ok", "GUI PATH inherits pixi: %s" % host_pixi))
+    else:
+        findings.append(("warn", "pixi not on GUI-inherited PATH (fix: bootstrap / O5 symlink)"))
+    config_problems = _doctor_config_problems(root, specs)
+    if config_problems:
+        for problem in config_problems:
+            findings.append(("fail", problem))
+    else:
+        findings.append(("ok", "config .agents/mcp.json: %d server(s) match registry" % len(specs)))
+    launcher_problems = _doctor_launcher_problems(root, specs)
+    if launcher_problems:
+        for problem in launcher_problems:
+            findings.append(("fail", problem))
+    else:
+        findings.append(("ok", "launcher paths present for %d server(s)" % len(specs)))
+    proxy_problems = _doctor_proxy_problems(env)
+    if proxy_problems:
+        for problem in proxy_problems:
+            findings.append(("fail", problem))
+    else:
+        findings.append(("ok", "proxy / no_proxy localhost bypass ok"))
+    tmpdir_problems = _doctor_tmpdir_problems(env)
+    if tmpdir_problems:
+        for problem in tmpdir_problems:
+            findings.append(("fail", problem))
+    else:
+        findings.append(("ok", "TMPDIR writable: %s" % (env.get("TMPDIR") or tempfile.gettempdir())))
+    return findings
+
+
+def cmd_doctor(args):
+    """Read-only environment diagnosis; prints findings and ALWAYS exits 0."""
+    try:
+        specs = _specs()
+        for state, message in collect_doctor_findings(ac.ROOT, os.environ, specs):
+            print("%s [ %-4s ] %s" % (PREFIX, state.upper(), message))
+    except Exception as exc:  # noqa: BLE001 - doctor reports any failure, never crashes
+        print("%s [ FAIL ] doctor could not complete: %s" % (PREFIX, exc))
+    print("%s doctor complete (diagnostic only; always exits 0)" % PREFIX)
+    return ac.EXIT_OK
+
+
 def cmd_latest(args):
     """Report registry latest vs the pinned versions. Never changes anything.
 
@@ -690,6 +847,8 @@ def build_parser():
     sync.set_defaults(func=cmd_sync)
     status = sub.add_parser("status", help="show pin vs installed versions and each server's index/cache state")
     status.set_defaults(func=cmd_status)
+    doctor = sub.add_parser("doctor", help="read-only environment diagnosis (pixi, config, launchers, proxy, TMPDIR; always exits 0)")
+    doctor.set_defaults(func=cmd_doctor)
     latest = sub.add_parser("latest", help="report registry latest vs the pin (report only; never floats a pin)")
     latest.add_argument("server", nargs="?", help="limit to one registry-pinned server name")
     latest.set_defaults(func=cmd_latest)

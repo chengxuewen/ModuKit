@@ -720,6 +720,8 @@ bare donor number and observes red.
 
 ## 9. Change log
 
+- 2026-12-18: GB-4 doctor half landed (`modukit.sh mcp doctor`, tests
+  in `scripts/tests/test_mcp_doctor.py`); see section 11.
 - 2026-12-16: GB-4 pin-gate half closed by opencode-v2 governance T4.4
   (gate-mcp compares present MCP server versions against the registry pins);
   the `modukit.sh mcp doctor` half remains open with owner `agent-infra`;
@@ -758,3 +760,22 @@ bare donor number and observes red.
   shape, server names, GUI PATH inheritance, `http_proxy`/`no_proxy` localhost
   bypass, TMPDIR writability, always exit 0) remains open with owner
   `agent-infra`.
+
+
+## 11. 2026-12-18 - GB-4 doctor half landed
+
+- `scripts/agents/mcp-cli.py` adds the `mcp doctor` subcommand (reached via
+  `./modukit.sh mcp doctor` / `pixi run mcp doctor`): read-only diagnosis of
+  pixi availability, GUI-inherited PATH, `.agents/mcp.json` shape and server
+  names against `scripts/agents/mcp-servers.json`, launcher paths
+  (`scripts/agents/mcp-launch.sh`, npm `.bin`, pixi env probes), `http_proxy`
+  vs `no_proxy` localhost bypass (`127.0.0.1`), and TMPDIR writability. Always
+  exits 0; pin comparison stays in `gate-mcp` (no duplicate pin logic).
+- `modukit.sh` USAGE names `mcp doctor`; the pure pixi passthrough needs no
+  command table entry.
+- Tests: `scripts/tests/test_mcp_doctor.py` (8 unit and CLI tests) plants a
+  missing launcher, a proxy without `127.0.0.1`, an unwritable TMPDIR and bad
+  config shape/names; clean findings are green; the CLI exits 0 with faults.
+- Acceptance: clean doctor run exits 0 with all checks OK (GUI PATH reports
+  WARN on this box, matching gate-mcp); missing launcher, proxy without
+  `127.0.0.1`, and unwritable TMPDIR each print a readable diagnostic.

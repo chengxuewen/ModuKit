@@ -19,6 +19,7 @@ USAGE='usage: ./modukit.sh <task> [args...]
 common:
   ./modukit.sh demo <leg>      run a gallery demo (bare = stage1; unknown lists all)
   ./modukit.sh mcp status      MCP: pin/installed versions + index state
+  ./modukit.sh mcp doctor      MCP: read-only environment diagnosis (always exits 0)
   ./modukit.sh mcp setup       install/repair MCP packages at the pin
   ./modukit.sh mcp sync        incremental MCP sync
   ./modukit.sh mcp index       build (first run) or rebuild .codegraph

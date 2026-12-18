@@ -447,6 +447,8 @@ dated note rather than deleting it); run `run-selftests.sh` and
 
 ## 13. Change log
 
+- 2026-12-18: remaining agent-infra open items closed (GB-4 doctor half,
+  audit persistence, brainstorming parity); LSP probe still open; see section 19.
 - 2026-12-17: full-gate blocker resolved under adjudication A (`demo-ops-bridge`
   handshake read-buffer fix, `e2c38cd`); complete `scripts/check.sh` green
   (`ok=29 skip=1 fail=0`); see section 18.
@@ -585,3 +587,20 @@ decision deferred).
   fail=0)` on 2026-12-17 (log `/tmp/opencode/check-full-final.txt`, untracked).
 - **Open item**: push is the maintainer's explicit decision; no push was
   performed by this round.
+
+
+## 19. 2026-12-18 - remaining agent-infra open items
+
+- **GB-4 doctor half (closed)**: `modukit.sh mcp doctor` landed in
+  `scripts/agents/mcp-cli.py` with tests in `scripts/tests/test_mcp_doctor.py`;
+  evidence in `docs/plans/agent-governance-borrow/PLAN.md` section 11.
+- **Audit persistence (closed)**: the 2026-12-16 repo-audit paragraph is
+  present in `.agents/memorys/status.md` Repo Audit (verified 2026-12-18).
+- **Brainstorming skill port (closed)**: compared
+  `.agents/skills/brainstorming/SKILL.md` against the OpenDIADS @ `3143a58`
+  baseline; the ModuKit skill keeps the discovery, approach-choice and
+  hard-gate mechanisms, with donor-only dialogue scripts, UI mockup rounds,
+  separate `DESIGN.md` and mandatory builder round recorded as non-goals; the
+  stale superpowers preamble is absent. No port needed.
+- **LSP v2 behavior**: still pending (reproducible v2.5.1 probe not run in
+  this pass); `lsp: true` stays unchanged until the probe settles it.
