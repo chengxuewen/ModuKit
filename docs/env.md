@@ -144,7 +144,7 @@ recorded unfixed by ruling.
 | `cmake-smoke` | Full cold configure/build/ctest + two negative paths (`ci` runs configure-only). |
 | `msrv` | `cargo check --workspace` in the 1.88 env (`pixi run -e msrv msrv`). |
 | `vendor-test` | Vendor-shm lane (cold, not in the fast gate). |
-| `deny` | `cargo deny check licenses bans` when the tool resolves. |
+| `deny` | `cargo deny check licenses bans advisories` when the tool resolves (same command as `pixi.toml`). |
 | `configure` / `build` | CMake/IDE surface under `build/presets/default`. |
 
 ## Gate contract

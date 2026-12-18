@@ -24,11 +24,11 @@ You will get an acknowledgement, then a fix or a written decision on scope.
   (typed error arm - panics never cross the FFI boundary).
 - Every `unsafe` block carries a `// SAFETY:` rationale (see
   `.agents/rules/rust/security.md`).
-- The `cargo-deny` leg runs `cargo deny check licenses bans`: license policy and
-  banned crates are checked when the tool is available, and an offline skip is
-  recorded loudly, never silent. Dependency advisories are outside that command and
-  `deny.toml` carries no `[advisories]` section; this box has no outbound network,
-  so `cargo deny check advisories` and `cargo audit` cannot run here. Advisory
-  screening stays a maintainer-owned activity on a connected machine.
+- The `cargo-deny` leg runs `cargo deny check licenses bans advisories` (the same
+  command as the `deny` pixi task and the local gate): license policy, banned
+  crates and dependency advisories are checked when the pinned tool resolves; a
+  missing binary skips loudly with the fix, never silently.
+  `deny.toml` carries no `[advisories]` section, so cargo-deny uses its default
+  advisory database settings and the advisory leg runs as part of the gate.
 - Secrets must never enter the tree. Generated host layers, local MCP credentials
   (`.agents/mcp.local.json`), and local MCP echoes are gitignored.

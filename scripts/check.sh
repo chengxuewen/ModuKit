@@ -92,6 +92,7 @@ api-reference
 check-promises
 numbering
 doc-recon
+doc-facts
 ruling-evidence
 entry
 license
@@ -685,6 +686,13 @@ else note "skip numbering (no script)"; fi
 if [ -f scripts/check-doc-recon.sh ]; then
   bash scripts/check-doc-recon.sh || { note "FAIL doc-recon"; status=1; }
 else note "skip doc-recon (no script)"; fi
+
+# leg: doc-facts (H12): narrow machine-checkable doc truths - the docs/env.md
+# deny row vs the pixi.toml deny task, and SECURITY.md cargo-deny/advisory
+# statements vs the live deny.toml shape.
+if [ -f scripts/check-doc-facts.py ]; then
+  python3 scripts/check-doc-facts.py || { note "FAIL doc-facts"; status=1; }
+else note "skip doc-facts (no script)"; fi
 
 # leg: ruling-evidence (D117, C5 shape): from D117 on, a coverage claim in the
 # decision ledger must name the test or command that does the covering - the shape

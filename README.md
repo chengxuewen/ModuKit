@@ -1,12 +1,12 @@
 # ModuKit
 
 > **ModuKit Runtime** — an OSGi-style **bundle** and **service** framework with a polyglot extension toolkit.  
-> Rust core · C ABI · in-process & multi-process bundles · service registry · script hosts · optional UI composition / zero-copy SHM / remote WebRTC
+> Rust core · C ABI · in-process & multi-process bundles · service registry · script hosts · roadmap: optional UI composition / media data plane / remote WebRTC
 
 ModuKit is a **modular bundle host framework** for large-scale projects — large HMI, smart cockpit, multi-process UI hosts, remote streaming composition.
 
 - **Core**: bundle lifecycle management (in-process and multi-process), service registry, polyglot bindings, script extension.
-- **Optional extensions**: multi-process UI composition, zero-copy shared-memory transport, multi-machine remote WebRTC streaming.
+- **Optional extensions (roadmap)**: multi-process UI composition, the `modukit-transport` media/large-payload data plane, multi-machine remote WebRTC streaming.
 
 It does not try to be a single "do-it-all engine". A layered architecture decouples the core bundle framework from the optional UI/streaming extensions: embed it as a lightweight bundle system, or build a complete distributed HMI host.
 
@@ -47,7 +47,7 @@ authoritative as-built narrative.
 |---|---|
 | Bundle lifecycle | install / start / stop / uninstall; unified model for in-process (`cdylib` + C ABI) and multi-process bundles (supervisor-managed, crash isolation, auto-restart) |
 | Service registry | type-safe service discovery and dependency injection |
-| IPC abstraction | one interface over local sockets and shared memory; remote transport is roadmap (below) |
+| Control-plane IPC | frozen `proc_wire v1` plus the current copy bus; `modukit-transport` (socketpair/memfd, SCM_RIGHTS, optional vendor-shm) is the future media/large-payload data plane, not wired into core; remote transport is roadmap (below) |
 | Capability discovery | manifest capability declaration is shipped; platform checks (windowing, input injection, GPU sharing) are roadmap |
 | Polyglot bindings | C/C++ native · Python (generated ctypes, D100) · JS/Node (generated napi bridge, D102) - all generated from the C ABI; C# remains an unchosen option |
 
@@ -68,10 +68,10 @@ flowchart TD
     L1 -. optional .-> L4[Extension capabilities] --> L2
 ```
 
-- **Core**: bundle lifecycle, service registry, IPC abstraction, config & capability discovery
-- **Host**: stable C ABI, binding generation, script engine hosts, transport abstraction
+- **Core**: bundle lifecycle, service registry, frozen `proc_wire v1` control plane + current copy bus, config & capability discovery
+- **Host**: stable C ABI, binding generation, script engine hosts, process supervision
 - **Ecosystem**: native / managed / sandboxed / script bundles
-- **Extensions**: multi-process UI compositor, zero-copy SHM transport, remote WebRTC streaming
+- **Extensions**: multi-process UI compositor, future media/large-payload data plane through `modukit-transport`, remote WebRTC streaming
 
 ## Crate map
 
@@ -81,7 +81,7 @@ Shipped — workspace under `crates/` (v1 surface frozen STABLE, `docs/architect
 crates/modukit-core        # kernel: lifecycle, registry, manifest, bundle, bus, clock, logger,
                            #   executors (dl + exe) with supervisor, TL-versioned proc wire
 crates/modukit-runtime     # host binaries: modukit-run (shadow runner) · modukit-host (supervisor loop)
-crates/modukit-transport   # transport seam: socketpair/memfd, SCM_RIGHTS fd-passing, optional vendor-shm (iceoryx2)
+crates/modukit-transport   # future media/large-payload data-plane seam: socketpair/memfd, SCM_RIGHTS fd-passing, optional vendor-shm (iceoryx2)
 crates/modukit-codegen     # protoc plugin (protoc-gen-modukit): Rust skeletons, C ABI shades, fdset decoder
 crates/modukit-js           # generated napi bridge crate (D102; bin-like metric-exempt, D103)
 crates/modukit-bundle       # pack/install/uninstall/verify CLI (WP2); -bundle-identity = build.rs helper
@@ -109,7 +109,7 @@ modukit-platform-linux / win / macos
 Five stages per the whitepaper implementation path:
 
 - [x] **Stage 1** — in-process bundle kernel: OSGi-style lifecycle & service registry — closed 2026-10-16 ([plan of record](docs/plans/_archive/stage-1/PLAN.md))
-- [x] **Stage 2** — multi-process bundles & zero-copy IPC: iceoryx2 local zero-copy + SCM_RIGHTS fd-passing — closed 2026-10-18 (Zenoh remote carrier and the I420 media plane stay trigger-gated per D89-K3) ([plan of record](docs/plans/_archive/stage-2/PLAN.md))
+- [x] **Stage 2** — multi-process bundles & transport seam: SCM_RIGHTS fd-passing + optional vendor-shm (iceoryx2) seam; control plane stays `proc_wire v1` + copy bus — closed 2026-10-18 (Zenoh remote carrier and the I420 media plane stay trigger-gated per D89-K3) ([plan of record](docs/plans/_archive/stage-2/PLAN.md))
 - [x] **Stage 3** — re-scoped to stability & docs hardening (UI composition demoted to research tier per D89-K2) — accepted and closed 2026-10-19 ([plan of record](docs/plans/_archive/stage-3/PLAN.md))
 - [x] **Stage 4** — INFRA volume: bindings / communication / debugging — C/C++ line shipped M1+M2+M3 (embed face, sup rung, service-call door); accepted and closed 2026-10-21 ([plan of record](docs/plans/_archive/stage-4/PLAN.md))
 - [ ] **Stage 5** — remote WebRTC: encode, stream, route input back (renumbered by the §12 amendment; the polyglot & script ecosystem line dissolved into stage-4 wave-2 candidates)
