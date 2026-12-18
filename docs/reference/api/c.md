@@ -53,6 +53,7 @@ A `dl` manifest is served by the in-process rung; an `exe` manifest is served by
 | `MODUKIT_SERVICE_CALL_FAILED` | `25` |
 | `MODUKIT_DEFERRAL_DECLINED` | `26` |
 | `MODUKIT_CLOCK_DIAL_REFUSED` | `27` |
+| `MODUKIT_CONFIG_INVALID` | `28` |
 
 ### `modukit_bundle_state`
 

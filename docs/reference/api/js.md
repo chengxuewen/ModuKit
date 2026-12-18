@@ -55,6 +55,7 @@ The wrappers mirror the C enums with the `MODUKIT_` name prefix dropped; values 
 | `SERVICE_CALL_FAILED` | `25` |
 | `DEFERRAL_DECLINED` | `26` |
 | `CLOCK_DIAL_REFUSED` | `27` |
+| `CONFIG_INVALID` | `28` |
 
 ### `BundleState`
 

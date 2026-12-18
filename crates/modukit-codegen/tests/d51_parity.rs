@@ -68,6 +68,7 @@ const D51_LEDGER: &[&str] = &[
     "SERVICE_CALL_FAILED",
     "DEFERRAL_DECLINED",
     "CLOCK_DIAL_REFUSED",
+    "CONFIG_INVALID",
     "SCHEMA_INVALID",
     "NOT_FOUND",
     "EPOCH_EXPIRED",
@@ -138,7 +139,7 @@ fn ledger_enum_is_the_adjudicated_dictionary() {
         ledger, frozen,
         "org.modukit.runtime.proto KernelCode drifted from the D51 list"
     );
-    assert_eq!(ledger.len(), 19);
+    assert_eq!(ledger.len(), 20);
 }
 
 #[test]

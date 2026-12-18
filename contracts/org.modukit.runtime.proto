@@ -91,6 +91,8 @@ enum KernelCode {
   SERVICE_CALL_FAILED = 25;
   DEFERRAL_DECLINED = 26;
   CLOCK_DIAL_REFUSED = 27;
+  // H8/R4-6 append-only tail (D83): persisted config corrupt/unreadable
+  CONFIG_INVALID = 28;
 }
 
 // Stage-5 N2 (D96 ruling 4): the `exe` HELLO handshake record. The byte

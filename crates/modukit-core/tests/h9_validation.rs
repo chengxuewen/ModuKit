@@ -100,6 +100,9 @@ fn config_persistence_rejects_invalid_bundle_id() {
         matches!(err, modukit_core::config::ConfigError::InvalidBundle { .. }),
         "{err}"
     );
-    assert!(read_persisted_values(&root, &bad).is_empty());
+    assert!(matches!(
+        read_persisted_values(&root, &bad),
+        Err(modukit_core::config::ConfigError::InvalidBundle { .. })
+    ));
     let _ = std::fs::remove_dir_all(&root);
 }

@@ -736,6 +736,13 @@ impl Kernel {
         self.config.get(bundle, key)
     }
 
+    /// H8: the typed persisted-config load error, if the config root was
+    /// corrupt or unreadable at construction.
+    #[must_use]
+    pub fn config_error(&self) -> Option<crate::config::ConfigError> {
+        self.config.load_error()
+    }
+
     /// S4 ops face: one row per REQUIRED dependency, with its loss policy
     /// and current presence — the `dm` diagnose command's data source
     /// (bundle-management-plan S4; the celix `dm wtf` shape).

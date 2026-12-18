@@ -40,6 +40,9 @@ pub(crate) const NEG_DEFERRAL_DECLINED: i32 = -26;
 /// The header pins it: the dial on a Real-domain clock is a refusal, never
 /// a silent no-op.
 pub(crate) const NEG_CLOCK_DIAL_REFUSED: i32 = -27;
+
+/// H8/R4-6: persisted config corrupt or unreadable (D83 tail-add).
+pub(crate) const NEG_CONFIG_INVALID: i32 = -28;
 /// A resumable-read cursor pointing past the ring's end.
 pub(crate) const NEG_EPOCH_EXPIRED: i32 = -15;
 
@@ -75,6 +78,7 @@ pub(crate) fn d51_number(name: &str) -> i32 {
         "SERVICE_CALL_FAILED" => 25,
         "DEFERRAL_DECLINED" => 26,
         "CLOCK_DIAL_REFUSED" => 27,
+        "CONFIG_INVALID" => 28,
         _ => 10,
     }
 }
@@ -414,6 +418,10 @@ mod tests {
         assert_eq!(d51_number("NOT_FOUND"), 14);
         assert_eq!(d51_number("DEFERRAL_DECLINED"), 26);
         assert_eq!(d51_number("CLOCK_DIAL_REFUSED"), 27);
+        assert_eq!(d51_number("CONFIG_INVALID"), 28);
+        assert_eq!(NEG_CONFIG_INVALID, -28);
+        assert_eq!(d51_number("CONFIG_INVALID"), 28);
+        assert_eq!(NEG_CONFIG_INVALID, -28);
         assert_eq!(d51_number("NO_SUCH_NAME"), 10);
     }
 

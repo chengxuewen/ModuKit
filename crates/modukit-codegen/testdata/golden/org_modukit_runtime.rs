@@ -99,6 +99,8 @@ pub enum KernelCode {
     DEFERRAL_DECLINED = 26,
     /// tag 27.
     CLOCK_DIAL_REFUSED = 27,
+    /// tag 28.
+    CONFIG_INVALID = 28,
 }
 
 impl KernelCode {
@@ -133,6 +135,7 @@ impl KernelCode {
             25 => Self::SERVICE_CALL_FAILED,
             26 => Self::DEFERRAL_DECLINED,
             27 => Self::CLOCK_DIAL_REFUSED,
+            28 => Self::CONFIG_INVALID,
             _ => Self::KERNEL_CODE_UNSPECIFIED,
         }
     }

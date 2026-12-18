@@ -19,6 +19,7 @@
 //! outright.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -36,6 +37,8 @@ pub enum ConfigError {
     Persist(String),
     /// The bundle id is not a valid reverse-DNS path component (H9).
     InvalidBundle { bundle: String, reason: String },
+    /// A persisted config file could not be read or parsed (H8).
+    Load { path: String, reason: String },
 }
 
 impl std::fmt::Display for ConfigError {
@@ -49,6 +52,9 @@ impl std::fmt::Display for ConfigError {
             ConfigError::Persist(what) => write!(f, "config persistence failed: {what}"),
             ConfigError::InvalidBundle { bundle, reason } => {
                 write!(f, "config bundle id {bundle:?} is invalid: {reason}")
+            }
+            ConfigError::Load { path, reason } => {
+                write!(f, "config load failed for {path}: {reason}")
             }
         }
     }
@@ -66,6 +72,7 @@ pub struct ConfigAdmin {
     live: Arc<Mutex<BTreeMap<BundleId, BTreeSet<String>>>>,
     bus: Option<Arc<Bus>>,
     dir: Option<PathBuf>,
+    load_error: Arc<Mutex<Option<ConfigError>>>,
 }
 
 impl Clone for ConfigAdmin {
@@ -75,6 +82,7 @@ impl Clone for ConfigAdmin {
             live: Arc::clone(&self.live),
             bus: self.bus.clone(),
             dir: self.dir.clone(),
+            load_error: Arc::clone(&self.load_error),
         }
     }
 }
@@ -88,6 +96,7 @@ impl ConfigAdmin {
             live: Arc::new(Mutex::new(BTreeMap::new())),
             bus: None,
             dir: None,
+            load_error: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -110,11 +119,46 @@ impl ConfigAdmin {
         self
     }
 
+    /// The first typed load error recorded by `with_persistence`, if any
+    /// (H8: constructors stay infallible; Host/CLI/C ABI preflight reads it).
+    #[must_use]
+    pub fn load_error(&self) -> Option<ConfigError> {
+        self.load_error
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    fn record_load_error(&self, path: &Path, reason: impl Into<String>) {
+        let mut slot = self
+            .load_error
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if slot.is_none() {
+            *slot = Some(ConfigError::Load {
+                path: path.display().to_string(),
+                reason: reason.into(),
+            });
+        }
+    }
+
     fn load(&self, root: &Path) {
-        let Ok(entries) = std::fs::read_dir(root) else {
-            return; // first boot: nothing persisted yet
+        let entries = match std::fs::read_dir(root) {
+            Ok(entries) => entries,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return, // first boot
+            Err(err) => {
+                self.record_load_error(root, err.to_string());
+                return;
+            }
         };
-        for entry in entries.flatten() {
+        for entry in entries {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(err) => {
+                    self.record_load_error(root, err.to_string());
+                    continue;
+                }
+            };
             let slot = entry.path();
             if !slot.is_dir() {
                 continue; // flat `<id>.toml` files are the retired layout
@@ -126,11 +170,21 @@ impl ConfigAdmin {
                 continue;
             }
             let bundle = BundleId::new(stem.to_string());
-            let Ok(text) = std::fs::read_to_string(slot.join("config.toml")) else {
-                continue;
+            let file = slot.join("config.toml");
+            let text = match std::fs::read_to_string(&file) {
+                Ok(text) => text,
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(err) => {
+                    self.record_load_error(&file, err.to_string());
+                    continue;
+                }
             };
-            let Ok(values) = toml::from_str::<BTreeMap<String, String>>(&text) else {
-                continue; // a corrupt file never wedges the boot
+            let values = match toml::from_str::<BTreeMap<String, String>>(&text) {
+                Ok(values) => values,
+                Err(err) => {
+                    self.record_load_error(&file, err.to_string());
+                    continue;
+                }
             };
             let mut store = self.store.lock().unwrap_or_else(PoisonError::into_inner);
             for (key, value) in values {
@@ -250,8 +304,25 @@ impl ConfigAdmin {
         let text = toml::to_string(&values).map_err(|e| ConfigError::Persist(e.to_string()))?;
         let slot = root.join(bundle.as_str());
         std::fs::create_dir_all(&slot).map_err(|e| ConfigError::Persist(e.to_string()))?;
-        std::fs::write(slot.join("config.toml"), text)
-            .map_err(|e| ConfigError::Persist(e.to_string()))
+        let target = slot.join("config.toml");
+        let tmp = slot.join("config.toml.tmp");
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(&tmp)
+            .map_err(|e| ConfigError::Persist(format!("{}: {e}", tmp.display())))?;
+        file.write_all(text.as_bytes())
+            .map_err(|e| ConfigError::Persist(format!("{}: {e}", tmp.display())))?;
+        file.sync_all()
+            .map_err(|e| ConfigError::Persist(format!("{}: {e}", tmp.display())))?;
+        drop(file);
+        std::fs::rename(&tmp, &target)
+            .map_err(|e| ConfigError::Persist(format!("{}: {e}", target.display())))?;
+        let dir = std::fs::File::open(&slot)
+            .map_err(|e| ConfigError::Persist(format!("{}: {e}", slot.display())))?;
+        dir.sync_all()
+            .map_err(|e| ConfigError::Persist(format!("{}: {e}", slot.display())))
     }
 }
 
@@ -265,15 +336,31 @@ impl Default for ConfigAdmin {
 /// slot (`<data_root>/<bundle-id>/config.toml`). Missing/corrupt files answer
 /// an empty map (the host boot path reports only declared keys it can apply).
 #[must_use]
-pub fn read_persisted_values(data_root: &Path, bundle: &BundleId) -> BTreeMap<String, String> {
-    if crate::identity::validate_reverse_dns(bundle.as_str()).is_err() {
-        return BTreeMap::new();
-    }
+pub fn read_persisted_values(
+    data_root: &Path,
+    bundle: &BundleId,
+) -> Result<BTreeMap<String, String>, ConfigError> {
+    crate::identity::validate_reverse_dns(bundle.as_str()).map_err(|reason| {
+        ConfigError::InvalidBundle {
+            bundle: bundle.as_str().to_string(),
+            reason: reason.to_string(),
+        }
+    })?;
     let path = data_root.join(bundle.as_str()).join("config.toml");
-    let Ok(text) = std::fs::read_to_string(&path) else {
-        return BTreeMap::new();
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
+        Err(err) => {
+            return Err(ConfigError::Load {
+                path: path.display().to_string(),
+                reason: err.to_string(),
+            });
+        }
     };
-    toml::from_str::<BTreeMap<String, String>>(&text).unwrap_or_default()
+    toml::from_str::<BTreeMap<String, String>>(&text).map_err(|err| ConfigError::Load {
+        path: path.display().to_string(),
+        reason: err.to_string(),
+    })
 }
 
 #[cfg(test)]
@@ -354,4 +441,58 @@ mod tests {
     }
 
     struct Svc;
+}
+
+#[cfg(test)]
+mod h8_tests {
+    use super::*;
+
+    fn scratch(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("modukit-h8-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn corrupt_persisted_toml_is_a_typed_load_error() {
+        let root = scratch("corrupt");
+        let slot = root.join("com.acme.b");
+        std::fs::create_dir_all(&slot).unwrap();
+        std::fs::write(slot.join("config.toml"), "k = [not valid").unwrap();
+        let admin = ConfigAdmin::new().with_persistence(root.clone());
+        assert!(matches!(admin.load_error(), Some(ConfigError::Load { .. })));
+        let bundle = BundleId::new("com.acme.b".into());
+        assert!(matches!(
+            read_persisted_values(&root, &bundle),
+            Err(ConfigError::Load { .. })
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn unreadable_persisted_config_is_a_typed_load_error() {
+        let root = scratch("unreadable");
+        let slot = root.join("com.acme.b");
+        std::fs::create_dir_all(slot.join("config.toml")).unwrap();
+        let admin = ConfigAdmin::new().with_persistence(root.clone());
+        assert!(matches!(admin.load_error(), Some(ConfigError::Load { .. })));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn set_writes_atomically_and_leaves_no_temp_file() {
+        let root = scratch("atomic");
+        let admin = ConfigAdmin::new().with_persistence(root.clone());
+        let bundle = BundleId::new("com.acme.b".into());
+        admin.declare(bundle.clone(), vec!["k".into()]);
+        admin.set(&bundle, "k", "v").unwrap();
+        let slot = root.join("com.acme.b");
+        assert!(slot.join("config.toml").is_file());
+        assert!(!slot.join("config.toml.tmp").exists());
+        let fresh = ConfigAdmin::new().with_persistence(root.clone());
+        assert!(fresh.load_error().is_none());
+        assert_eq!(fresh.get(&bundle, "k").as_deref(), Some("v"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

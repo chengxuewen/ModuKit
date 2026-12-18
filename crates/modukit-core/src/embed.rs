@@ -100,6 +100,21 @@ fn ambient() -> MutexGuard<'static, Ambient> {
         .unwrap_or_else(PoisonError::into_inner)
 }
 
+/// H8/R4-6: every verb that initializes or uses the ambient kernel refuses
+/// with CONFIG_INVALID when its persisted config root failed to load.
+fn ambient_ready() -> Result<MutexGuard<'static, Ambient>, i32> {
+    let k = ambient();
+    config_gate(&k.0)?;
+    Ok(k)
+}
+
+pub(crate) fn config_gate(kernel: &Kernel) -> Result<(), i32> {
+    if kernel.config_error().is_some() {
+        return Err(codec::NEG_CONFIG_INVALID);
+    }
+    Ok(())
+}
+
 /// Kernel-owned static string storage behind `out_plugin_id` (decision 3).
 static BUNDLE_IDS: LazyLock<Mutex<HashMap<String, &'static CStr>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -135,7 +150,10 @@ pub(crate) fn lifecycle_move(
     let Some(s) = cstr_arg(id) else {
         return codec::NEG_SCHEMA_INVALID;
     };
-    let k = ambient();
+    let k = match ambient_ready() {
+        Ok(k) => k,
+        Err(code) => return code,
+    };
     let result = door(&k.0, &BundleId::new(s.to_string()));
     // S3-1b: lifecycle mutations feed the dependency monitor - drain at the
     // verb tail (outside the kernel locks; the depth guard bounds the
@@ -170,7 +188,10 @@ pub extern "C" fn modukit_install(
             Ok(m) => m,
             Err(err) => return -codec::d51_number(err.code()),
         };
-        let k = ambient();
+        let k = match ambient_ready() {
+            Ok(k) => k,
+            Err(code) => return code,
+        };
         let id = match k.0.install(manifest) {
             Ok(id) => id,
             Err(err) => return codec::neg_kernel(&err),
@@ -224,7 +245,10 @@ pub extern "C" fn modukit_state(id: *const c_char, out_state: *mut i32) -> i32 {
         let Some(s) = cstr_arg(id) else {
             return codec::NEG_SCHEMA_INVALID;
         };
-        let k = ambient();
+        let k = match ambient_ready() {
+            Ok(k) => k,
+            Err(code) => return code,
+        };
         match k.0.state(&BundleId::new(s.to_string())) {
             Ok(state) => {
                 // SAFETY: `out_state` checked non-null above.
@@ -261,7 +285,10 @@ pub extern "C" fn modukit_service_call(
         if response.is_null() {
             return codec::NEG_SCHEMA_INVALID;
         }
-        let k = ambient();
+        let k = match ambient_ready() {
+            Ok(k) => k,
+            Err(code) => return code,
+        };
         let registry = k.0.registry();
         // D113: address by the canonical id the caller named. Several native
         // services may be live at once; each id reaches its own service.
@@ -310,7 +337,11 @@ pub extern "C" fn modukit_bus_publish(
         if let Some(rc) = crate::embed_sup::publish_if_active(&tid, q, bytes) {
             return rc;
         }
-        ambient().0.bus().publish(&tid, q, bytes.to_vec());
+        let k = match ambient_ready() {
+            Ok(k) => k,
+            Err(code) => return code,
+        };
+        k.0.bus().publish(&tid, q, bytes.to_vec());
         0
     })
 }
@@ -333,7 +364,10 @@ pub extern "C" fn modukit_bus_subscribe(topic: *const c_char, out_queue_id: *mut
         // (sticky latch); recv/unsubscribe stay queue-id lookups.
         let subscribed = match crate::embed_sup::subscribe_if_active(&tid) {
             Some(result) => result,
-            None => ambient().0.bus().subscribe(&tid),
+            None => match ambient_ready() {
+                Ok(k) => k.0.bus().subscribe(&tid),
+                Err(code) => return code,
+            },
         };
         let rx = match subscribed {
             Ok(rx) => rx,
@@ -429,7 +463,11 @@ pub extern "C" fn modukit_clock_now(out_now_ns: *mut i64) -> i32 {
         if out_now_ns.is_null() {
             return codec::NEG_SCHEMA_INVALID;
         }
-        let raw = ambient().0.clock().now().raw();
+        let k = match ambient_ready() {
+            Ok(k) => k,
+            Err(code) => return code,
+        };
+        let raw = k.0.clock().now().raw();
         // SAFETY: `out_now_ns` checked non-null above.
         unsafe { *out_now_ns = i64::try_from(raw).unwrap_or(i64::MAX) };
         0
@@ -446,7 +484,10 @@ pub extern "C" fn modukit_clock_advance(delta_ns: i64) -> i32 {
         if delta_ns < 0 {
             return codec::NEG_SCHEMA_INVALID;
         }
-        let k = ambient();
+        let k = match ambient_ready() {
+            Ok(k) => k,
+            Err(code) => return code,
+        };
         if k.0.clock().domain() == ClockDomain::Real {
             return codec::NEG_CLOCK_DIAL_REFUSED;
         }
@@ -467,7 +508,10 @@ pub extern "C" fn modukit_introspect_snapshot(
         if out_len.is_null() {
             return codec::NEG_SCHEMA_INVALID;
         }
-        let k = ambient();
+        let k = match ambient_ready() {
+            Ok(k) => k,
+            Err(code) => return code,
+        };
         let Some(snap) = k.0.registry().acquire::<Snapshot>() else {
             return codec::NEG_KERNEL_BUG;
         };
@@ -496,7 +540,10 @@ pub extern "C" fn modukit_introspect_events(
         if out_len.is_null() || out_seq.is_null() {
             return codec::NEG_SCHEMA_INVALID;
         }
-        let k = ambient();
+        let k = match ambient_ready() {
+            Ok(k) => k,
+            Err(code) => return code,
+        };
         let obs = k.0.observatory();
         if since_seq > obs.last_seq() {
             return codec::NEG_EPOCH_EXPIRED;
@@ -525,7 +572,10 @@ pub extern "C" fn modukit_event_fd() -> i32 {
             if let Some(fd) = *slot {
                 return fd;
             }
-            let k = ambient();
+            let k = match ambient_ready() {
+                Ok(k) => k,
+                Err(code) => return code,
+            };
             let (kernel_side, host_side) = match std::os::unix::net::UnixStream::pair() {
                 Ok(pair) => pair,
                 Err(_) => return -10, // CONTRACT_VIOLATION: no descriptor on this box
@@ -571,7 +621,10 @@ pub extern "C" fn modukit_embed_find_services(
         let Some(filter_str) = cstr_arg(filter) else {
             return codec::NEG_SCHEMA_INVALID;
         };
-        let k = ambient();
+        let k = match ambient_ready() {
+            Ok(k) => k,
+            Err(code) => return code,
+        };
         let hits = match k.0.registry().find(filter_str) {
             Ok(hits) => hits,
             Err(_) => return codec::NEG_SCHEMA_INVALID,

@@ -57,6 +57,7 @@ enum class KernelCode : int32_t {
   SERVICE_CALL_FAILED = 25,
   DEFERRAL_DECLINED = 26,
   CLOCK_DIAL_REFUSED = 27,
+  CONFIG_INVALID = 28,
 };
 
 /* typed mirror of `modukit_bundle_state` - values verbatim, the MODUKIT_ name

@@ -46,6 +46,14 @@ fn supervisor() -> MutexGuard<'static, AmbientSup> {
     SUPERVISOR.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// H8/R4-6: every sup verb refuses with CONFIG_INVALID when the ambient
+/// supervisor's persisted config root failed to load.
+fn supervisor_ready() -> Result<MutexGuard<'static, AmbientSup>, i32> {
+    let sup = supervisor();
+    crate::embed::config_gate(sup.0.kernel())?;
+    Ok(sup)
+}
+
 /// Route a host C publish to the supervisor bus once the exe rung is in use.
 /// D108's hook lives on this bus, not on the in-process ambient kernel.
 pub(crate) fn publish_if_active(
@@ -92,7 +100,10 @@ pub extern "C" fn modukit_sup_install(
             Ok(m) => m,
             Err(err) => return -codec::d51_number(err.code()),
         };
-        let sup = supervisor();
+        let sup = match supervisor_ready() {
+            Ok(sup) => sup,
+            Err(code) => return code,
+        };
         SUPERVISOR_ACTIVE.store(true, Ordering::Relaxed);
         let kernel = sup.0.kernel();
         let id = match kernel.install(manifest) {
@@ -122,7 +133,10 @@ pub extern "C" fn modukit_sup_stop(id: *const c_char) -> i32 {
         let Some(s) = cstr_arg(id) else {
             return codec::NEG_SCHEMA_INVALID;
         };
-        let sup = supervisor();
+        let sup = match supervisor_ready() {
+            Ok(sup) => sup,
+            Err(code) => return code,
+        };
         match sup.0.kernel().stop(&BundleId::new(s.to_string())) {
             Ok(()) => 0,
             Err(err) => codec::neg_kernel(&err),
@@ -141,7 +155,10 @@ pub extern "C" fn modukit_sup_state(id: *const c_char, out_state: *mut i32) -> i
         let Some(s) = cstr_arg(id) else {
             return codec::NEG_SCHEMA_INVALID;
         };
-        let sup = supervisor();
+        let sup = match supervisor_ready() {
+            Ok(sup) => sup,
+            Err(code) => return code,
+        };
         match sup.0.kernel().state(&BundleId::new(s.to_string())) {
             Ok(state) => {
                 // SAFETY: `out_state` checked non-null above.
@@ -163,7 +180,10 @@ pub extern "C" fn modukit_sup_step(out_actions: *mut i32) -> i32 {
         if out_actions.is_null() {
             return codec::NEG_SCHEMA_INVALID;
         }
-        let sup = supervisor();
+        let sup = match supervisor_ready() {
+            Ok(sup) => sup,
+            Err(code) => return code,
+        };
         let report = sup.0.step();
         // SAFETY: `out_actions` checked non-null above.
         unsafe {
@@ -190,7 +210,10 @@ pub extern "C" fn modukit_sup_dial(
         let Some(s) = cstr_arg(id) else {
             return codec::NEG_SCHEMA_INVALID;
         };
-        let sup = supervisor();
+        let sup = match supervisor_ready() {
+            Ok(sup) => sup,
+            Err(code) => return code,
+        };
         match sup.0.dial(
             &BundleId::new(s.to_string()),
             Duration::from_nanos(delta_ns as u64),
@@ -220,7 +243,10 @@ pub extern "C" fn modukit_sup_restart(id: *const c_char, out_revive: *mut i32) -
         let Some(s) = cstr_arg(id) else {
             return codec::NEG_SCHEMA_INVALID;
         };
-        let sup = supervisor();
+        let sup = match supervisor_ready() {
+            Ok(sup) => sup,
+            Err(code) => return code,
+        };
         match sup.0.revive(&BundleId::new(s.to_string())) {
             Ok(outcome) => {
                 // SAFETY: `out_revive` checked non-null above.
@@ -246,7 +272,10 @@ pub extern "C" fn modukit_sup_uninstall(id: *const c_char) -> i32 {
         let Some(s) = cstr_arg(id) else {
             return codec::NEG_SCHEMA_INVALID;
         };
-        let sup = supervisor();
+        let sup = match supervisor_ready() {
+            Ok(sup) => sup,
+            Err(code) => return code,
+        };
         match sup.0.kernel().uninstall(&BundleId::new(s.to_string())) {
             Ok(()) => 0,
             Err(err) => codec::neg_kernel(&err),
@@ -283,7 +312,10 @@ pub extern "C" fn modukit_sup_service_call(
         if response.is_null() {
             return codec::NEG_SCHEMA_INVALID;
         }
-        let sup = supervisor();
+        let sup = match supervisor_ready() {
+            Ok(sup) => sup,
+            Err(code) => return code,
+        };
         let registry = sup.0.kernel().registry();
         // D114: address by the canonical id the caller named. Several
         // proxied services may be live at once; each id reaches its own proxy.

@@ -437,6 +437,10 @@ fn run(
 
     // The production pair in one constructor (proc_supervisor.rs with_clock).
     let sup = Supervisor::with_clock(Clock::new(domain));
+    if let Some(err) = sup.kernel().config_error() {
+        eprintln!("modukit-host: config: {err}");
+        return 9;
+    }
     let mut log_sink = match log_file {
         Some(path) => match log_sink::LogSink::open(Path::new(path), log_stderr) {
             Ok(sink) => Some(sink),
@@ -871,6 +875,10 @@ fn run_entries(
     } else {
         Supervisor::with_clock(Clock::new(domain))
     };
+    if let Some(err) = sup.kernel().config_error() {
+        eprintln!("modukit-host: config: {err}");
+        return 9;
+    }
     let mut log_sink = match log_file {
         Some(path) => match log_sink::LogSink::open(Path::new(path), log_stderr) {
             Ok(sink) => Some(sink),
@@ -918,7 +926,17 @@ fn run_entries(
     }
     if let Some(data_root) = data_root {
         for entry in &entries {
-            let persisted = modukit_core::config::read_persisted_values(data_root, &entry.id);
+            let persisted = match modukit_core::config::read_persisted_values(data_root, &entry.id)
+            {
+                Ok(values) => values,
+                Err(err) => {
+                    eprintln!("modukit-host: config {}: {err}", entry.id);
+                    for id in installed.iter().rev() {
+                        let _ = sup.kernel().uninstall(id);
+                    }
+                    return 9;
+                }
+            };
             for (key, value) in persisted {
                 if let Err(err) = sup.kernel().set_config(&entry.id, &key, &value) {
                     eprintln!("modukit-host: persisted config {} {key}: {err}", entry.id);

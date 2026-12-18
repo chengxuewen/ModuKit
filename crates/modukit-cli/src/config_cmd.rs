@@ -163,11 +163,14 @@ fn resolve_manifest(root: &Path, id: &str) -> Result<Manifest, String> {
     Ok(manifest)
 }
 
-fn admin_for(manifest: &Manifest, root: &Path) -> ConfigAdmin {
+fn admin_for(manifest: &Manifest, root: &Path) -> Result<ConfigAdmin, String> {
     let admin = ConfigAdmin::new().with_persistence(root.join("data"));
+    if let Some(err) = admin.load_error() {
+        return Err(format!("config load failed: {err}"));
+    }
     admin.declare(manifest.id.clone(), manifest.config_live.clone());
     admin.seed(&manifest.id, manifest.config_defaults.clone());
-    admin
+    Ok(admin)
 }
 
 fn require_live(manifest: &Manifest, key: &str) -> Result<(), String> {
@@ -191,7 +194,7 @@ pub fn run(command: ConfigCommand) -> Result<(), String> {
         } => {
             let manifest = resolve_manifest(&root, &id)?;
             require_live(&manifest, &key)?;
-            let admin = admin_for(&manifest, &root);
+            let admin = admin_for(&manifest, &root)?;
             let bundle = BundleId::new(id.clone());
             admin
                 .set(&bundle, &key, &value)
@@ -202,7 +205,7 @@ pub fn run(command: ConfigCommand) -> Result<(), String> {
         ConfigCommand::Get { root, id, key } => {
             let manifest = resolve_manifest(&root, &id)?;
             require_live(&manifest, &key)?;
-            let admin = admin_for(&manifest, &root);
+            let admin = admin_for(&manifest, &root)?;
             let bundle = BundleId::new(id.clone());
             match admin.get(&bundle, &key) {
                 Some(value) => {
@@ -229,7 +232,7 @@ pub fn run(command: ConfigCommand) -> Result<(), String> {
             };
             for id in ids {
                 let manifest = resolve_manifest(&root, &id)?;
-                let admin = admin_for(&manifest, &root);
+                let admin = admin_for(&manifest, &root)?;
                 let bundle = BundleId::new(id.clone());
                 let values: BTreeMap<String, String> = admin
                     .list(&bundle)

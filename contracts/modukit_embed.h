@@ -28,7 +28,7 @@ extern "C" {
 #define MODUKIT_EMBED_ABI_VERSION 1u
 
 /* ------------------------------------------------------------------ */
-/* D51 kernel error dictionary mirror (the 19-name KernelCode enum of
+/* D51 kernel error dictionary mirror (the 20-name KernelCode enum of
  * contracts/org.modukit.runtime.proto; numeric values copied VERBATIM,
  * RESERVED_n slots keep their slot numbers frozen).
  * Return channel: every verb returns 0 on success, a negative value of
@@ -66,7 +66,9 @@ typedef enum modukit_kernel_code {
     MODUKIT_IDENTITY_MISMATCH = 24,
     MODUKIT_SERVICE_CALL_FAILED = 25,
     MODUKIT_DEFERRAL_DECLINED = 26,
-    MODUKIT_CLOCK_DIAL_REFUSED = 27
+    MODUKIT_CLOCK_DIAL_REFUSED = 27,
+    /* H8/R4-6 append-only tail (D83): persisted config load failed */
+    MODUKIT_CONFIG_INVALID = 28
 } modukit_kernel_code;
 
 /* Bundle lifecycle states - numeric mirror of `lifecycle::BundleState`

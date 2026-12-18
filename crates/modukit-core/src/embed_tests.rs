@@ -622,3 +622,22 @@ fn guard_catches_panics_so_nothing_unwinds_into_c() {
     assert!(answer.is_ok(), "guard itself must not unwind");
     assert_eq!(answer.unwrap(), codec::NEG_KERNEL_BUG);
 }
+
+#[test]
+fn config_gate_returns_config_invalid_for_corrupt_root() {
+    let root = std::env::temp_dir().join(format!("modukit-embed-h8-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let slot = root.join("com.acme.b");
+    std::fs::create_dir_all(&slot).unwrap();
+    std::fs::write(slot.join("config.toml"), "k = [bad").unwrap();
+    let k = Kernel::with_clock_and_executor_at_root(
+        crate::clock::Clock::new(crate::clock::ClockDomain::Real),
+        Box::new(crate::executor::DlopenExecutor::new()),
+        root.clone(),
+    );
+    assert_eq!(
+        crate::embed::config_gate(&k),
+        Err(codec::NEG_CONFIG_INVALID)
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}

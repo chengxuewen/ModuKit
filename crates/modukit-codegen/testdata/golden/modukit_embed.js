@@ -28,82 +28,82 @@ if (!addonPath) {
 }
 const addon = require(nodePath.resolve(addonPath));
 
-/** int32_t modukit_embed_abi_version(void) - contracts/modukit_embed.h:128 */
+/** int32_t modukit_embed_abi_version(void) - contracts/modukit_embed.h:130 */
 exports.modukit_embed_abi_version = addon.modukit_embed_abi_version;
 
-/** int32_t modukit_install(const char *manifest_toml, const char **out_plugin_id) - contracts/modukit_embed.h:139 */
+/** int32_t modukit_install(const char *manifest_toml, const char **out_plugin_id) - contracts/modukit_embed.h:141 */
 exports.modukit_install = addon.modukit_install;
 
-/** int32_t modukit_uninstall(const char *id) - contracts/modukit_embed.h:144 */
+/** int32_t modukit_uninstall(const char *id) - contracts/modukit_embed.h:146 */
 exports.modukit_uninstall = addon.modukit_uninstall;
 
-/** int32_t modukit_resolve(const char *id) - contracts/modukit_embed.h:149 */
+/** int32_t modukit_resolve(const char *id) - contracts/modukit_embed.h:151 */
 exports.modukit_resolve = addon.modukit_resolve;
 
-/** int32_t modukit_start(const char *id) - contracts/modukit_embed.h:153 */
+/** int32_t modukit_start(const char *id) - contracts/modukit_embed.h:155 */
 exports.modukit_start = addon.modukit_start;
 
-/** int32_t modukit_stop(const char *id) - contracts/modukit_embed.h:157 */
+/** int32_t modukit_stop(const char *id) - contracts/modukit_embed.h:159 */
 exports.modukit_stop = addon.modukit_stop;
 
-/** int32_t modukit_state(const char *id, int32_t *out_state) - contracts/modukit_embed.h:160 */
+/** int32_t modukit_state(const char *id, int32_t *out_state) - contracts/modukit_embed.h:162 */
 exports.modukit_state = addon.modukit_state;
 
-/** int32_t modukit_service_call(const char *service_id, const char *method, const uint8_t *input, size_t input_len, uint8_t *response, size_t response_cap) - contracts/modukit_embed.h:172 */
+/** int32_t modukit_service_call(const char *service_id, const char *method, const uint8_t *input, size_t input_len, uint8_t *response, size_t response_cap) - contracts/modukit_embed.h:174 */
 exports.modukit_service_call = addon.modukit_service_call;
 
-/** int32_t modukit_bus_publish(const char *topic, int32_t qos, const uint8_t *value, size_t value_len) - contracts/modukit_embed.h:184 */
+/** int32_t modukit_bus_publish(const char *topic, int32_t qos, const uint8_t *value, size_t value_len) - contracts/modukit_embed.h:186 */
 exports.modukit_bus_publish = addon.modukit_bus_publish;
 
-/** int32_t modukit_bus_subscribe(const char *topic, int32_t *out_queue_id) - contracts/modukit_embed.h:193 */
+/** int32_t modukit_bus_subscribe(const char *topic, int32_t *out_queue_id) - contracts/modukit_embed.h:195 */
 exports.modukit_bus_subscribe = addon.modukit_bus_subscribe;
 
-/** int32_t modukit_bus_recv(int32_t queue_id, uint8_t *out_value, size_t value_cap, size_t *out_len) - contracts/modukit_embed.h:201 */
+/** int32_t modukit_bus_recv(int32_t queue_id, uint8_t *out_value, size_t value_cap, size_t *out_len) - contracts/modukit_embed.h:203 */
 exports.modukit_bus_recv = addon.modukit_bus_recv;
 
-/** int32_t modukit_bus_unsubscribe(int32_t queue_id) - contracts/modukit_embed.h:206 */
+/** int32_t modukit_bus_unsubscribe(int32_t queue_id) - contracts/modukit_embed.h:208 */
 exports.modukit_bus_unsubscribe = addon.modukit_bus_unsubscribe;
 
-/** int32_t modukit_clock_now(int64_t *out_now_ns) - contracts/modukit_embed.h:212 */
+/** int32_t modukit_clock_now(int64_t *out_now_ns) - contracts/modukit_embed.h:214 */
 exports.modukit_clock_now = addon.modukit_clock_now;
 
-/** int32_t modukit_clock_advance(int64_t delta_ns) - contracts/modukit_embed.h:217 */
+/** int32_t modukit_clock_advance(int64_t delta_ns) - contracts/modukit_embed.h:219 */
 exports.modukit_clock_advance = addon.modukit_clock_advance;
 
-/** int32_t modukit_introspect_snapshot(uint8_t *out_buf, size_t buf_cap, size_t *out_len) - contracts/modukit_embed.h:227 */
+/** int32_t modukit_introspect_snapshot(uint8_t *out_buf, size_t buf_cap, size_t *out_len) - contracts/modukit_embed.h:229 */
 exports.modukit_introspect_snapshot = addon.modukit_introspect_snapshot;
 
-/** int32_t modukit_introspect_events(uint64_t since_seq, uint8_t *out_buf, size_t buf_cap, size_t *out_len, uint64_t *out_seq) - contracts/modukit_embed.h:235 */
+/** int32_t modukit_introspect_events(uint64_t since_seq, uint8_t *out_buf, size_t buf_cap, size_t *out_len, uint64_t *out_seq) - contracts/modukit_embed.h:237 */
 exports.modukit_introspect_events = addon.modukit_introspect_events;
 
-/** int32_t modukit_sup_install(const char *manifest_toml, const char **out_plugin_id) - contracts/modukit_embed.h:263 */
+/** int32_t modukit_sup_install(const char *manifest_toml, const char **out_plugin_id) - contracts/modukit_embed.h:265 */
 exports.modukit_sup_install = addon.modukit_sup_install;
 
-/** int32_t modukit_sup_stop(const char *id) - contracts/modukit_embed.h:268 */
+/** int32_t modukit_sup_stop(const char *id) - contracts/modukit_embed.h:270 */
 exports.modukit_sup_stop = addon.modukit_sup_stop;
 
-/** int32_t modukit_sup_state(const char *id, int32_t *out_state) - contracts/modukit_embed.h:272 */
+/** int32_t modukit_sup_state(const char *id, int32_t *out_state) - contracts/modukit_embed.h:274 */
 exports.modukit_sup_state = addon.modukit_sup_state;
 
-/** int32_t modukit_sup_step(int32_t *out_actions) - contracts/modukit_embed.h:278 */
+/** int32_t modukit_sup_step(int32_t *out_actions) - contracts/modukit_embed.h:280 */
 exports.modukit_sup_step = addon.modukit_sup_step;
 
-/** int32_t modukit_sup_dial(const char *id, int64_t delta_ns, int32_t *out_status, uint64_t *out_fired_at_ns) - contracts/modukit_embed.h:285 */
+/** int32_t modukit_sup_dial(const char *id, int64_t delta_ns, int32_t *out_status, uint64_t *out_fired_at_ns) - contracts/modukit_embed.h:287 */
 exports.modukit_sup_dial = addon.modukit_sup_dial;
 
-/** int32_t modukit_sup_restart(const char *id, int32_t *out_revive) - contracts/modukit_embed.h:292 */
+/** int32_t modukit_sup_restart(const char *id, int32_t *out_revive) - contracts/modukit_embed.h:294 */
 exports.modukit_sup_restart = addon.modukit_sup_restart;
 
-/** int32_t modukit_sup_uninstall(const char *id) - contracts/modukit_embed.h:298 */
+/** int32_t modukit_sup_uninstall(const char *id) - contracts/modukit_embed.h:300 */
 exports.modukit_sup_uninstall = addon.modukit_sup_uninstall;
 
-/** int32_t modukit_sup_service_call(const char *service_id, const char *method, const uint8_t *input, size_t input_len, uint8_t *response, size_t response_cap) - contracts/modukit_embed.h:311 */
+/** int32_t modukit_sup_service_call(const char *service_id, const char *method, const uint8_t *input, size_t input_len, uint8_t *response, size_t response_cap) - contracts/modukit_embed.h:313 */
 exports.modukit_sup_service_call = addon.modukit_sup_service_call;
 
-/** int32_t modukit_embed_find_services(const char *filter, uint8_t *out_buf, size_t buf_cap, size_t *out_len) - contracts/modukit_embed.h:325 */
+/** int32_t modukit_embed_find_services(const char *filter, uint8_t *out_buf, size_t buf_cap, size_t *out_len) - contracts/modukit_embed.h:327 */
 exports.modukit_embed_find_services = addon.modukit_embed_find_services;
 
-/** int32_t modukit_event_fd(void) - contracts/modukit_embed.h:338 */
+/** int32_t modukit_event_fd(void) - contracts/modukit_embed.h:340 */
 exports.modukit_event_fd = addon.modukit_event_fd;
 
 /** mirror of `modukit_kernel_code` - values verbatim, MODUKIT_ prefix dropped */
@@ -136,6 +136,7 @@ exports.KernelCode = Object.freeze({
   SERVICE_CALL_FAILED: 25,
   DEFERRAL_DECLINED: 26,
   CLOCK_DIAL_REFUSED: 27,
+  CONFIG_INVALID: 28,
 });
 
 /** mirror of `modukit_bundle_state` - values verbatim, MODUKIT_ prefix dropped */
@@ -207,6 +208,7 @@ exports.EMBED_ERRORS = Object.freeze({
   25: 'SERVICE_CALL_FAILED',
   26: 'DEFERRAL_DECLINED',
   27: 'CLOCK_DIAL_REFUSED',
+  28: 'CONFIG_INVALID',
 });
 
 /** mirror of the `MODUKIT_EMBED_ABI_VERSION` define (contracts/modukit_embed.h) */

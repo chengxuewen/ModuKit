@@ -492,6 +492,7 @@
 - **Rationale**: adjudication 43 (vote C). A thin, fully-sourced dictionary beats a speculative fat one (dead codes) and an unruled stub (uncontrolled ABI pressure); every entry audits back to its mechanism.
 - **Reference**: `docs/modules/04-contract-and-codegen.md` (D27 section - this entry instantiates it); D27 (error model), D7/D11/D14/D22/D26/D34/D37/D40 (each entry's mechanism of origin); proto enum ABI discipline (general knowledge).
 - **Re-review triggers**: a 15th mechanism arriving (add via sentinel, list the mechanism here); wasm/multi-host mechanisms landing (their codes join as new domains); a code becoming meaningless (freeze reserved, never reuse).
+- **D83 tail-add (2026-12-18, H8):** `CONFIG_INVALID = 28` (header `MODUKIT_CONFIG_INVALID = 28`) appended to the D51 dictionary tail; emitted when persisted config load fails; header comment now says 20-name enum.
 
 ## D52: SDK package layout - api/testing/cli three-crate split (2026-10-12; re-filed same day - voted as menu adjudication 44, records lost in a failed batch commit, re-created per audit ruling A)
 
