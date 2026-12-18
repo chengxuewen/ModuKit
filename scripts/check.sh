@@ -514,12 +514,13 @@ if [ -f scripts/demo-composed.sh ]; then
   elif echo "$dcomp" | grep -q "demo-composed: SKIP"; then note "skip demo-composed (instrument absent)";
   else note "FAIL demo-composed (gate did not print PASS)"; status=1; fi
 else note "skip demo-composed (no script)"; fi
-# leg: cargo-deny (wave-2 benchmark plan T3.4): license+bans audit against
-# deny.toml. The tool is a declared pixi dependency since F2 (2026-12-14), so a
+# leg: cargo-deny (wave-2 benchmark plan T3.4/T3.5): license+bans+advisories
+# audit against deny.toml. The tool is a declared pixi dependency since F2
+# (2026-12-14), and the advisory leg is armed now that egress is available; a
 # missing binary means a stale env, not an offline box - skip loudly with the fix.
 if [ "$HAS_WS" -eq 1 ] && [ -f deny.toml ]; then
   if "${CARGO[@]}" deny --version >/dev/null 2>&1; then
-    "${CARGO[@]}" deny check licenses bans || { note "FAIL cargo-deny"; status=1; }
+    "${CARGO[@]}" deny check licenses bans advisories || { note "FAIL cargo-deny"; status=1; }
   else
     note "skip cargo-deny (cargo-deny absent from the env; run: pixi install)"
   fi

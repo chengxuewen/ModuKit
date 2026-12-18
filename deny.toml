@@ -2,8 +2,8 @@
 # from the compiler truth, scoped honestly (gate-review correction, D105 era):
 #   default-features graph  = 48 packages (the instrument first used here);
 #   --all-features graph    = 110 packages (what cargo-deny walks - the lock).
-# The allow list covers BOTH graphs (no wildcards). Tool is not installable on
-# this offline box, so the check.sh leg prints a loud skip today.
+# The allow list covers BOTH graphs (no wildcards). The tool is a declared
+# pixi dependency and the check.sh leg runs licenses + bans + advisories.
 # ARMING-DAY CHECK (plan §7): two old-syntax strings ("Apache-2.0/MIT" cexpr,
 # "MIT/Apache-2.0" minimal-lexical) may not parse as SPDX expressions - if
 # cargo-deny rejects them, map via licenses.exceptions, do not widen blindly.
@@ -24,8 +24,8 @@ allow = [
 # x2 (carriers listed above). Corrected at gate review - metric definition is
 # part of the claim.
 
-# bans: stanza intentionally left minimal - cargo-deny cannot run on this
-# offline box, so duplicate-version behavior is unverifiable today and no
-# deny/wildcard/multiple-versions rules are minted unfired (C0). The pixi
-# task still invokes `check licenses bans`; bans stays at tool defaults.
+# bans: stanza intentionally left minimal - duplicate-version behavior is
+# still unadjudicated, so no deny/wildcard/multiple-versions rules are minted
+# unfired (C0). The pixi task invokes `check licenses bans advisories`; bans
+# stays at tool defaults.
 [bans]

@@ -57,7 +57,7 @@ Design baseline whitepaper v1.0 (2026-10-09). Architecture adjudicated through 2
 - [ ] Agent-system track: see `.agents/memorys/backlog.md`; GB-4 `mcp doctor` landed 2026-12-18 (`5e4fc38`), LSP probe recorded (`3ed0a24`); CodeBuddy restart visibility pending after skill/rule-count regeneration
 - [ ] K7 follow-through (OWNER: MAINTAINER): send the v1-STABLE note (draft: `docs/reference/k7-v1-stable-note-draft.md`); proposal stays ARMED (D89-K7)
 - [ ] Media-server base doctrine landed (D68-D73); MediaServo integration = declared intent only; wiring-hearing proposal ARMED, not opened
-- [ ] Benchmark volume: plan §7 debts = egress switches, Windows first-run, mirror slot (register 9/10)
+- [ ] Benchmark volume: plan §7 debts = egress switches (advisory leg armed 2026-12-18), Windows first-run, mirror slot (register 9/10)
 - [ ] Maintainer calls pending (`docs/reference/00-overview.md` §4); A6 wording ratified as D63; §5 fork wording adopted by D25
 
 ## History

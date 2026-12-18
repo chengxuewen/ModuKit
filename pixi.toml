@@ -45,7 +45,7 @@ vendor-test = "cargo test -p modukit-transport --features vendor-shm"
 # T3.4 deny leg (wave-2 benchmark plan): license+bans audit against deny.toml.
 # The tool is a declared tools-feature dependency since 2026-12-14 (F2): the old
 # "offline box cannot install it" skip was a stale network belief.
-deny = "cargo deny check licenses bans"
+deny = "cargo deny check licenses bans advisories"
 
 # MCP single source (B1): node runs the pinned npm launchers; python runs the CLI/gate.
 # Node lives here because B1 cannot work without it; B4 keeps it as the single node
