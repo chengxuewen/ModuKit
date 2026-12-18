@@ -259,8 +259,64 @@ recorded with triggers.
   sequences existing adjudicated `mixed-placement-host` v1 and
   `architecture-hardening` v2 work into P0-P5; no new rulings; awaiting phase
   execution authorization.
+- 2026-12-18 v2: expert-panel review adjudications R3-1 to R3-9 all ruled A,
+  recorded with carried panel corrections in section 10; awaiting phase
+  execution authorization.
 
 ## 9. Execution ledger
 
 Pending. Record each package's commit, red/green evidence, full-gate counts at
 phase close, and memory disposition here as phases are authorized and land.
+
+## 10. Revision v2 (2026-12-18) - expert-panel review adjudications
+
+A four-role expert-panel review (Correctness, Evidence, Contract/ABI/Security,
+Build/CI/Operations) found one Blocking, five High, eight Medium and five Low
+findings. Nine decision points were then walked one by one by the maintainer
+and all nine were ruled A, matching the recommendations. No implementation is
+authorized by this revision; each phase still requires explicit authorization.
+
+| # | Decision point | Ruling | Consequence |
+|---|---|---|---|
+| R3-1 | B1 composite executor vs frozen C ABI exe rung | **A** | `Supervisor::new()` stays exe-only; add a separate composite `Supervisor` constructor used only by the host/CLI mixed runtime; add explicit placement-kind gates in `modukit_sup_install` (exe only) and `modukit_install` (dl only), with real-artifact refusal tests; `mixed-placement-host` gets a revision correcting "every constructor". |
+| R3-2 | H1 trusted/untrusted policy carrier | **A** | Root/host external trust policy file plus an install-time trust record; manifest grammar unchanged; trusted-local remains the default. |
+| R3-3 | H1 source/signature verification | **A** | Detached signature over manifest plus hash checklist, pure-Rust Ed25519 verification, public keys as trust anchors in the policy; the chosen crate goes through dependency and cargo-deny review before implementation. |
+| R3-4 | H1 capability vocabulary and failure exit | **A** | One machine-readable `org.modukit.*` vocabulary source with generated/checked kernel table; hard-check at resolve; existing `CAPABILITY_DENIED` error; `com.vendor.*` stays opaque. |
+| R3-5 | H1 install-time D7 probe repair | **A** | Probe in a disposable child helper; installer process never dlopens a bundle; id/version cross-check and typed errors preserved. |
+| R3-6 | H1 untrusted admission before H1b | **A** | Until H1b sandbox/quotas land, the policy rejects all untrusted dl and exe; trusted-local default unchanged; signature and rejection paths are exercised by fixtures. |
+| R3-7 | P5 CI mirror closeout | **A** | Split local CI-ready (pin actions to full commit SHAs, fix submodule checkout for `gate-docs`, stop `agents sync` masking generated drift, make commit-shape really run, local validation) from the maintainer-owned mirror activation and timed run record, kept as an open item. |
+| R3-8 | H12 narrow doc gate | **A** | Separate narrow fact gate checks the `docs/env.md` deny row against the `pixi.toml` deny task and the `SECURITY.md` cargo-deny/advisory statement; registered in `check.sh --list`/CONSTRAINTS with a planted-mismatch red/green proof; README two-plane positioning is a manual edit plus review, not a semantic parser. |
+| R3-9 | H8 corrupt config boundary on C ABI/kernel constructors | **A** | Constructors remain infallible; `ConfigAdmin`/kernel retain the typed load error; Host/CLI preflight fails explicitly; C ABI rungs return explicit errors on config-related entries instead of silent defaults; no signature change. |
+
+Carried panel corrections (part of this revision, no extra rulings):
+
+- P0 record fixes use append-only revision sections, never in-place rewrites of
+  existing plan bodies. P0 refreshes the baseline to the current HEAD (the plan
+  commit itself moved it past `92be003`), records full-gate `ok/skip/fail` and
+  the exact skip names on a normal-machine unsandboxed run; phase exits require
+  the skip set to equal baseline or explain each addition.
+- Dependencies: H3b belongs only to P5 and only after P3 closes with separate
+  authorization; P4 has no P3 dependency for H1-H5; P2 is independent of P1 and
+  may swap with P3; P3 keeps its P1 dependency because P1 and P3 share
+  manifest/config/root surfaces; P5 does not depend on P4 for H6.
+- Acceptance coverage: every phase exit covers all its work packages. P1 exit
+  includes the H12 red/green proof; H2 names one concrete boundary/contract test
+  (no "or"); H3 inventory names an artifact path; H5 names its fuzz/property
+  mechanism and dependency policy before P4 authorization; H6 measures local
+  runtime before mirror activation; P3 exit names `demo-host-deploy.sh`,
+  `demo-install-root.sh`, `demo-ops-status.sh` and `demo-ops-graph.sh`; P3
+  `graph --view declared` stays file-only while `observed`/`diff` accept mixed.
+- Rollback: add rows for H2, H4, H5, H9, H12 and B1-B3; once later packages
+  land, rollback is reverse-order to the phase base, not one middle commit. C5
+  is checked by `bash scripts/check-memory.sh <base>..HEAD`. H11 lint and H12
+  doc gates register in `check.sh --list` and CONSTRAINTS.
+- Contract details: H9 updates the SemVer wording in
+  `docs/modules/05-manifest-and-deployment.md` to numeric dot-segments and
+  records any D83 note; H11 proves non-Rust generated faces stay byte-identical;
+  H4 also corrects the D115 wording in `docs/architecture.md`; H7/H9 route both
+  root loaders (`root.rs` and CLI `ops.rs`) through validation/rehash once P3
+  adds dl/mixed roots; `status.md` had 129 bytes of headroom at revision time
+  (7871 bytes) and phase entries must trim equivalent bytes.
+
+Open items after this revision: H5's concrete fuzz/property tooling choice must
+still be named before P4 authorization; no adjudication was skipped or deferred.

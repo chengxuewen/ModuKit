@@ -102,6 +102,10 @@ and release.
 - 2026-12-18 v2: second-round review at HEAD `2d2ec80`; six further
   adjudications walked one by one and ruled A, A, A, C, A, A; added as H7-H12
   below; waiting for execution authorization.
+- 2026-12-18 v3: appended section 7 review adjudications (trust carrier,
+  signature, capabilities, probe helper, untrusted admission, H8 boundary,
+  H12 narrow gate and carried contract details); waiting for execution
+  authorization.
 
 ## 6. Revision v2 (2026-12-18) - second-round review adjudications
 
@@ -123,3 +127,33 @@ Open triggers added by v2: SemVer 2.0 support only when a real pre-release
 consumer appears; full documentation generation only when repetitive doc drift
 exceeds the narrow gate; media/video schema and WebSocket/WebRTC bridges stay
 under their existing trigger-gated plans.
+
+## 7. Revision v3 (2026-12-18) - review adjudications
+
+From the v1-readiness-program expert-panel review adjudications (maintainer
+ruled A one by one on 2026-12-18):
+
+- H1 trust policy carrier: external root/host trust policy file plus install-time
+  trust record; manifest grammar stays unchanged.
+- H1 signature verification: detached signature over manifest plus hash
+  checklist, pure-Rust Ed25519 verification, keys as trust anchors in the policy;
+  dependency audited before implementation.
+- H1 capability vocabulary: single machine-readable `org.modukit.*` source with
+  generated/checked table, resolve hard-check, existing `CAPABILITY_DENIED`;
+  `com.vendor.*` stays opaque.
+- H1 install-time probe: run the D7 identity probe in a disposable child helper;
+  installer never dlopens a bundle; keep typed errors.
+- H1 untrusted admission: until H1b sandbox/quotas land, reject all untrusted dl
+  and exe; trusted-local default unchanged; fixtures prove signature/rejection.
+- H8 corrupt config: keep constructors infallible, retain the typed load error
+  in ConfigAdmin/kernel, make Host/CLI preflight fail explicitly, and have C ABI
+  rungs return explicit errors on config-related entries instead of silent
+  defaults; no ABI signature change.
+- H12 doc truth: separate narrow fact gate for the `docs/env.md` deny row vs
+  `pixi.toml` and the `SECURITY.md` cargo-deny/advisory statement; register it
+  and the H11 lint gate in `check.sh --list`/CONSTRAINTS with red/green proofs;
+  README positioning is a manual edit, semantic docs stay review.
+- H9 updates the SemVer wording to numeric dot-segments and records a D83 note;
+  H11 proves non-Rust generated faces stay byte-identical; H4 also corrects the
+  D115 wording in `docs/architecture.md`; H7/H9 route both root loaders through
+  verification; H5 names its fuzz/property mechanism before P4 authorization.

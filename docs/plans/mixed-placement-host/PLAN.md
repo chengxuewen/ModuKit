@@ -189,8 +189,21 @@ the workspace green. No batch touches frozen wire/ABI/manifest grammar.
   maintainer; rulings A, B, A, A, B written into section 1 and
   `HEARING.md`; plan drafted and registered in `docs/plans/README.md`;
   awaiting execution authorization.
+- 2026-12-18 v2: appended section 9 exe-rung isolation correction (ruling A
+  from the v1-readiness-program panel review); awaiting execution authorization.
 
 ## 8. Execution ledger (2026-12-18)
 
 Pending execution. This section will record each batch commit, landing
 evidence, final full-gate `ok/skip/fail` counts and memory updates.
+
+## 9. Revision v2 (2026-12-18) - C ABI exe-rung isolation
+
+From the v1-readiness-program expert-panel review adjudication 1 (maintainer
+ruled A): `Supervisor::new()` stays exe-only so the frozen C ABI exe rung in
+`contracts/modukit_embed.h:242-250` keeps its own kernel; add a separate
+composite `Supervisor` constructor used only by the host/CLI mixed runtime; add
+explicit placement-kind gates at `modukit_sup_install` (exe only) and
+`modukit_install` (dl only), plus real-artifact refusal tests. Section 3 B1's
+"every constructor" wording is superseded by this revision; no wire, manifest,
+trust-tier or C ABI signature changes.
