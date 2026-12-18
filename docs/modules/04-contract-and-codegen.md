@@ -32,6 +32,15 @@ The dispatch enum is placement-agnostic: `dl` executes it in-process without ser
 `exe` serializes the same enum over the wire. **Local transport may skip serialization but
 never the message shape** — shape divergence is what would make 01's switchability a lie.
 
+
+**Invocation modes (H10):** `protoc-gen-modukit` offers two doors sharing the
+same emitters. Batch mode reads checked-in `@<file>.fdset` inputs with
+`--output_dir` (and optional header outputs `--embed_header`,
+`--bundle_header`, `--py_out`, `--js_out`). Standard protoc-plugin mode takes
+no arguments: stdin carries a `CodeGeneratorRequest` and stdout carries a
+`CodeGeneratorResponse` (relative file names + contents, no prose). The
+dual-entry consistency test proves both doors emit byte-identical files.
+
 ## 2. Message shape rules
 
 - Arguments/returns are owned values (`Vec<u8>`, `String`, serde'd structures), never

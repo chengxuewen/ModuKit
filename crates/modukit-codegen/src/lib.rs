@@ -33,6 +33,7 @@ pub mod emit;
 pub mod error;
 pub mod js;
 pub mod model;
+pub mod plugin;
 pub mod py;
 pub mod wire;
 
@@ -63,7 +64,7 @@ pub fn generate(fdsets: &[PathBuf], out_dir: &Path) -> Result<Vec<PathBuf>, Code
         let bytes = std::fs::read(path)?;
         files.extend(decode_file_descriptor_set(&bytes)?);
     }
-    let ledger = files
+    let _ = files
         .iter()
         .find(|f| f.package == RUNTIME_PACKAGE)
         .ok_or(CodegenError::RuntimeLedgerMissing)?;
@@ -71,31 +72,39 @@ pub fn generate(fdsets: &[PathBuf], out_dir: &Path) -> Result<Vec<PathBuf>, Code
     std::fs::create_dir_all(out_dir)?;
     let mut written = Vec::new();
     for file in &files {
-        let is_ledger = file.package == RUNTIME_PACKAGE;
-        written.push(write(
-            out_dir,
-            &format!("{}.rs", file.module_name()),
-            &emit::emit_rust(file, (!is_ledger).then_some(ledger))?,
-        )?);
-        if !file.services.is_empty() {
-            written.push(write(
-                out_dir,
-                &format!("{}.abi.rs", file.module_name()),
-                &cabi::emit_cabi_rust(file)?,
-            )?);
-            written.push(write(
-                out_dir,
-                &format!("{}.h", file.module_name()),
-                &cabi::emit_cabi_header(file)?,
-            )?);
-            written.push(write(
-                out_dir,
-                &format!("{}.hpp", file.module_name()),
-                &cpp::emit_cpp_header(file)?,
-            )?);
+        for (name, content) in emit_file(file, Some(&files))? {
+            written.push(write(out_dir, &name, &content)?);
         }
     }
     Ok(written)
+}
+
+pub(crate) fn emit_file(
+    file: &File,
+    all_files: Option<&[File]>,
+) -> Result<Vec<(String, String)>, CodegenError> {
+    let ledger = all_files.and_then(|files| files.iter().find(|f| f.package == RUNTIME_PACKAGE));
+    let mut corpus = Vec::new();
+    let is_ledger = file.package == RUNTIME_PACKAGE;
+    corpus.push((
+        format!("{}.rs", file.module_name()),
+        emit::emit_rust(file, (!is_ledger).then_some(ledger).flatten())?,
+    ));
+    if !file.services.is_empty() {
+        corpus.push((
+            format!("{}.abi.rs", file.module_name()),
+            cabi::emit_cabi_rust(file)?,
+        ));
+        corpus.push((
+            format!("{}.h", file.module_name()),
+            cabi::emit_cabi_header(file)?,
+        ));
+        corpus.push((
+            format!("{}.hpp", file.module_name()),
+            cpp::emit_cpp_header(file)?,
+        ));
+    }
+    Ok(corpus)
 }
 
 fn write(out_dir: &Path, name: &str, content: &str) -> Result<PathBuf, CodegenError> {

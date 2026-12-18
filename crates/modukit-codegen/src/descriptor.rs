@@ -32,7 +32,7 @@ pub fn decode_file_descriptor_set(buf: &[u8]) -> Result<Vec<File>, CodegenError>
     Ok(files)
 }
 
-fn decode_file(buf: &[u8]) -> Result<File, CodegenError> {
+pub(crate) fn decode_file(buf: &[u8]) -> Result<File, CodegenError> {
     let mut r = Reader::new(buf);
     let mut cur = FieldCursor::new(&mut r);
     let mut file = File {

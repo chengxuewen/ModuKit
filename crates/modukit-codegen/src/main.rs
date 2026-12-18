@@ -1,17 +1,19 @@
 //! `protoc-gen-modukit` - the M4 v0 CLI entry.
 //!
-//! v0 seam (reported to the orchestrator): the binary reads FileDescriptorSet
-//! binaries directly (`@path.fdset`) instead of a CodeGeneratorRequest on
-//! stdin, and takes `--output_dir` like protoc's bundle convention - so it is
-//! NOT yet registered as a real `--bundle` for protoc. The fdset bytes on the
-//! wire are the same FileDescriptorSet protoc sends a bundle; switching the
-//! seam is a read-path change, not an emitter change.
+//! Two invocation modes share the same emitters (H10):
+//!
+//! - batch mode: `@path.fdset ... --output_dir <dir>` reads checked-in
+//!   FileDescriptorSet binaries and writes the corpus to disk;
+//! - standard protoc plugin mode: no arguments reads a
+//!   `CodeGeneratorRequest` from stdin and writes a
+//!   `CodeGeneratorResponse` to stdout (no prose on stdout).
 //!
 //! Stage-4 M1 (ruling C++-3 face B): `--embed_header <modukit_embed.h>`
 //! additionally writes the C++ embed-face wrapper (`<stem>.hpp`) into the
 //! output dir - the checked-in header is the contract original, the wrapper
 //! is generated FROM it.
 
+use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -22,6 +24,26 @@ use modukit_codegen::{
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.is_empty() {
+        let mut input = Vec::new();
+        if let Err(e) = std::io::stdin().read_to_end(&mut input) {
+            eprintln!("protoc-gen-modukit: stdin: {e}");
+            return ExitCode::FAILURE;
+        }
+        return match modukit_codegen::plugin::run_plugin_request(&input) {
+            Ok(response) => {
+                if let Err(e) = std::io::stdout().write_all(&response) {
+                    eprintln!("protoc-gen-modukit: stdout: {e}");
+                    return ExitCode::FAILURE;
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("protoc-gen-modukit: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     match run(&args) {
         Ok(files) => {
             for f in files {
@@ -162,8 +184,8 @@ fn usage(msg: impl Into<String>) -> CodegenError {
         "{msg}\n\
          usage: protoc-gen-modukit @<descriptor_set.fdset> [more @fdsets...] \
          --output_dir <dir> [--embed_header <modukit_embed.h>] \
-         [--bundle_header <modukit_bundle.h>] [--py_out <dir>] [--js_out <dir>]\
-         (v0 seam: reads FileDescriptorSet binaries directly, not a \
-         CodeGeneratorRequest on stdin - see src/main.rs)"
+         [--bundle_header <modukit_bundle.h>] [--py_out <dir>] [--js_out <dir>]\n\
+         or: protoc-gen-modukit (no arguments; CodeGeneratorRequest on stdin, \
+         CodeGeneratorResponse on stdout - standard protoc plugin mode)"
     ))
 }
