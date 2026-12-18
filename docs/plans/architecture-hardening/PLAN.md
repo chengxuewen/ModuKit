@@ -99,3 +99,27 @@ and release.
 - 2026-12-18 v1: round created from the 2026-12-18 architecture review; six
   adjudications walked one by one and ruled B, B, B, A, A, B; waiting for
   execution authorization.
+- 2026-12-18 v2: second-round review at HEAD `2d2ec80`; six further
+  adjudications walked one by one and ruled A, A, A, C, A, A; added as H7-H12
+  below; waiting for execution authorization.
+
+## 6. Revision v2 (2026-12-18) - second-round review adjudications
+
+A second read-only review at HEAD `2d2ec80` found six further decision points.
+All six were walked one at a time and ruled by the maintainer: A, A, A, C, A,
+A. No implementation is authorized yet; these map to pending work packages
+H7-H12 under the same execution gate as H1-H6.
+
+| # | Decision point | Ruling | Consequence |
+|---|---|---|---|
+| R2-1 | Load-time artifact integrity and object-store reuse | **A** | **H7**: installed-root load rehashes every checklist member (small `.so`/scripts included) and verifies existing object-store content before reuse; the direct manifest dev tree stays lightweight and documented as a dev path. |
+| R2-2 | Config persistence atomicity and corruption handling | **A** | **H8**: temp+fsync+rename+directory-fsync writes; corrupt or unreadable persisted config returns a typed error; CLI and Host fail explicitly instead of silently falling back to defaults. |
+| R2-3 | Manifest id/version validation and version semantics | **A** | **H9**: reverse-DNS id and numeric dot-segment version validation are unified across manifest parsing, kernel install, root markers, config CLI and persistence paths; pre-release/build versions are rejected for now; SemVer 2.0 stays a future trigger. |
+| R2-4 | `protoc-gen-modukit` protocol shape | **C** | **H10**: keep the `@fdset` batch mode and existing goldens; add a standard stdin `CodeGeneratorRequest` to stdout `CodeGeneratorResponse` plugin mode sharing the emitters, plus a dual-entry output consistency test. |
+| R2-5 | `unsafe` SAFETY comments and audit gate | **A** | **H11**: production `unsafe` blocks require adjacent `// SAFETY:` rationales; generator templates emit the rationale and regenerate goldens; test code is exempt by rule; enforce via clippy/lint gate. |
+| R2-6 | Documentation drift and gate coverage | **A** | **H12**: correct `SECURITY.md`, `docs/env.md` and `README.md` drift and align README with Adjudication 2-B; add a narrow doc gate for machine-checkable command/task facts; full generated docs remain a future option. |
+
+Open triggers added by v2: SemVer 2.0 support only when a real pre-release
+consumer appears; full documentation generation only when repetitive doc drift
+exceeds the narrow gate; media/video schema and WebSocket/WebRTC bridges stay
+under their existing trigger-gated plans.
