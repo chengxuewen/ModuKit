@@ -1,12 +1,13 @@
 # V1 readiness program - plan of record
 
-> STATUS: PLAN OF RECORD v1, DRAFTED (2026-12-18), AWAITING PHASE
-> AUTHORIZATION. This is an umbrella execution program that sequences already
-> adjudicated work from `mixed-placement-host` v1 and `architecture-hardening`
-> v2 into ordered, independently verifiable phases. It introduces no new
-> rulings. Each phase and each work package starts only after explicit
-> maintainer authorization, lands as its own revertible commit, and closes
-> with evidence. The full local gate remains the merge/release authority.
+> STATUS: PLAN OF RECORD v3, ADJUDICATED (2026-12-18), AWAITING PHASE
+> AUTHORIZATION. This is an umbrella execution program that sequences
+> `mixed-placement-host` and `architecture-hardening` work into ordered,
+> independently verifiable phases. The latest revision section 11 supersedes
+> earlier body clauses where noted; rulings R3-1..R3-9 and R4-1..R4-8 are
+> recorded in sections 10-11. Each phase starts only after explicit maintainer
+> authorization, lands as its own revertible commit, and closes with evidence.
+> The full local gate remains the merge/release authority.
 
 ## 0. Why this program
 
@@ -262,6 +263,9 @@ recorded with triggers.
 - 2026-12-18 v2: expert-panel review adjudications R3-1 to R3-9 all ruled A,
   recorded with carried panel corrections in section 10; awaiting phase
   execution authorization.
+- 2026-12-18 v3: second-review adjudications R4-1 to R4-8 all ruled A;
+  section 11 is the reconciled canonical state and supersedes stale body
+  clauses; awaiting phase execution authorization.
 
 ## 9. Execution ledger
 
@@ -320,3 +324,84 @@ Carried panel corrections (part of this revision, no extra rulings):
 
 Open items after this revision: H5's concrete fuzz/property tooling choice must
 still be named before P4 authorization; no adjudication was skipped or deferred.
+
+## 11. Revision v3 (2026-12-18) - second review adjudications and reconciled state
+
+A second four-role expert-panel review at HEAD `3717ac9` found that the v2
+rulings lived only in section 10 while earlier sections still carried
+pre-review rules. Eight decision points were walked one by one by the maintainer
+and all eight were ruled A. This section is the canonical reconciled state and
+supersedes the stale clauses listed below. Header status metadata was updated
+per R4-1; body history stays append-only.
+
+### 11.1 Adjudication ledger (R4-1..R4-8)
+
+| # | Decision point | Ruling | Consequence |
+|---|---|---|---|
+| R4-1 | Plan reconciliation and header policy | **A** | Add this v3 reconciliation with a clause-level supersedes map; header status metadata may be updated; body history remains append-only. |
+| R4-2 | H7/H9 vs P3 root-loader order | **A** | P1 builds the shared verification entry and wires the existing exe root loaders (`root.rs`, CLI `ops.rs`); P3 extends dl/mixed roots through the same entry. |
+| R4-3 | `org.modukit.*` vocabulary source | **A** | Use `contracts/capabilities.toml` as an independent non-proto machine-readable source with a regen/check gate; kernel table is generated/checked from it; no wire proto or ABI change. |
+| R4-4 | Trust policy, trust record and detached signature layout | **A** | Fixed `<root>/trust-policy.toml`, `<root>/bundles/<id>/trust.toml`, and `manifest.toml.sig` sidecar; install and `--root` load use one shared verification entry; C ABI two rungs are explicitly trusted-local only. |
+| R4-5 | Signature verification consumer before H1b | **A** | Full Ed25519 verifier and policy matching land in H1 and are proven with fixture policy/keys; production policy still rejects all untrusted until H1b; no production bypass. |
+| R4-6 | H8 corrupt-config C ABI error | **A** | Append `MODUKIT_CONFIG_INVALID` (value 28) to the D51 header/proto enum under D83 tail-add and regen; verbs that initialize/use the ambient kernel return it; Host/CLI still preflight fail; no signature change. |
+| R4-7 | B1 cross-type ranking under frozen wire | **A** | Exe proxy ranking is fixed at default 0; common call-by-id orders by ranking descending with a deterministic tie-break; document that exe cannot declare custom ranking; wire v2 only on a future demand trigger. |
+| R4-8 | H5 fuzz/property mechanism | **A** | Deterministic fixed-seed property/mutation tests plus negative corpora inside existing `cargo test`/gate; no new dependency or nightly tool; revisit proptest/cargo-fuzz on a future need trigger. |
+
+### 11.2 Supersedes map (canonical rules where old body text disagrees)
+
+- Header status: superseded by the v3 adjudicated status (old `v1 DRAFTED` and
+  "introduces no new rulings" wording no longer applies; R3-1..R3-9 and
+  R4-1..R4-8 are recorded in sections 10-11).
+- Section 0 inputs and section 3 P4 references: source plans are now
+  `mixed-placement-host` v3 and `architecture-hardening` v4 (their revision
+  sections 9-10 and 6-8).
+- Section 2 phase-table dependencies: canonical dependencies are: P0 baseline
+  first; P1 depends on P0; P2 is independent of P1 and may swap with P3; P3
+  depends on P1 (shared manifest/config/root surfaces); P4 H1-H5 has no P3
+  dependency, while H3b belongs only to P5 after P3 closes with separate
+  authorization; P5 H6 is independent of P4. Recommended order remains
+  P0 -> P1 -> P2 -> P3 -> P4 -> P5 unless the maintainer reorders P2/P3.
+- Section 3 P0 record fixes: apply record corrections via append-only revision
+  sections and verify header pointers, never in-place body rewrites; P0
+  refreshes the baseline to the then-current HEAD on a normal-machine
+  unsandboxed run, records `ok/skip/fail` and the exact skip names; phase exits
+  require the skip set equal to baseline or each addition explained.
+- Section 3 P1 exit: covers H9, H8, H7 and H12, including the H12
+  planted-mismatch red/green proof; H7/H9 shared verification is wired to the
+  existing exe root loaders in P1 and reused for dl/mixed in P3 (R4-2).
+- Section 3 P4 scope: H1 details follow R4-4/R4-5; H8 follows R4-6; H5 follows
+  R4-8; H2 must name one concrete boundary/contract test (not "or"), H3
+  inventory must name an artifact path and H4 must name a verification method
+  before P4 authorization (these three names remain pre-P4 items).
+- Section 3 P5 exit: local CI-ready only (pin actions to full commit SHAs, fix
+  the detached submodule check for `gate-docs`, stop `agents sync` masking
+  generated drift, make commit-shape really run, local validation); the
+  maintainer-owned mirror activation and timed run is an open item; H3b stays
+  conditional in P5 after P3 closes.
+- Section 3 P3 ranking and graph: `graph --view declared` stays file-only while
+  `observed`/`diff` accept mixed; exe proxy ranking is default 0 with a
+  deterministic tie-break (R4-7).
+- Section 5 open items: add "Maintainer-owned GitHub mirror activation and
+  timed CI run (R3-7)"; existing items remain.
+- Section 6 rollback rules: add the canonical rows below; after later packages
+  land, rollback is reverse-order to the phase base, not one middle commit.
+
+| Package | Rollback |
+|---|---|
+| H2 | revert boundary doc/check commit |
+| H4 | revert wording and verification commit |
+| H5 | revert tests/schema/matrix commits (no production behavior change) |
+| H9 | revert validation and fixture updates together |
+| H12 | revert doc edits and narrow gate commit together |
+| B1 | revert composite constructor/dispatch; keep `Supervisor::new()` exe-only |
+| B2 | revert runtime/CLI/demo changes |
+| B3 | revert docs/closeout commit |
+
+- Section 7 baseline: the `92be003`/`7996 < 8000` numbers are historical only;
+  P0 records the execution-start HEAD and fresh full-gate counts plus skip
+  names. `status.md` size and header pointers are checked at commit time.
+
+Open items after this revision: H2 concrete test name, H3 inventory artifact
+path, H4 verification method, P5 local CI-ready simulation commands, H12 exact
+`SECURITY.md` token assertions/logic, and maintainer-owned mirror activation.
+No adjudication was skipped or deferred.

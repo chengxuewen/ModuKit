@@ -1,9 +1,9 @@
 # Architecture hardening - rounds of record
 
-> STATUS: ADJUDICATED, awaiting execution authorization (2026-12-18). Six
-> adjudication points from the 2026-12-18 expert-panel architecture review were
-> walked one by one and ruled by the maintainer: B, B, B, A, A, B. No
-> implementation work is authorized by this record yet.
+> STATUS: PLAN OF RECORD v4, ADJUDICATED, awaiting execution authorization
+> (2026-12-18). v1 six rulings (B,B,B,A,A,B), v2 six rulings
+> (A,A,A,C,A,A), and v3-v4 review adjudications are recorded in sections 6-8.
+> No implementation work is authorized by this record yet.
 
 ## 0. Why this round
 
@@ -106,6 +106,9 @@ and release.
   signature, capabilities, probe helper, untrusted admission, H8 boundary,
   H12 narrow gate and carried contract details); waiting for execution
   authorization.
+- 2026-12-18 v4: appended section 8 second-review adjudications (capability
+  source, trust layout, signature fixtures, H8 error code, H5 mechanism);
+  waiting for execution authorization.
 
 ## 6. Revision v2 (2026-12-18) - second-round review adjudications
 
@@ -157,3 +160,26 @@ ruled A one by one on 2026-12-18):
   H11 proves non-Rust generated faces stay byte-identical; H4 also corrects the
   D115 wording in `docs/architecture.md`; H7/H9 route both root loaders through
   verification; H5 names its fuzz/property mechanism before P4 authorization.
+
+## 8. Revision v4 (2026-12-18) - second review adjudications
+
+From the v1-readiness-program second-review adjudications (maintainer ruled A):
+
+- R4-3 capabilities: `contracts/capabilities.toml` is the independent non-proto
+  machine-readable vocabulary source; a regen/check gate keeps the kernel table
+  and docs aligned; no wire proto or ABI change.
+- R4-4 trust layout: fixed `<root>/trust-policy.toml`,
+  `<root>/bundles/<id>/trust.toml` and `manifest.toml.sig` sidecar; install and
+  `--root` load share one verification entry; C ABI two rungs are explicitly
+  trusted-local only.
+- R4-5 signature consumer: full Ed25519 verifier and policy matching land in
+  H1 and are proven with fixture policy/keys; production policy still rejects
+  all untrusted until H1b; no production bypass. The probe helper keeps a
+  bounded timeout/kill and inherited-fd discipline, trusted-local only before
+  H1b.
+- R4-6 H8 error: append `MODUKIT_CONFIG_INVALID` (value 28) to the D51
+  header/proto enum under D83 tail-add and regen; verbs that initialize/use the
+  ambient kernel return it; Host/CLI still preflight fail; no signature change.
+- R4-8 H5 mechanism: deterministic fixed-seed property/mutation tests plus
+  negative corpora inside existing `cargo test`/gate; no new dependency or
+  nightly tool.

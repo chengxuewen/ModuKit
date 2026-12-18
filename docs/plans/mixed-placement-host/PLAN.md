@@ -1,13 +1,15 @@
 # Mixed-placement host - plan of record
 
-> STATUS: PLAN OF RECORD v1, ADJUDICATED (2026-12-18) - AWAITING EXECUTION
+> STATUS: PLAN OF RECORD v3, ADJUDICATED (2026-12-18) - AWAITING EXECUTION
 > AUTHORIZATION. The five design points for this round were adjudicated by
 > the maintainer one by one on 2026-12-18 (ledger in section 1; detail in
-> `HEARING.md`): A, B, A, A, B. This round opens the composite dl+exe
-> executor / mixed-placement host that was explicitly deferred by D121 O3 and
-> closed in adoption-followups section 7. No manifest grammar, C ABI,
-> process-wire version or trust tier changes. Every batch lands with a
-> standing gate; the round closes only when the full local gate is green.
+> `HEARING.md`): A, B, A, A, B. Revisions v2-v3 (sections 9-10) add exe-rung
+> isolation, root-loader sequencing and proxy-ranking clarifications. This
+> round opens the composite dl+exe executor / mixed-placement host that was
+> explicitly deferred by D121 O3 and closed in adoption-followups section 7.
+> No manifest grammar, C ABI, process-wire version or trust tier changes.
+> Every batch lands with a standing gate; the round closes only when the full
+> local gate is green.
 
 ## 0. Why this round
 
@@ -191,6 +193,8 @@ the workspace green. No batch touches frozen wire/ABI/manifest grammar.
   awaiting execution authorization.
 - 2026-12-18 v2: appended section 9 exe-rung isolation correction (ruling A
   from the v1-readiness-program panel review); awaiting execution authorization.
+- 2026-12-18 v3: appended section 10 root-loader sequencing and proxy-ranking
+  clarifications (R4-2, R4-7); awaiting execution authorization.
 
 ## 8. Execution ledger (2026-12-18)
 
@@ -207,3 +211,20 @@ explicit placement-kind gates at `modukit_sup_install` (exe only) and
 `modukit_install` (dl only), plus real-artifact refusal tests. Section 3 B1's
 "every constructor" wording is superseded by this revision; no wire, manifest,
 trust-tier or C ABI signature changes.
+
+## 10. Revision v3 (2026-12-18) - root-loader sequencing and proxy ranking
+
+From the v1-readiness-program second-review adjudications (maintainer ruled A):
+
+- R4-2: the H7/H9 shared verification entry is first wired into the existing
+  exe root loaders (`crates/modukit-runtime/src/root.rs` and
+  `crates/modukit-cli/src/ops.rs`) in P1; B2 extends dl/mixed roots through the
+  same entry, never through a new bare loader.
+- R4-7: under frozen `proc_wire v1`, `ProxyService` ranking is fixed at the
+  default 0; the common call-by-id entry orders candidates by ranking
+  descending with a deterministic tie-break and documents that exe cannot
+  declare custom ranking; a wire v2 ranking field waits for a future demand
+  trigger.
+
+Section 3 B1's "top-ranked across types" wording is qualified by the exe default
+ranking rule; section 3 B2's root loading reuses the shared verification entry.
