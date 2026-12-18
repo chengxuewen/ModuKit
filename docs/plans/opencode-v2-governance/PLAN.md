@@ -447,6 +447,8 @@ dated note rather than deleting it); run `run-selftests.sh` and
 
 ## 13. Change log
 
+- 2026-12-18: LSP v2 probe run and recorded (keep `lsp: true`; no LSP
+  server/log/diagnostic observed on the headless path); see section 20.
 - 2026-12-18: remaining agent-infra open items closed (GB-4 doctor half,
   audit persistence, brainstorming parity); LSP probe still open; see section 19.
 - 2026-12-17: full-gate blocker resolved under adjudication A (`demo-ops-bridge`
@@ -604,3 +606,22 @@ decision deferred).
   stale superpowers preamble is absent. No port needed.
 - **LSP v2 behavior**: still pending (reproducible v2.5.1 probe not run in
   this pass); `lsp: true` stays unchanged until the probe settles it.
+
+
+## 20. 2026-12-18 - LSP v2 probe result
+
+- Reproducible probe on the repo config (`lsp: true`, v2.5.1): a throwaway
+  `out/lsp-probe/src/main.rs` carried a Rust type error
+  (`let x: i32 = "oops";`). Ran `opencode run --standalone --auto
+  --log-level debug --print-logs --model new-api/flash --agent build --format
+  json "Read ..."` and captured the JSON stream plus debug log.
+- Result: exit 0; the JSON stream shows a plain `read` tool call on the file
+  path followed by the text `E0308` from reasoning. The 154-line debug log has
+  zero matches for `lsp`, `language`, `rust-analyzer` or `diagnostic` (only
+  MCP server startup lines). No LSP server spawn, log line or diagnostic
+  injection was observed on this path.
+- Decision (agent-infra open item): keep `"lsp": true`. Schema still accepts
+  the key, this probe covers the headless `opencode run --standalone` path,
+  and removing a schema-valid key on a no-observation result is not warranted.
+  Interactive/TUI LSP behavior remains unobserved; this is not a claim that
+  v2 drops language servers. The section 9.7 invariant stays satisfied.
